@@ -6452,20 +6452,29 @@ function projSelOpts(cur,withIntern){ return `<option value="">– Projekt wähl
 function staffOpts(cur){ return `<option value="">– offen –</option>`+staff().map(s=>`<option value="${esc(s.name)}" ${s.name===cur?'selected':''}>${esc(s.name)}</option>`).join(''); }
 // Angenommene, aber noch nicht verteilte Mengen einer Bestellung
 function unrouted(o){ return (o.items||[]).map((it,i)=>({i,art:artFull(it),artNr:it.artNr||'',unit:it.unit||'Stk',qty:Math.round(((+it.recv||0)-(+it.routed||0))*1000)/1000,extra:it.extra})).filter(g=>!g.extra&&g.qty>0&&String(g.art||'').trim()); }
+// Nur zeigen, was gebraucht wird: Baustellen-Felder nur bei „Baustelle“, Lager-Felder/Platzwahl nur bei „Ins Lager“
+function rtVis(){ const rs=[...document.querySelectorAll('.rt')]; if(!rs.length) return; let site=0, lag=0;
+  rs.forEach(r=>{ const v=(r.querySelector('input[type=radio]:checked')||{}).value; if(v==='site') site++; else lag++; r.querySelectorAll('.rt-bl,[data-act=rtSplit]').forEach(x=>x.hidden=v==='site'); });
+  document.querySelectorAll('.rt-site').forEach(x=>x.hidden=!site); document.querySelectorAll('.rt-lag').forEach(x=>x.hidden=!lag); }
+document.addEventListener('change',e=>{ if(e.target.closest&&e.target.closest('.rt')&&e.target.type==='radio') rtVis(); });
 // Nach dem Wareneingang: je Position Baustelle (Kommissionierliste) oder Lager
 function routeSheet(oid,got){
-  const o=S.orders[oid]; if(!o) return; const toSite=o.pid&&o.pid!==INTERN, LGON=lgAll().some(lgIsBin);
+  const o=S.orders[oid]; if(!o) return; const toSite=o.pid&&o.pid!==INTERN, LGON=lgAll().some(n=>lgIsBin(n)||lgLeaf(n));
   // Mit Lagerplätzen: je Position Platz wählen (Standard = Feld unten), bei Bedarf auf weitere Plätze aufteilen
-  const binRow=i=>LGON?`<div class="rt-bl" data-i="${i}"><div class="rt-bline"><select class="inp rt-b" aria-label="Lagerplatz"><option value="">Lagerplatz wie unten (Standard)</option>${binOpts('',{})}</select><span class="small muted rt-rest">Rest</span></div></div><button type="button" class="btn ghost sm" data-act="rtSplit" data-i="${i}">+ auf weiteren Platz verteilen</button>`:'';
+  // Lagerplatz nur EINMAL fragen (30.11.2026): bei einer Position direkt an der Position; bei mehreren oben „für alle“, an der Position nur zum Abweichen
+  const one=got.length===1;
+  const binRow=i=>LGON?`<div class="rt-bl" data-i="${i}"><div class="rt-bline"><select class="inp rt-b" aria-label="Lagerplatz"><option value="">${one?'– Lagerplatz wählen (sonst ohne Platz) –':'wie oben „für alle“'}</option>${binOpts('',{})}</select><span class="small muted rt-rest">Rest</span></div></div><button type="button" class="btn ghost sm" data-act="rtSplit" data-i="${i}">+ auf weiteren Platz verteilen</button>`:'';
   const rows=got.map((g,i)=>`<div class="rt"><div class="rt-a"><b>${esc(g.art)}</b><span class="small muted">${qn(g.qty)} ${esc(g.unit)}${g.artNr?' · '+esc(g.artNr):''}</span></div>
     <div class="seg" role="radiogroup" aria-label="Ziel für ${esc(g.art)}"><label><input type="radio" name="rt_${i}" value="site" ${toSite?'checked':''}><span>Baustelle kommissionieren</span></label><label><input type="radio" name="rt_${i}" value="lager" ${toSite?'':'checked'}><span>Ins Lager</span></label></div>${binRow(i)}</div>`).join('');
   openSheet({title:'Wohin mit der Ware?',wide:1,html:`<div class="fld full"><div class="small muted" style="margin-bottom:8px">${esc(o.supplier||'')} · eingegangen: ${got.length} Position${got.length===1?'':'en'}. Für die Baustelle wird eine Kommissionierliste für die Monteure angelegt, alles andere kommt in den Lagerbestand.</div>
-    <div class="rt-all"><button type="button" class="btn sm" data-act="rtAll" data-v="site">Alles Baustelle</button><button type="button" class="btn sm" data-act="rtAll" data-v="lager">Alles ins Lager</button></div><div class="rt-list">${rows}</div></div>
-    <div class="fld"><label for="rt_pid">Baustelle / Projekt (oder Haus intern)</label><select id="rt_pid">${projSelOpts(o.pid||'',true)}</select></div>
-    <div class="fld"><label for="rt_who">Für Monteur</label><select id="rt_who">${staffOpts('')}</select></div>
-    <div class="fld"><label for="rt_date">Benötigt am</label><input id="rt_date" type="date" value="${TODAY()}"></div>
-    ${LGON?`<div class="fld full"><label for="rt_bin">Lagerplatz (Standard fürs Lager) – scannen oder wählen</label>${binPick('rt_bin','',{allowNone:true,noneLabel:'– ohne Platz (nicht zugeordnet) –'})}</div>`:`<div class="fld"><label for="rt_loc">Lagerort (fürs Lager)</label><input id="rt_loc" value="Lager" list="locList"></div>`}
-    <div class="fld"><label for="rt_firm">Ware gehört (fürs Lager)</label><select id="rt_firm">${firmOpts(firmFromBuyer(o.buyer))}</select></div>`,saveLabel:'Übernehmen',
+    ${got.length>1?`<div class="rt-all"><button type="button" class="btn sm" data-act="rtAll" data-v="site">Alles Baustelle</button><button type="button" class="btn sm" data-act="rtAll" data-v="lager">Alles ins Lager</button></div>`:''}
+    ${LGON&&!one?`<div class="rt-lag" style="margin:8px 0"><label for="rt_bin" class="small"><b>Lagerplatz für alle Lager-Positionen</b> – scannen oder wählen (an der Position nur ändern, wenn es woanders hin soll)</label>${binPick('rt_bin','',{allowNone:true,noneLabel:'– ohne Platz (nicht zugeordnet) –'})}</div>`:LGON?'<input type="hidden" id="rt_bin" value="">':''}
+    <div class="rt-list">${rows}</div></div>
+    <div class="fld rt-site"><label for="rt_pid">Baustelle / Projekt (oder Haus intern)</label><select id="rt_pid">${projSelOpts(o.pid||'',true)}</select></div>
+    <div class="fld rt-site"><label for="rt_who">Für Monteur</label><select id="rt_who">${staffOpts('')}</select></div>
+    <div class="fld rt-site"><label for="rt_date">Benötigt am</label><input id="rt_date" type="date" value="${TODAY()}"></div>
+    ${LGON?'':`<div class="fld rt-lag"><label for="rt_loc">Lagerort (fürs Lager)</label><input id="rt_loc" value="Lager" list="locList"></div>`}
+    <div class="fld rt-lag"><label for="rt_firm">Ware gehört (fürs Lager)</label><select id="rt_firm">${firmOpts(firmFromBuyer(o.buyer))}</select></div>`,saveLabel:'Übernehmen',
     onSave:()=>{ const site=[], lager=[]; got.forEach((g,i)=>{ const v=(document.querySelector(`input[name="rt_${i}"]:checked`)||{}).value; (v==='site'?site:lager).push(g); });
       const pid=$('#rt_pid').value; if(site.length&&!pid){ toast('Bitte die Baustelle wählen.'); return false; }
       // Verteilung je Lager-Position prüfen, bevor irgendetwas gebucht wird (keine halben Buchungen)
@@ -6480,6 +6489,7 @@ function routeSheet(oid,got){
       const oo=clone(S.orders[oid]); got.forEach(g=>{ const it=oo.items&&oo.items[g.i]; if(it) it.routed=(+it.routed||0)+g.qty; }); put('orders',oo);
       if(site.length) addToPick(pid,site.map(g=>({...g,src:'Wareneingang '+(o.supplier||'')})),{who:$('#rt_who').value,date:$('#rt_date').value});
       toast([site.length?site.length+' Position(en) auf die Kommissionierliste '+projName(pid):'',lager.length?lager.length+' ins Lager':''].filter(Boolean).join(' · ')+'.'); }});
+  setTimeout(rtVis,0);
 }
 /* ========== Lagerplätze: Struktur, Bestand je Platz, Etiketten (QR / Code 128), Scannen, Inventur, Bewegungen ========== */
 // Struktur: Sammlung „lager“, ein Dokument je Knoten {id,parent,kind,name,seg,ltype,off,blocked,cap,maxKg,notes}. kind = standort | bereich | regal | ebene | platz.
@@ -6514,7 +6524,9 @@ const lgSub=id=>{ const out=[]; const walk=p=>lgKids(p).forEach(n=>{ out.push(n)
 const lgIsBin=n=>!!n&&n.kind==='platz';
 const lgOff=n=>!!n&&lgPath(n.id).some(x=>x.off);
 const lgBlocked=n=>!!n&&lgPath(n.id).some(x=>x.blocked);
-const lgUsable=n=>lgIsBin(n)&&!lgOff(n)&&!lgBlocked(n);
+// Raum/Bereich/Regal OHNE Unterteilung (z. B. neu angelegter „Putzraum“): ist selbst der Lagerplatz (Wunsch EP, 30.11.2026)
+const lgLeaf=n=>!!n&&!n.virt&&!['platz','standort'].includes(n.kind)&&!lgAll().some(x=>x.parent===n.id);
+const lgUsable=n=>(lgIsBin(n)||lgLeaf(n))&&!lgOff(n)&&!lgBlocked(n);
 const lgFullName=id=>lgPath(id).map(x=>x.kind==='standort'?x.name:(x.seg||x.name)).join(' / ');
 const lgLabel=id=>{ if(!id) return 'nicht zugeordnet'; if(LG_VIRT[id]) return LG_VIRT[id].name; const p=lgPath(id); return p.length?p[0].name+' / '+lgCode(id):'unbekannter Platz'; };
 const lgPayload=id=>'LP'+String(id).toUpperCase();
@@ -6536,7 +6548,7 @@ async function lgWriteMany(objs,delIds){ objs=objs||[]; delIds=delIds||[]; if(!m
   finally{ busy(-1,'lgw'); } }
 // Lagerorte verwalten: Admins und freigegebene Personen. Buchen: wer das Lager bearbeiten darf. Lesen: wer es sehen darf.
 const lgMgr=()=>!!ME&&mayWrite('lager')&&(lagerOk()||((S.config||{}).lagerMgr||[]).map(x=>String(x).toLowerCase()).includes(meK().toLowerCase()));
-const LGON=()=>lgAll().some(lgIsBin);
+const LGON=()=>lgAll().some(n=>lgIsBin(n)||lgLeaf(n));
 const binsOf=s=>Object.entries((s&&s.bins)||{}).filter(([,q])=>+q>0);
 const unassigned=s=>r3((+s.qty||0)-binsOf(s).reduce((a,[,q])=>a+(+q),0));
 const binQty=(s,b)=>b?r3(((s.bins||{})[b])||0):Math.max(0,unassigned(s));
@@ -6545,12 +6557,21 @@ const bestTake=s=>{ const b=binsOf(s).sort((x,y)=>y[1]-x[1])[0]; return b?b[0]:'
 const stockBinsTxt=s=>{ const p=binsOf(s).map(([b,q])=>lgLabel(b)+' '+qn(+q)); const u=unassigned(s); if(u>0) p.push((LGON()?'nicht zugeordnet ':'')+qn(u)+(s.loc?' ('+s.loc+')':'')); return p.join(' · '); };
 const stockBinsShort=s=>{ const p=binsOf(s).sort((x,y)=>y[1]-x[1]).map(([b,q])=>lgCode(b)+' '+qn(+q)); const u=unassigned(s); if(u>0) p.push(LGON()?'⚠ '+qn(u)+' ohne Platz':(s.loc||'')); return p.filter(Boolean).join(', '); };
 // Auswahlliste der Plätze. take: nur Plätze, auf denen der Artikel liegt (mit Menge), sonst alle nutzbaren Plätze nach Standort gruppiert.
+/* Übersichtlichere Auswahl (30.11.2026): gruppiert nach Raum (Standort › Bereich), je Platz Klartext ab dem Raum
+   („Regal R01 › Ebene E02 › Platz P01“) statt langer Codes; Räume ohne Unterteilung sind selbst wählbar („ganzer Raum“). */
+function lgGroupOf(id){ const p=lgPath(id); let gi=0; p.forEach((n,i)=>{ if(n.kind==='standort'||n.kind==='bereich') gi=i; }); if(gi===p.length-1&&gi>0&&p[gi].kind!=='standort') gi=gi; return {g:p[gi],rest:p.slice(gi+1),path:p,gi}; }
+function lgNice(id){ if(LG_VIRT[id]) return LG_VIRT[id].name; const {path,rest,gi}=lgGroupOf(id); if(!path.length) return 'unbekannter Platz'; const grp=path.slice(0,gi+1).map(lgPart).filter(Boolean).join(' › ');
+  return grp+(rest.length?' › '+rest.map(lgPart).filter(Boolean).join(' › '):''); }
 function binOpts(cur,o){ o=o||{}; const s=o.stock; let h=o.allowNone?`<option value="">${esc(o.noneLabel||'– Platz wählen –')}</option>`:'';
   if(s&&o.take){ const u=Math.max(0,unassigned(s)); if(u>0||!binsOf(s).length) h+=`<option value="" ${!cur?'selected':''}>${LGON()?'⚠ Nicht zugeordnet':'Lager'} – ${qn(u)} ${esc(s.unit||'')}</option>`;
-    binsOf(s).sort((a,b)=>b[1]-a[1]).forEach(([b,q])=>{ h+=`<option value="${esc(b)}" ${b===cur?'selected':''}>${esc(lgLabel(b))} – ${qn(+q)} ${esc(s.unit||'')}${lgBlocked(lgNode(b))?' (gesperrt)':''}</option>`; }); return h; }
-  lgKids('').filter(n=>!n.off).forEach(st=>{ const bins=[...(lgIsBin(st)?[st]:[]),...lgSub(st.id)].filter(lgUsable); if(!bins.length) return;
-    h+=`<optgroup label="${esc(st.name||st.seg)}">${bins.map(b=>{ const q=s?binQty(s,b.id):0; return `<option value="${b.id}" ${b.id===cur?'selected':''}>${esc(lgCode(b.id))}${b.name?' · '+esc(b.name):''}${q?' (hier '+qn(q)+')':''}</option>`; }).join('')}</optgroup>`; });
-  h+=`<optgroup label="Büros">${Object.values(LG_VIRT).map(b=>{ const q=s?binQty(s,b.id):0; return `<option value="${b.id}" ${b.id===cur?'selected':''}>${esc(b.name)}${q?' (hier '+qn(q)+')':''}</option>`; }).join('')}</optgroup>`;
+    binsOf(s).sort((a,b)=>b[1]-a[1]).forEach(([b,q])=>{ h+=`<option value="${esc(b)}" ${b===cur?'selected':''}>${esc(lgNice(b))} – ${qn(+q)} ${esc(s.unit||'')}${lgBlocked(lgNode(b))?' (gesperrt)':''}</option>`; }); return h; }
+  const par=new Set(lgAll().map(x=>x.parent).filter(Boolean)), groups=new Map();
+  lgAll().filter(n=>(lgIsBin(n)||(!par.has(n.id)&&!['platz','standort'].includes(n.kind)))&&!lgOff(n)&&!lgBlocked(n)).forEach(b=>{ const {g,rest,path,gi}=lgGroupOf(b.id); if(!g) return;
+    const key=g.id, gl=path.slice(0,gi+1).map(lgPart).filter(Boolean).join(' › '), txt=rest.length?rest.map(lgPart).filter(Boolean).join(' › '):(lgIsBin(b)?lgPart(b):lgPart(b)+' – ganzer Raum');
+    if(!groups.has(key)) groups.set(key,{l:gl,items:[]}); groups.get(key).items.push({id:b.id,t:txt,code:lgCode(b.id)}); });
+  [...groups.values()].sort((a,b)=>a.l.localeCompare(b.l,'de',{numeric:true})).forEach(gr=>{ gr.items.sort((a,b)=>a.code.localeCompare(b.code,'de',{numeric:true}));
+    h+=`<optgroup label="${esc(gr.l)}">${gr.items.map(b=>{ const q=s?binQty(s,b.id):0; return `<option value="${b.id}" ${b.id===cur?'selected':''} title="${esc(b.code)}">${esc(b.t)}${q?' · hier '+qn(q):''}</option>`; }).join('')}</optgroup>`; });
+  h+=`<optgroup label="Büros">${Object.values(LG_VIRT).map(b=>{ const q=s?binQty(s,b.id):0; return `<option value="${b.id}" ${b.id===cur?'selected':''}>${esc(b.name)}${q?' · hier '+qn(q):''}</option>`; }).join('')}</optgroup>`;
   return h; }
 // Platzwahl mit Scan: Auswahlliste + Feld für Handscanner/Code (Enter) + Kamera
 function binPick(id,cur,o){ return `<div class="bp"><select class="inp" id="${id}">${binOpts(cur,o)}</select><input class="inp bp-code" data-bp="${id}" placeholder="Code scannen / eintippen" aria-label="Lagerplatz-Code" autocomplete="off" autocapitalize="characters"><button type="button" class="btn sm bp-cam" data-act="lgCam" data-for="${id}" title="Mit der Kamera scannen" aria-label="Mit der Kamera scannen">${LG_SCAN_IC}</button></div>`; }
@@ -8788,7 +8809,7 @@ const A = {
  stockTake:d=>stockTakeSheet(d.id,{bin:d.bin}),
  stockIn:d=>{ const s=S.stock[d.id]; if(!s) return; openSheet({title:'Zugang: '+s.art,fields:[{k:'n',label:'Menge ('+(s.unit||'Stk')+')',type:'number',step:'any',req:1},{k:'note',label:'Bemerkung',ph:'z. B. Rückläufer Baustelle XY'}],saveLabel:'Einbuchen',
    onSave:v=>{ const n=+v.n||0; if(n<=0){ toast('Bitte eine Menge eintragen.'); return false; } const ss=clone(S.stock[d.id]); stockMove(ss,n,v.note||'Zugang'); put('stock',ss); toast(qn(n)+' '+(s.unit||'')+' eingebucht.'); }}); },
- rtAll:d=>{ document.querySelectorAll(`.rt input[type=radio][value=${d.v}]`).forEach(r=>r.checked=true); },
+ rtAll:d=>{ document.querySelectorAll(`.rt input[type=radio][value=${d.v}]`).forEach(r=>r.checked=true); rtVis(); },
  pickNew:()=>openSheet({title:'Neue Kommissionierliste',html:`<div class="fld"><label for="pn_pid">Baustelle / Projekt</label><select id="pn_pid">${projSelOpts('',true)}</select></div><div class="fld"><label for="pn_who">Für Monteur</label><select id="pn_who">${staffOpts('')}</select></div><div class="fld"><label for="pn_date">Benötigt am</label><input id="pn_date" type="date" value="${TODAY()}"></div>`,saveLabel:'Anlegen',
    onSave:()=>{ const pid=$('#pn_pid').value; if(!pid){ toast('Bitte das Projekt wählen.'); return false; } addToPick(pid,[],{who:$('#pn_who').value,date:$('#pn_date').value}); UI.stockTab='listen'; toast('Kommissionierliste angelegt.'); }}),
  pickAddLine:d=>{ const pk=S.picks[d.id]; if(!pk) return; openSheet({title:'Artikel auf die Liste',fields:[{k:'qty',label:'Menge',type:'number',step:'any',req:1},{k:'unit',label:'Einheit',type:'select',options:UNITS.map(u=>[u,u])},{k:'art',label:'Artikel',req:1,full:1,list:'stockArtList'},{k:'note',label:'Hinweis',full:1}],value:{unit:'Stk'},saveLabel:'Hinzufügen',
