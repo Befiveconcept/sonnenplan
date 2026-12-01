@@ -939,6 +939,9 @@ body.kiosk .wrap:has(.ks-wide){max-width:none}.ks-wide{padding-left:20px;padding
 .pf-bar{gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 10px}.pf-own>summary h3{color:var(--ink)}.pf-own{border-left:3px solid var(--sun,#F4DB02)}.pf-std{border-left-color:#E8B200}.pf.pf-std>summary{padding-top:8px;padding-bottom:8px}.pf-sep{margin:14px 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}#fkBar .fk-own{font-weight:600}
 .kvo-g{max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:4px 10px}.kvo-r{display:flex;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line)}.kvo-r:last-child{border-bottom:0}.kvo-r .inp{flex:1;min-width:0}.kvo-r .small{flex:0 0 auto;max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.kvo-r.off .inp{opacity:.5}
 .kvj-pv{border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--sunken)}.kvj-pv .warn-t{display:block}
+.pm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px 12px}.pm-grid .fld{margin:0}.pm-kpi{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;padding:8px 12px;border-radius:10px;background:var(--sunken)}
+.pft{padding:4px 8px}.pft-r{display:flex;gap:6px;align-items:center;padding:4px 8px;border-bottom:1px solid var(--line)}.pft-r .inp{flex:1;min-width:0;max-width:520px}
+.pf-sub{margin:8px 10px 8px 18px;box-shadow:none;border-left:3px solid var(--line)}.pf-sub>summary{padding-top:6px;padding-bottom:6px}.pf-sub>summary h3{font-size:14px}summary[data-pfdrag]{cursor:grab}.pf-top{display:none;padding:6px 12px;border:2px dashed var(--line);border-radius:10px;font-size:13px}body.pf-dragging .pf-top{display:inline-block}.pf-top.fk-over{border-color:var(--sun,#F4DB02);background:rgba(244,219,2,.15)}summary.fk-over{outline:2px dashed var(--sun,#F4DB02);outline-offset:-2px}
 .kv-mg{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.kv-mg.del{opacity:.5}.kv-mg.del .inp{text-decoration:line-through}.kv-mg-o{display:flex;flex-direction:column;gap:2px}.kv-mg-t{flex:1;min-width:0}
 .kv-accs{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:12px;background:var(--sunken)}.kv-acc{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:3px 0}.kv-acc-m{font-weight:600;min-width:0;overflow-wrap:anywhere}
 .kv-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.kv-tabs .chip.on{background:#111;color:#F4DB02;border-color:#111}
@@ -4681,7 +4684,7 @@ function vProject(){
   else if(UI.ptab==='angebote') body=`<div class="card"><div class="card-h"><h3>Angebote</h3><button class="btn sm" data-act="newOffer" data-pid="${p.id}">${ic('plus')}Angebot</button></div>${offersTable(offers)}</div>`;
   else if(UI.ptab==='rapporte') body=`<div class="card"><div class="card-h"><h3>Tagesrapporte</h3><button class="btn sm" data-act="newReport" data-pid="${p.id}">${ic('plus')}Rapport</button></div>${reportsTable(reps)}</div>`;
   else if(UI.ptab==='timeline') body=projTimeline(p);
-  else if(UI.ptab==='kunde'&&canSee('kview')&&!isIntern(p)) body=projKview(p);
+  else if(UI.ptab==='kunde'&&canSee('kview')&&!isIntern(p)) body=`<div class="cal-sw kv-mode" role="tablist" style="margin-bottom:12px"><button role="tab" class="${UI.kvMode!=='mappe'?'on':''}" data-act="kvMode" data-v="3d">🧊 3D-Kunden-Ansicht</button><button role="tab" class="${UI.kvMode==='mappe'?'on':''}" data-act="kvMode" data-v="mappe">📘 Angebotsmappe</button></div>`+(UI.kvMode==='mappe'?projMappe(p):projKview(p));
   // Angebote haben keinen eigenen Reiter mehr: sie stehen unter „Dateien“ im Ordner Angebote
   else if(UI.ptab==='dateien') body=`<div class="row" style="justify-content:flex-end;margin-bottom:10px"><button class="btn sm" data-act="newOffer" data-pid="${p.id}">${ic('plus')}Angebot anlegen</button></div>`+fileDropHtml(p.id)+projFilesHtml(p);
   else if(UI.ptab==='verlauf') body=`<div class="card"><div class="card-h"><h3>Verlauf</h3><span class="small muted">Jede Änderung an Projekt, To-Dos, Bestellungen, Terminen und Angeboten mit Kürzel und Zeitpunkt</span></div><div class="card-b">${histList(allHist().filter(h=>h.pid===p.id),true)}</div></div>`;
@@ -5275,8 +5278,9 @@ function saveTpl(patch){ if(!tplOk()) return toast('Vorlagen ändern dürfen nur
 function flowSave(fid,f){ const flows={...((S.config||{}).flows||{})}; flows[fid]=f; saveTpl({flows}); }
 function vTemplates(){
   const tab=UI.tplTab||'flows';
-  const sw=`<div class="cal-sw" role="tablist"><button role="tab" class="${tab==='flows'?'on':''}" data-act="tplTab" data-v="flows">${ic('proj')}Abläufe je Projektart</button><button role="tab" class="${tab==='checks'?'on':''}" data-act="tplTab" data-v="checks">${ic('todo')}Checklisten je Projektart</button><button role="tab" class="${tab==='docs'?'on':''}" data-act="tplTab" data-v="docs">${ic('tpl')}Dateivorlagen</button><button role="tab" class="${tab==='mappe'?'on':''}" data-act="tplTab" data-v="mappe">${ic('report')}Angebotsmappe</button></div>`;
+  const sw=`<div class="cal-sw" role="tablist"><button role="tab" class="${tab==='flows'?'on':''}" data-act="tplTab" data-v="flows">${ic('proj')}Abläufe je Projektart</button><button role="tab" class="${tab==='checks'?'on':''}" data-act="tplTab" data-v="checks">${ic('todo')}Checklisten je Projektart</button><button role="tab" class="${tab==='folders'?'on':''}" data-act="tplTab" data-v="folders">${ic('files')}Ordner je Projektart</button><button role="tab" class="${tab==='docs'?'on':''}" data-act="tplTab" data-v="docs">${ic('tpl')}Dateivorlagen</button><button role="tab" class="${tab==='mappe'?'on':''}" data-act="tplTab" data-v="mappe">${ic('report')}Angebotsmappe</button></div>`;
   if(tab==='mappe') return head('Vorlagen','Angebotsmappe: so sehen unsere Angebote aus – vorne die Zahlen, hinten das Infomaterial')+sw+tplMappe();
+  if(tab==='folders') return head('Vorlagen','Ordnerstruktur in den Projekten – je Projektart, mit Unterordnern')+sw+tplFolders();
   if(tab==='flows'||tab==='checks') return head('Vorlagen','Per Drag & Drop festlegen, was je Projektart gilt – rechts alle Möglichkeiten, links die Auswahl')+sw+(tab==='flows'?tplFlows():tplChecks());
   const groups={}; Object.entries(TPL).forEach(([k,t])=>{ (groups[t.g]=groups[t.g]||[]).push([k,t]); });
   return head('Vorlagen','Aus dem Ordner „Vorlagen“ · Pfad kopieren und im Explorer öffnen')+sw+
@@ -5303,6 +5307,29 @@ function tplFlows(){
       <div style="padding:0 12px 8px"><input class="inp" type="search" placeholder="Schritt suchen" value="${esc(UI.tplQ||'')}" data-chg="tplQ" style="width:100%" aria-label="Schritt suchen"></div>
       <div class="tph-list pool">${pool.map(n=>chipStep(n,'pool')).join('')||'<div class="tdrop-hint">Alle Schritte sind im Ablauf.</div>'}</div></section></div>`;
 }
+/* ---------- Ordner je Projektart (S.config.pfTpl) ---------- */
+function pftList(fid){ return clone(pfTpl(fid)); }
+function pftSave(fid,list){ saveTpl({pfTpl:{...((S.config||{}).pfTpl||{}),[fid]:list}}); }
+const pftParentOk=(L,x)=>x.parent&&x.parent!==x.id&&L.some(y=>y.id===x.parent)?x.parent:'';
+function tplFolders(){ const {fid,html}=flowPicker(), L=pfTpl(fid), own=pfTplOwn(fid), ed=tplOk(), nP=arr('projects').filter(p=>flowId(p)===fid).length;
+  const rows=[]; const walk=(par,d)=>{ if(d>8) return; const sib=L.filter(x=>pftParentOk(L,x)===par); sib.forEach((x,i)=>{ rows.push(`<div class="pft-r" style="padding-left:${8+d*24}px">${d?'<span class="muted">↳</span>':''}<span aria-hidden="true">📂</span><input class="inp sm" value="${esc(x.name)}" data-chg="pftName" data-id="${esc(x.id)}" aria-label="Ordnername" ${ed?'':'disabled'}>${ed?`<button type="button" class="icon-btn sm" data-act="pftMove" data-id="${esc(x.id)}" data-dir="-1" ${i?'':'disabled'} title="Nach oben" aria-label="Nach oben">▲</button><button type="button" class="icon-btn sm" data-act="pftMove" data-id="${esc(x.id)}" data-dir="1" ${i<sib.length-1?'':'disabled'} title="Nach unten" aria-label="Nach unten">▼</button><button type="button" class="icon-btn sm" data-act="pftAdd" data-parent="${esc(x.id)}" title="Unterordner anlegen" aria-label="Unterordner anlegen">＋📂</button><button type="button" class="icon-btn sm" data-act="pftDel" data-id="${esc(x.id)}" title="Aus der Vorlage entfernen" aria-label="Ordner entfernen">${ic('x')}</button>`:''}</div>`); walk(x.id,d+1); }); };
+  walk('',0);
+  return `<div class="card"><div class="card-b">${html}</div></div>
+    <section class="card"><div class="card-h" style="flex-wrap:wrap;gap:8px"><h3>Ordner für „${esc(FLOWS[fid].n)}“</h3><span class="small muted">${own?'eigene Vorlage':'Standard (wie bisher: 01–08)'} · ${nP} Projekt${nP===1?'':'e'}</span><span class="spacer"></span>${ed?`<button class="btn sm" data-act="pftAdd" data-parent="">${ic('plus')}Ordner</button>${own?`<button class="btn ghost sm" data-act="pftReset">Standard 01–08</button>`:''}`:''}</div>
+      <div class="pft">${rows.join('')||'<div class="empty">Keine Ordner.</div>'}</div>
+      <div class="small muted" style="padding:10px 16px 14px">Gilt für alle Projekte dieser Projektart. Umbenennen ändert den Namen auch in den Projekten. Wird ein Ordner aus der Vorlage entfernt, bleibt er in Projekten sichtbar, solange dort noch Dateien oder Unterordner liegen. Eigene Ordner, die in einem Projekt angelegt wurden, bleiben unberührt.</div></section>`; }
+queueMicrotask(()=>Object.assign(A,{
+  pftAdd:d=>{ if(!tplOk()) return toast('Vorlagen ändern dürfen nur Admins und Personen mit dem Recht „Vorlagen bearbeiten“.'); const fid=UI.tplFlow, L0=pfTpl(fid), par=d.parent&&L0.some(x=>x.id===d.parent)?d.parent:'';
+    openSheet({title:par?'Unterordner in „'+(L0.find(x=>x.id===par)||{}).name+'“':'Neuer Ordner in der Vorlage',fields:[{k:'name',label:'Name',req:1,ph:par?'z. B. Zähleranlage, Trafostation, SLD':'z. B. 09 - Wartung'}],saveLabel:'Anlegen',
+      onSave:v=>{ const L=pftList(fid), n=String(v.name||'').trim().slice(0,60); if(L.some(y=>pftParentOk(L,y)===par&&y.name.toLowerCase()===n.toLowerCase())){ toast('Den Namen gibt es auf dieser Ebene schon.'); return false; }
+        const it={id:'std:'+uid(),name:n}; if(par) it.parent=par; L.push(it); pftSave(fid,L); toast('Ordner „'+n+'“ zur Vorlage hinzugefügt.'); }}); },
+  pftMove:d=>{ const fid=UI.tplFlow, L=pftList(fid), x=L.find(y=>y.id===d.id); if(!x) return; const par=pftParentOk(L,x), sib=L.filter(y=>pftParentOk(L,y)===par), j=sib.indexOf(x)+(+d.dir), o=sib[j]; if(!o) return;
+    const a=L.indexOf(x), b=L.indexOf(o); L[a]=o; L[b]=x; pftSave(fid,L); },
+  pftDel:d=>{ const fid=UI.tplFlow, L0=pfTpl(fid), x=L0.find(y=>y.id===d.id); if(!x) return; const kids=L0.filter(y=>pftParentOk(L0,y)===x.id).length;
+    confirmSheet('„'+x.name+'“ aus der Ordner-Vorlage „'+FLOWS[fid].n+'“ entfernen?'+(kids?' Die '+kids+' Unterordner rücken eine Ebene höher.':'')+' In Projekten, in denen darin schon Dateien liegen, bleibt der Ordner sichtbar – es wird nichts gelöscht.',()=>{
+      const L=pftList(fid), par=pftParentOk(L,x); L.forEach(y=>{ if(pftParentOk(L,y)===x.id){ if(par) y.parent=par; else delete y.parent; } }); pftSave(fid,L.filter(y=>y.id!==x.id)); toast('Aus der Vorlage entfernt.'); }); },
+  pftReset:()=>{ const fid=UI.tplFlow; confirmSheet('Ordner-Vorlage „'+FLOWS[fid].n+'“ auf den Standard 01–08 zurücksetzen? Dateien in den Projekten bleiben, wo sie sind.',()=>{ const all={...((S.config||{}).pfTpl||{})}; delete all[fid]; saveTpl({pfTpl:all}); toast('Standard wiederhergestellt.'); }); }
+}));
 function tplChecks(){
   const {fid,html}=flowPicker(), sel=checkSel(fid), all=allCheckItems(), q=(UI.tplQ||'').toLowerCase();
   const chip=(i,inSel)=>`<div class="tchip" draggable="true" data-cdrag="${i.id}" data-from="${inSel?'sel':'pool'}"><span class="ss-grip" aria-hidden="true">⋮⋮</span><span class="tc-t">${esc(i.t)} <span class="role">${esc(i.r||'')}</span>${i.custom?' <span class="small muted">· eigener</span>':''}</span><button class="icon-btn sm" data-act="${inSel?'tplRemChk':'tplAddChk'}" data-id="${i.id}" aria-label="${inSel?'entfernen':'hinzufügen'}">${inSel?'–':'+'}</button></div>`;
@@ -8135,7 +8162,7 @@ Antworte nur mit JSON: {"projectId":"","kind":"angebot|rechnung|ab|bestellung|li
 async function fileFp(x){ try{ const buf=typeof x==='string'?new TextEncoder().encode(x.replace(/\s+/g,' ').trim()):await x.arrayBuffer(); const h=await crypto.subtle.digest('SHA-256',buf); return [...new Uint8Array(h)].slice(0,16).map(b=>b.toString(16).padStart(2,'0')).join(''); }catch(e){ return ''; } }
 // Wo liegt die vorhandene Datei und wie heißt sie? (Wunsch EP, 20.11.2026: Ort + Name immer in der Meldung)
 function fileWhere(f){ const fo=f.folder&&f.pid&&pfFolderOk(f)?pfById(f.folder,f.pid):null, kind=f.kind&&typeof FILE_KINDS!=='undefined'?FILE_KINDS[f.kind]:'';
-  return 'Abgelegt unter: Datenablage'+(f.pid?' → Projekt '+projName(f.pid):' → ohne Projekt')+(fo?' → Ordner „'+fo.name+'“':kind?' → Rubrik „'+kind+'“':'')+' · Dateiname: „'+(f.name||f.orig||'?')+'“'+(f.orig&&f.orig!==f.name?' (Original: „'+f.orig+'“)':'')+(f.date?' · vom '+fmtD(f.date):'')+(f.by?' · von '+f.by:''); }
+  return 'Abgelegt unter: Datenablage'+(f.pid?' → Projekt '+projName(f.pid):' → ohne Projekt')+(fo?' → Ordner „'+pfPath(fo.id,f.pid)+'“':kind?' → Rubrik „'+kind+'“':'')+' · Dateiname: „'+(f.name||f.orig||'?')+'“'+(f.orig&&f.orig!==f.name?' (Original: „'+f.orig+'“)':'')+(f.date?' · vom '+fmtD(f.date):'')+(f.by?' · von '+f.by:''); }
 function findDup(fp,name,size){
   const f=arr('files').find(x=>fp&&x.fp===fp)||(name&&size?arr('files').find(x=>!x.fp&&x.size===size&&(x.orig===name||x.name===name)):null); if(f) return fileWhere(f);
   for(const o of arr('orders')) for(const d of (o.docs||[])) if((fp&&d.fp===fp)||(name&&d.name===name&&!d.fp&&size&&d.size===size)) return 'Abgelegt unter: Bestellungen → '+([o.supplier,o.nr||o.no||''].filter(Boolean).join(' ')||'Bestellung')+(o.pid?' (Projekt '+projName(o.pid)+')':'')+' → Belege · Dateiname: „'+(d.name||'?')+'“'+(d.date?' · vom '+fmtD(d.date):'')+(d.by?' · von '+d.by:'');
@@ -8190,7 +8217,7 @@ async function ingestFiles(files,text,pidHint){
   if(pidHint) recs.forEach(r=>{ r.pid=pidHint; r.why='in der Projektakte abgelegt'; });
   recs.forEach(r=>{ if(!STD2_RX.test(r.name)){ r.orig=r.orig||r.name; r.name=fileStdName(r,recs); r.autoName=r.name; } });
   recs.forEach(r=>{ r.auto=r.pid?'regel':''; pfApply(r); put('files',r); });
-  { const fo=recs.filter(r=>r.folderAuto); if(fo.length) setTimeout(()=>toast('Ablage-Vorschlag: '+fo.slice(0,3).map(r=>'„'+String(r.name).slice(0,30)+'“ → '+((pfById(r.folder,r.pid)||{}).name||'')).join(' · ')+(fo.length>3?' · und '+(fo.length-3)+' weitere':'')+' – verschieben über „📂 In Ordner“.'),1600); }
+  { const fo=recs.filter(r=>r.folderAuto); if(fo.length) setTimeout(()=>toast('Ablage-Vorschlag: '+fo.slice(0,3).map(r=>'„'+String(r.name).slice(0,30)+'“ → '+pfPath(r.folder,r.pid)).join(' · ')+(fo.length>3?' · und '+(fo.length-3)+' weitere':'')+' – verschieben über „📂 In Ordner“.'),1600); }
   // KI-Telefon-Mails direkt in der Datenablage abgelegt: To-Do trotzdem anlegen (schon vorhandenes wird erkannt)
   recs.filter(r=>r.kind==='mail'&&!r.parent&&isKiTel(r)).forEach(r=>setTimeout(()=>kiTelTodo({subject:r.subject,from:r.from,text:r.text},null,'',{noFile:1,quiet:1,pid:r.pid}),150));
   const n=recs.filter(r=>r.pid).length;
@@ -8210,7 +8237,7 @@ async function ingestFiles(files,text,pidHint){
     { const ad=nu.kind!=='mail'&&nu.dateSrc!=='doc'?docDateParse(a.docDate):''; if(ad){ nu.date=ad; nu.dateSrc='doc'; } } // Datum aus dem Dokument (Claude) schlägt Mail-Datum/heute
     if(cur.autoName&&cur.name===cur.autoName){ nu.name=fileStdName(nu); nu.autoName=nu.name; } // automatisch vergebener Name: Projekt/Art nachziehen
     if(nu.pid&&!nu.folder) pfApply(nu); // jetzt mit Projekt: zuerst Ordner 01–08 vorschlagen
-    if(nu.pid!==cur.pid||nu.kind!==cur.kind||nu.date!==cur.date||nu.folder!==cur.folder){ put('files',nu); if(nu.pid) toast('„'+nu.name.slice(0,40)+'“ → '+projName(nu.pid)+(nu.folder?' → '+((pfById(nu.folder,nu.pid)||{}).name||''):'')); } }
+    if(nu.pid!==cur.pid||nu.kind!==cur.kind||nu.date!==cur.date||nu.folder!==cur.folder){ put('files',nu); if(nu.pid) toast('„'+nu.name.slice(0,40)+'“ → '+projName(nu.pid)+(nu.folder?' → '+pfPath(nu.folder,nu.pid):'')); } }
 }
 // Im Projekt abgelegte Dateien/Mails: Claude prüft, ob etwas davon in die Notizen gehört, ein neues To-Do ist
 // oder ein Update zu einem offenen To-Do – sonst bleibt es nur in der Datenablage
@@ -8313,7 +8340,7 @@ let FDRAG=null;
 document.addEventListener('dragstart',e=>{ const r=e.target.closest&&e.target.closest('[data-fdrag]'); if(!r) return; const id=r.dataset.fdrag; FDRAG=fselHas(id)&&FSEL.size>1?[...FSEL].filter(x=>S.files[x]):[id];
   try{ e.dataTransfer.setData('text/x-file',id); e.dataTransfer.effectAllowed='move'; }catch(x){}
   let bar=$('#fkBar'); if(!bar){ bar=document.createElement('div'); bar.id='fkBar'; document.body.appendChild(bar); }
-  const cur=new Set(FDRAG.map(x=>(S.files[x]||{}).kind)), pids=[...new Set(FDRAG.map(x=>(S.files[x]||{}).pid))], fo=pids.length===1&&pids[0]?pfOf(pids[0]):pids.length&&pids.every(Boolean)?pfStd(''):[]; /* mehrere Projekte: nur die gemeinsamen Vorlage-Ordner */
+  const cur=new Set(FDRAG.map(x=>(S.files[x]||{}).kind)), pids=[...new Set(FDRAG.map(x=>(S.files[x]||{}).pid))], fo=pids.length===1&&pids[0]?pfTree(pids[0]).map(x=>({...x.o,name:pfPath(x.o.id,pids[0])})):pids.length&&pids.every(Boolean)?pfStd(''):[]; /* mehrere Projekte: nur die gemeinsamen Vorlage-Ordner */
   bar.innerHTML=`<span>${FDRAG.length>1?FDRAG.length+' Dateien':'Datei'} verschieben nach:</span>${fo.map(o=>`<div class="fk-t fk-own" data-ffold-drop="${o.id}">📂 ${esc(o.name)}</div>`).join('')}${Object.entries(FILE_KINDS).map(([k,l])=>`<div class="fk-t ${cur.size===1&&cur.has(k)?'cur':''}" data-fkind-drop="${k}">${esc(l)}</div>`).join('')}`; bar.classList.add('on'); });
 document.addEventListener('dragend',()=>{ FDRAG=null; const b=$('#fkBar'); if(b) b.classList.remove('on'); document.querySelectorAll('.fk-over').forEach(x=>x.classList.remove('fk-over')); });
 document.addEventListener('dragover',e=>{ if(!FDRAG) return; const t=e.target.closest&&e.target.closest('[data-fkind-drop]'); if(!t) return; e.preventDefault(); document.querySelectorAll('.fk-over').forEach(x=>x!==t&&x.classList.remove('fk-over')); t.classList.add('fk-over'); });
@@ -8460,8 +8487,8 @@ function vFiles(){
   const all=allFiles(), q=(UI.fq||'').toLowerCase(), kf=UI.fkind||'', pf=UI.fproj||'', ff=UI.ffold||'';
   const MAINK=['angebot','rechnung','lieferschein','rapport','kommi','mail'];
   /* Projekt-Ordner (Vorlage 01–08 aus den Projekten) über alle Projekte – zusätzlich zu den Ordnern nach Art */
-  const stdOf=f=>f&&f.pid&&String(f.folder||'').startsWith('std:')&&pfFolderOk(f)?f.folder:'';
-  const fstd=pfStd('');
+  const stdOf=f=>{ if(!(f&&f.pid&&pfFolderOk(f))) return ''; const r=pfRoot(f.folder,f.pid); return String(r||'').startsWith('std:')?r:''; };
+  const fstd=[...pfReg().values()].filter(x=>!x.parent).map(x=>({id:x.id,name:x.name,std:true}));
   let list=all; if(ff==='__none') list=list.filter(f=>f.pid&&!stdOf(f)); else if(ff) list=list.filter(f=>stdOf(f)===ff);
   if(kf==='sonst') list=list.filter(f=>!MAINK.includes(f.kind)); else if(kf) list=list.filter(f=>f.kind===kf); if(pf==='ohne') list=list.filter(f=>!f.pid); else if(pf) list=list.filter(f=>f.pid===pf);
   if(q) list=list.filter(f=>[f.name,f.from,f.subject,projName(f.pid),f.text].join(' ').toLowerCase().includes(q));
@@ -9065,6 +9092,8 @@ const CHG = {
  tlLane:(d,el)=>{ UI.tlLanes={...(UI.tlLanes||{}),[d.v]:el.checked}; render(); },
  tplFlow:(d,el)=>{ UI.tplFlow=el.value; render(); },
  tplQ:(d,el)=>{ UI.tplQ=el.value; render(); },
+ pftName:(d,el)=>{ const fid=UI.tplFlow, L=pftList(fid), x=L.find(y=>y.id===d.id); if(!x) return; const n=String(el.value||'').trim().slice(0,60); if(!n){ el.value=x.name; return toast('Der Ordner braucht einen Namen.'); }
+   if(L.some(y=>y.id!==x.id&&pftParentOk(L,y)===pftParentOk(L,x)&&y.name.toLowerCase()===n.toLowerCase())){ el.value=x.name; return toast('Den Namen gibt es auf dieser Ebene schon.'); } if(n===x.name) return; x.name=n; pftSave(fid,L); },
  tplPhName:(d,el)=>{ const fid=UI.tplFlow, f=JSON.parse(JSON.stringify(FLOWS[fid])); if(!f.st[+d.pi]) return; f.st[+d.pi][0]=el.value.trim()||'Phase'; flowSave(fid,f); },
  privState:(d,el)=>{ const t=S.priv[d.id]; if(!t) return; privPut({...t,state:el.value,done:el.value==='erledigt',doneAt:el.value==='erledigt'?new Date().toISOString():''}); },
  pickQty:(d,el)=>{ const p=clone(S.picks[d.id]); if(!p||!p.items[+d.i]) return; p.items[+d.i].qty=+el.value||0; put('picks',p); },
@@ -9737,7 +9766,15 @@ const PFOLDERS=[['mail','Korrespondenz'],['angebot','Angebote'],['ab','Auftragsb
    S.pfold[id] = {id,pid,name,by,at}; Datei: f.folder = Ordner-ID. Dateien ohne eigenen Ordner bleiben in den automatischen Ordnern (nach Art). */
 // Standard-Ordner: erscheinen in JEDEM Projekt (auch in alten), ohne dass etwas in der Datenbank angelegt werden muss
 const PF_STD=['01 - Aufmaß Pläne & Bilder','02 - Planung, PV Sol & Berichte','03 - Kostenplanung','04 - ERP Dokumente Angebote & Rechnungen','05 - Lieferanten','06 - Baumappe & Bilder','07 - EVU, ASA, IBN','08 - Abnahme & Dokumentation'];
-const pfStd=pid=>PF_STD.map(n=>({id:'std:'+n.slice(0,2),pid,name:n,std:true}));
+/* Ordner-Vorlagen je Projektart (Vorlagen → „Ordner je Projektart“, Wunsch EP 01.12.2026): S.config.pfTpl[flowId] = [{id:'std:…',name,parent}].
+   Ohne eigene Vorlage gilt die bisherige Struktur 01–08 – in den Projekten ändert sich dadurch nichts.
+   IDs bleiben beim Umbenennen gleich; Ordner, die aus einer Vorlage entfernt werden, bleiben in Projekten sichtbar, solange dort Dateien liegen. */
+const PF_DEF=PF_STD.map(n=>({id:'std:'+n.slice(0,2),name:n}));
+const pfTpl=fid=>{ const c=((S.config||{}).pfTpl||{})[fid]; return Array.isArray(c)&&c.length?c:PF_DEF; };
+const pfTplOwn=fid=>{ const c=((S.config||{}).pfTpl||{})[fid]; return Array.isArray(c)&&c.length>0; };
+const pfReg=()=>{ const m=new Map(); PF_DEF.concat(...Object.values((S.config||{}).pfTpl||{}).filter(Array.isArray)).forEach(x=>{ if(x&&x.id&&!m.has(x.id)) m.set(x.id,x); }); return m; };
+const pfStdAll=pid=>{ const p=pid&&S.projects[pid]; return (p?pfTpl(flowId(p)):PF_DEF).map(x=>({id:x.id,pid,name:x.name,std:true,parent:x.parent||''})); };
+const pfStd=pid=>{ const all=pfStdAll(pid), ids=new Set(all.map(x=>x.id)); return all.filter(x=>!x.parent||!ids.has(x.parent)||x.parent===x.id); };
 const pfOf=pid=>pfStd(pid).concat(arr('pfold').filter(x=>x.pid===pid).sort((a,b)=>String(a.name).localeCompare(String(b.name),'de',{numeric:true})));
 /* Ablage-Vorschlag (Wunsch EP, 20.11.2026): Jede neue Projektdatei zuerst gegen die Ordner 01–08 prüfen und dort ablegen.
    Nur wenn keiner passt, bleibt sie in den automatischen Ordnern nach Art. Inhalt/Name/Betreff zählt vor der Dokumentart. */
@@ -9762,25 +9799,35 @@ function pfSuggest(r){ if(!r||!r.pid||r.pid===INTERN||!S.projects[r.pid]) return
   if(supplier) return 'std:05';
   return ''; }
 // Vorschlag anwenden: nur wenn die Datei noch in keinem Ordner liegt
-function pfApply(r){ if(!r||r.folder) return ''; const f=pfSuggest(r); if(f){ r.folder=f; r.folderAuto=1; } return f; }
-const pfById=(id,pid)=>String(id||'').startsWith('std:')?pfStd(pid).find(x=>x.id===id)||null:(S.pfold||{})[id]||null;
+function pfApply(r){ if(!r||r.folder) return ''; const f=pfSuggest(r); if(f&&pfStdAll(r.pid).some(x=>x.id===f)){ r.folder=f; r.folderAuto=1; } return f; }
+const pfById=(id,pid)=>{ if(!String(id||'').startsWith('std:')) return (S.pfold||{})[id]||null; const o=pfStdAll(pid).find(x=>x.id===id); if(o) return o; const r=pfReg().get(id); return r?{id,pid,name:r.name,std:true,parent:'',orphan:true}:null; };
 const pfFolderOk=f=>{ if(!f||!f.folder) return false; const o=pfById(f.folder,f.pid); return !!o&&o.pid===f.pid; };
-function pfNew(pid,then){ openSheet({title:'Neuer Ordner',fields:[{k:'name',label:'Name des Ordners',req:1,ph:'z. B. Netzbetreiber, Statik, Fotos Montage, Abnahme'}],saveLabel:'Ordner anlegen',
-  onSave:v=>{ const name=String(v.name||'').trim().slice(0,60); if(pfOf(pid).some(x=>x.name.toLowerCase()===name.toLowerCase())){ toast('Einen Ordner „'+name+'“ gibt es in diesem Projekt schon.'); return false; } /* inkl. Standard-Ordner */
-    const f={id:uid(),pid,name,by:meK(),at:new Date().toISOString()}; put('pfold',f); UI.pfOpen={...(UI.pfOpen||{}),[pid+'f:'+f.id]:true}; toast('Ordner „'+name+'“ angelegt. Dateien einfach hineinziehen oder markieren und „📂 In Ordner“ wählen.'); if(then) setTimeout(()=>then(f.id),60); }}); }
+/* Unterordner (Wunsch EP, 01.12.2026): eigener Ordner kann o.parent = ID eines anderen Ordners (auch 01–08) haben. Ungültige Eltern = oberste Ebene. */
+const pfParent=o=>{ if(!o||!o.parent||o.parent===o.id||o.orphan) return ''; if(o.std) return pfStdAll(o.pid).some(x=>x.id===o.parent)?o.parent:''; const p=pfById(o.parent,o.pid); return p&&p.pid===o.pid?o.parent:''; };
+const pfKids=(pid,id)=>(id?pfStdAll(pid).filter(x=>pfParent(x)===id):[]).concat(pfOwnKids(pid,id));
+const pfOwnKids=(pid,id)=>arr('pfold').filter(x=>x.pid===pid&&pfParent(x)===(id||'')).sort((a,b)=>String(a.name).localeCompare(String(b.name),'de',{numeric:true}));
+const pfPath=(id,pid)=>{ const out=[]; let o=pfById(id,pid), n=0; while(o&&n++<12){ out.unshift(o.name); const q=pfParent(o); o=q?pfById(q,o.pid):null; } return out.join(' › '); };
+const pfRoot=(id,pid)=>{ let o=pfById(id,pid), n=0; while(o&&n++<12){ const q=pfParent(o); if(!q) return o.id; o=pfById(q,o.pid); } return id; };
+const pfDesc=(pid,id)=>{ const out=new Set(), st=[id]; while(st.length){ const c=st.pop(); pfKids(pid,c).forEach(k=>{ if(!out.has(k.id)){ out.add(k.id); st.push(k.id); } }); } return out; };
+const pfTree=pid=>{ const out=[], walk=(o,d)=>{ out.push({o,d}); if(d<8) pfKids(pid,o.id).forEach(k=>walk(k,d+1)); }; pfStd(pid).concat(pfKids(pid,'')).forEach(o=>walk(o,0)); return out; };
+const pfSibs=(pid,parent)=>(parent?pfKids(pid,parent):pfStd(pid).concat(pfKids(pid,'')));
+function pfNew(pid,then,parent){ parent=parent&&pfById(parent,pid)?parent:''; openSheet({title:parent?'Neuer Unterordner in „'+pfPath(parent,pid)+'“':'Neuer Ordner',fields:[{k:'name',label:'Name des Ordners',req:1,ph:parent?'z. B. Zähleranlage, Trafostation, Pläne, SLD':'z. B. Netzbetreiber, Statik, Fotos Montage, Abnahme'}],saveLabel:'Ordner anlegen',
+  onSave:v=>{ const name=String(v.name||'').trim().slice(0,60); if(pfSibs(pid,parent).some(x=>x.name.toLowerCase()===name.toLowerCase())){ toast('Einen Ordner „'+name+'“ gibt es hier schon.'); return false; } /* gleiche Ebene, inkl. Standard-Ordner */
+    const f={id:uid(),pid,name,by:meK(),at:new Date().toISOString()}; if(parent) f.parent=parent; put('pfold',f); UI.pfOpen={...(UI.pfOpen||{}),[pid+'f:'+f.id]:true,...(parent?{[pid+'f:'+parent]:true}:{})}; toast('Ordner „'+name+'“ angelegt. Dateien einfach hineinziehen oder markieren und „📂 In Ordner“ wählen.'); if(then) setTimeout(()=>then(f.id),60); }}); }
 function pfRename(id){ const o=S.pfold[id]; if(!o) return; openSheet({title:'Ordner umbenennen',fields:[{k:'name',label:'Name',req:1}],value:{name:o.name},saveLabel:'Speichern',
-  onSave:v=>{ const name=String(v.name||'').trim().slice(0,60); if(pfOf(o.pid).some(x=>x.id!==id&&x.name.toLowerCase()===name.toLowerCase())){ toast('Den Namen gibt es schon.'); return false; } put('pfold',{...clone(o),name}); toast('Umbenannt.'); }}); }
-function pfDel(id){ const o=S.pfold[id]; if(!o) return; const inF=arr('files').filter(f=>f.folder===id);
-  confirmSheet('Ordner „'+o.name+'“ löschen?'+(inF.length?' Die '+inF.length+' Datei'+(inF.length>1?'en':'')+' darin werden NICHT gelöscht – sie kommen zurück in die automatischen Ordner.':''),()=>{
-    inF.forEach(f=>{ if(mayWrite('files')){ const c=clone(f); delete c.folder; put('files',c); } }); del('pfold',id); toast('Ordner gelöscht.'+(inF.length&&!mayWrite('files')?' (Dateien bleiben verknüpft, bis jemand mit Datei-Rechten sie verschiebt.)':'')); }); }
+  onSave:v=>{ const name=String(v.name||'').trim().slice(0,60); if(pfSibs(o.pid,pfParent(o)).some(x=>x.id!==id&&x.name.toLowerCase()===name.toLowerCase())){ toast('Den Namen gibt es auf dieser Ebene schon.'); return false; } put('pfold',{...clone(o),name}); toast('Umbenannt.'); }}); }
+function pfDel(id){ const o=S.pfold[id]; if(!o) return; const inF=arr('files').filter(f=>f.folder===id), up=pfParent(o), kids=pfKids(o.pid,id), upN=up?'„'+pfPath(up,o.pid)+'“':'';
+  confirmSheet('Ordner „'+o.name+'“ löschen?'+(inF.length?(inF.length>1?' Die '+inF.length+' Dateien darin werden NICHT gelöscht – sie kommen ':' Die Datei darin wird NICHT gelöscht – sie kommt ')+(up?'in den übergeordneten Ordner '+upN:'zurück in die automatischen Ordner')+'.':'')+(kids.length?' '+kids.length+' Unterordner '+(kids.length>1?'wandern ':'wandert ')+(up?'nach '+upN:'auf die oberste Ebene')+'.':''),()=>{
+    kids.forEach(k=>{ const c=clone(k); if(up) c.parent=up; else delete c.parent; put('pfold',c); });
+    inF.forEach(f=>{ if(mayWrite('files')){ const c=clone(f); if(up) c.folder=up; else delete c.folder; put('files',c); } }); del('pfold',id); toast('Ordner gelöscht.'+(inF.length&&!mayWrite('files')?' (Dateien bleiben verknüpft, bis jemand mit Datei-Rechten sie verschiebt.)':'')); }); }
 function pfMove(ids,folder){ if(!mayWrite('files')) return toast('Zum Verschieben von Dateien fehlt das Recht „Datenablage bearbeiten“.');
   const fs=ids.map(id=>S.files[id]).filter(Boolean); if(!fs.length) return toast('Diese Einträge lassen sich nicht verschieben (z. B. Bestellungen oder Angebote erscheinen automatisch).');
   if(folder&&fs.some(f=>!f.pid)) return toast('Projekt-Ordner gibt es nur für Dateien mit Projekt – bitte zuerst ein Projekt zuordnen.');
   let n=0; fs.forEach(f=>{ if((f.folder||'')===(folder||'')) return; const c=clone(f); if(folder) c.folder=folder; else delete c.folder; put('files',c); n++; });
-  toast(n?(n>1?n+' Dateien':'Datei')+(folder?' in „'+((pfById(folder,fs[0].pid)||{}).name||'')+'“ verschoben.':' aus dem Ordner genommen.'):'Liegt schon dort.'); if(n) setTimeout(render,30); }
+  toast(n?(n>1?n+' Dateien':'Datei')+(folder?' in „'+pfPath(folder,fs[0].pid)+'“ verschoben.':' aus dem Ordner genommen.'):'Liegt schon dort.'); if(n) setTimeout(render,30); }
 function pfMoveSheet(ids){ const fs=ids.map(id=>S.files[id]).filter(Boolean); if(!fs.length) return toast('Bitte echte Dateien auswählen (Bestellungen, Angebote usw. erscheinen automatisch).'); const pids=[...new Set(fs.map(f=>f.pid))];
-  if(pids.length!==1||!pids[0]) return toast('Bitte nur Dateien aus einem Projekt auswählen.'); const pid=pids[0], fo=pfOf(pid);
-  openSheet({title:(fs.length>1?fs.length+' Dateien':'Datei')+' in Ordner verschieben',html:`<div class="fld full"><div class="pf-pick">${fo.map(o=>`<button type="button" class="k-row" data-act="pfMoveTo" data-f="${o.id}">📂 <b>${esc(o.name)}</b> <span class="small muted">${arr('files').filter(f=>f.folder===o.id).length} Dateien</span></button>`).join('')}
+  if(pids.length!==1||!pids[0]) return toast('Bitte nur Dateien aus einem Projekt auswählen.'); const pid=pids[0];
+  openSheet({title:(fs.length>1?fs.length+' Dateien':'Datei')+' in Ordner verschieben',html:`<div class="fld full"><div class="pf-pick">${pfTree(pid).map(({o,d})=>`<button type="button" class="k-row" data-act="pfMoveTo" data-f="${o.id}" style="padding-left:${10+d*22}px">${d?'↳ ':''}📂 <b>${esc(o.name)}</b> <span class="small muted">${arr('files').filter(f=>f.folder===o.id).length} Dateien</span></button>`).join('')}
     <button type="button" class="k-row" data-act="pfMoveTo" data-f="">↩ Aus dem Ordner nehmen (automatisch nach Art)</button></div></div>`,saveLabel:'Schließen',onSave:()=>{},
     extraBtn:`<button type="button" class="btn sun" data-act="pfNewMove" data-pid="${pid}">+ Neuer Ordner</button>`});
   PF_MOVE=ids; }
@@ -9790,20 +9837,39 @@ const fViewSw=()=>`<span class="seg fv-sw" role="group" aria-label="Ansicht"><bu
 function projFilesHtml(p){
   const fl=allFiles().filter(f=>f.pid===p.id), fo=pfOf(p.id);
   const unn=SAMPLE&&mayWrite('files')?imgUnnamed(p.id).length:0;
-  const bar=`<div class="row pf-bar">${fViewSw()}<button type="button" class="btn sm" data-act="pfNew" data-pid="${p.id}">📂 + Ordner</button>${unn?`<button type="button" class="btn sm" data-act="imgNameAll" data-pid="${p.id}" title="Claude schaut sich die Bilder an und benennt sie nach Inhalt. Selbst vergebene Namen bleiben.">✨ ${unn} Bild${unn===1?'':'er'} benennen</button>`:''}<span class="small muted">Eigene Ordner anlegen – Dateien hineinziehen oder markieren und „📂 In Ordner“ wählen.</span></div>`;
-  const own=fo.map(o=>{ const g=fl.filter(f=>f.folder===o.id), k='f:'+o.id, open=UI.pfOpen&&UI.pfOpen[p.id+k]!==undefined?UI.pfOpen[p.id+k]:!o.std||g.length>0&&g.length<=8;
-    return `<details class="card pf pf-own ${o.std?'pf-std':''}" ${open?'open':''} data-pf="${p.id+k}"><summary class="card-h" data-ffold-drop="${o.id}"><h3>📂 ${esc(o.name)}</h3><span class="cnt-b">${g.length}</span><span class="spacer"></span>${o.std?'':`<button type="button" class="icon-btn sm" data-act="pfRename" data-id="${o.id}" title="Umbenennen" aria-label="Ordner umbenennen">${ic('edit')}</button><button type="button" class="icon-btn sm" data-act="pfDel" data-id="${o.id}" title="Ordner löschen (Dateien bleiben erhalten)" aria-label="Ordner löschen">${ic('x')}</button>`}</summary>${g.length?filesTable(g,true):'<div class="empty small" style="padding:14px">Leer – Dateien hierher ziehen.</div>'}</details>`; }).join('');
+  const bar=`<div class="row pf-bar">${fViewSw()}<button type="button" class="btn sm" data-act="pfNew" data-pid="${p.id}">📂 + Ordner</button>${unn?`<button type="button" class="btn sm" data-act="imgNameAll" data-pid="${p.id}" title="Claude schaut sich die Bilder an und benennt sie nach Inhalt. Selbst vergebene Namen bleiben.">✨ ${unn} Bild${unn===1?'':'er'} benennen</button>`:''}<span class="small muted">Ordner und mit ＋📂 Unterordner anlegen – Dateien hineinziehen; Ordner an der Kopfzeile auf einen anderen Ordner ziehen.</span><span class="pf-top" data-ffold-drop="">⤒ Hier ablegen = oberste Ebene</span></div>`;
+  const deep=id=>{ const ids=pfDesc(p.id,id); ids.add(id); return fl.filter(f=>ids.has(f.folder)).length; };
+  const box=(o,d)=>{ const g=fl.filter(f=>f.folder===o.id), kids=d<8?pfKids(p.id,o.id):[], tot=deep(o.id), k='f:'+o.id, open=UI.pfOpen&&UI.pfOpen[p.id+k]!==undefined?UI.pfOpen[p.id+k]:!o.std&&!d||tot>0&&tot<=8;
+    return `<details class="card pf pf-own ${o.std?'pf-std':''} ${d?'pf-sub':''}" ${open?'open':''} data-pf="${p.id+k}"><summary class="card-h" data-ffold-drop="${o.id}"${o.std?'':` draggable="true" data-pfdrag="${o.id}" title="Ziehen, um den Ordner zu verschieben"`}><h3>📂 ${esc(o.name)}</h3><span class="cnt-b" title="${g.length} direkt darin${kids.length?', '+kids.length+' Unterordner':''}">${tot}</span>${kids.length?`<span class="small muted">${kids.length} Unterordner</span>`:''}<span class="spacer"></span><button type="button" class="icon-btn sm" data-act="pfNew" data-pid="${p.id}" data-parent="${o.id}" title="Unterordner anlegen" aria-label="Unterordner anlegen">＋📂</button>${o.std?'':`<button type="button" class="icon-btn sm" data-act="pfRename" data-id="${o.id}" title="Umbenennen" aria-label="Ordner umbenennen">${ic('edit')}</button><button type="button" class="icon-btn sm" data-act="pfDel" data-id="${o.id}" title="Ordner löschen (Dateien bleiben erhalten)" aria-label="Ordner löschen">${ic('x')}</button>`}</summary>${kids.map(x=>box(x,d+1)).join('')}${g.length?filesTable(g,true):kids.length?'':'<div class="empty small" style="padding:14px">Leer – Dateien hierher ziehen.</div>'}</details>`; };
+  // Ordner, die aus der Vorlage entfernt wurden, bleiben sichtbar, solange darin noch etwas liegt
+  const inTpl=new Set(pfStdAll(p.id).map(x=>x.id)), orph=[...new Set(fl.filter(f=>pfFolderOk(f)).map(f=>pfRoot(f.folder,p.id)).concat(arr('pfold').filter(x=>x.pid===p.id&&x.parent).map(x=>pfRoot(x.id,p.id))))].filter(id=>String(id).startsWith('std:')&&!inTpl.has(id)).map(id=>pfById(id,p.id)).filter(Boolean);
+  const own=pfStd(p.id).concat(orph,pfKids(p.id,'')).map(o=>box(o,0)).join('');
   const rest=fl.filter(f=>!pfFolderOk(f));
   return bar+own+(rest.length?'<div class="pf-sep">Bisherige Ablage – automatisch nach Art sortiert</div>':'')+PFOLDERS.map(([k,l])=>{ const g=rest.filter(f=>(FILE_KINDS[f.kind]?f.kind:'sonst')===k); if(!g.length) return ''; const open=UI.pfOpen&&UI.pfOpen[p.id+k]!==undefined?UI.pfOpen[p.id+k]:k==='mail';
     return `<details class="card pf" ${open?'open':''} data-pf="${p.id+k}"><summary class="card-h" data-fkind-drop="${k}"><h3>📁 ${l}</h3><span class="cnt-b">${g.length}</span></summary>${filesTable(g,true)}</details>`; }).join('');
 }
 // Knöpfe in der Ordner-Kopfzeile sollen den Ordner nicht auf-/zuklappen
 document.addEventListener('click',e=>{ if(e.target.closest&&e.target.closest('summary [data-act]')) e.preventDefault(); },true);
+// Ordner verschieben: Kopfzeile eines eigenen Ordners auf einen anderen Ordner ziehen (oder auf „oberste Ebene“)
+let PFDRAG=null;
+function pfMoveOk(id,to){ const o=S.pfold[id]; if(!o) return 'Ordner nicht gefunden.'; if(to===id) return 'Ein Ordner kann nicht in sich selbst liegen.'; if(to&&pfDesc(o.pid,id).has(to)) return 'Ein Ordner kann nicht in einen eigenen Unterordner.';
+  if(to){ const t=pfById(to,o.pid); if(!t||t.pid!==o.pid) return 'Ordner lassen sich nur innerhalb des Projekts verschieben.'; } return ''; }
+function pfReparent(id,to){ const o=S.pfold[id]; if(!o) return; to=to||''; if(pfParent(o)===to) return toast('Liegt schon dort.');
+  const err=pfMoveOk(id,to); if(err) return toast(err);
+  if(pfSibs(o.pid,to).some(x=>x.id!==id&&x.name.toLowerCase()===String(o.name).toLowerCase())) return toast('Dort gibt es schon einen Ordner „'+o.name+'“.');
+  const c=clone(o); if(to) c.parent=to; else delete c.parent; put('pfold',c); if(to) UI.pfOpen={...(UI.pfOpen||{}),[o.pid+'f:'+to]:true};
+  toast('Ordner „'+o.name+'“ '+(to?'liegt jetzt in „'+pfPath(to,o.pid)+'“.':'liegt jetzt auf der obersten Ebene.')); setTimeout(render,30); }
+document.addEventListener('dragstart',e=>{ const s=e.target.closest&&e.target.closest('[data-pfdrag]'); if(!s) return; e.stopPropagation(); PFDRAG=s.dataset.pfdrag; FDRAG=null;
+  try{ e.dataTransfer.setData('text/plain','Ordner'); e.dataTransfer.effectAllowed='move'; }catch(x){} document.body.classList.add('pf-dragging'); },true);
+document.addEventListener('dragend',()=>{ if(!PFDRAG) return; PFDRAG=null; document.body.classList.remove('pf-dragging'); document.querySelectorAll('.fk-over').forEach(x=>x.classList.remove('fk-over')); });
+document.addEventListener('dragover',e=>{ if(!PFDRAG) return; const t=e.target.closest&&e.target.closest('[data-ffold-drop]'); document.querySelectorAll('.fk-over').forEach(x=>x!==t&&x.classList.remove('fk-over')); if(!t||t.closest('#fkBar')||pfMoveOk(PFDRAG,t.dataset.ffoldDrop)) return; e.preventDefault(); try{ e.dataTransfer.dropEffect='move'; }catch(x){} t.classList.add('fk-over'); },true);
+document.addEventListener('drop',e=>{ if(!PFDRAG) return; const t=e.target.closest&&e.target.closest('[data-ffold-drop]'); const id=PFDRAG; PFDRAG=null; document.body.classList.remove('pf-dragging'); document.querySelectorAll('.fk-over').forEach(x=>x.classList.remove('fk-over'));
+  e.preventDefault(); e.stopPropagation(); if(t&&!t.closest('#fkBar')) pfReparent(id,t.dataset.ffoldDrop); },true);
 // Ziehen auf einen eigenen Ordner
 document.addEventListener('dragover',e=>{ if(!FDRAG) return; const t=e.target.closest&&e.target.closest('[data-ffold-drop]'); if(!t) return; e.preventDefault(); document.querySelectorAll('.fk-over').forEach(x=>x!==t&&x.classList.remove('fk-over')); t.classList.add('fk-over'); });
 document.addEventListener('drop',e=>{ if(!FDRAG) return; const t=e.target.closest&&e.target.closest('[data-ffold-drop]'); if(!t) return; e.preventDefault(); e.stopPropagation(); const ids=FDRAG.slice(); FDRAG=null; const b=$('#fkBar'); if(b) b.classList.remove('on'); pfMove(ids,t.dataset.ffoldDrop); },true);
 queueMicrotask(()=>Object.assign(A,{
-  pfNew:d=>pfNew(d.pid), pfRename:d=>pfRename(d.id), pfDel:d=>pfDel(d.id),
+  pfNew:d=>pfNew(d.pid,null,d.parent), pfRename:d=>pfRename(d.id), pfDel:d=>pfDel(d.id),
   pfMoveSel:()=>pfMoveSheet([...FSEL]),
   pfMoveTo:d=>{ closeSheet(); pfMove(PF_MOVE,d.f||''); PF_MOVE=[]; },
   pfNewMove:d=>{ const ids=PF_MOVE.slice(); closeSheet(); pfNew(d.pid,fid=>pfMove(ids,fid)); }
@@ -10577,6 +10643,83 @@ function projKview(p){ const kv=kvOf(p.id), ed=kvEditOk(), fr=kfreiOk(), url=kvP
         ${s.photo?`<div class="small muted" style="margin-top:6px">Vorlage-Foto (nur intern): <a href="/_blob/${esc(s.photo)}" target="_blank" rel="noopener">ansehen</a></div>`:''}</div>
         <div class="kv-list"><div class="small muted" style="margin-bottom:6px">Gelbe Teile mit Nummer kann der Kunde anklicken. Anklicken zum Bearbeiten.</div>${rows}</div></div>
       <div class="small muted" style="margin-top:10px">Texte und Bezeichnungen sieht der Kunde erst nach Freigabe${fr?'':' durch AvE'} und nach „Veröffentlichen“ (danach werden Freigaben automatisch übernommen).${url?` Kundenseite: <a href="${esc(url)}" target="_blank" rel="noopener">${esc(url)}</a>`:''}</div></div></div><input type="file" id="kvPhotoIn" accept="image/*" hidden><input type="file" id="kvObjIn" accept=".obj,.mtl" multiple hidden><input type="file" id="kvJsonIn" accept=".json,application/json" hidden>`; }
+/* ========== Angebotsmappe im Projekt (Kunden-Ansicht → „📘 Angebotsmappe“, Wunsch EP 01.12.2026) ==========
+   Abschnitte, Texte und Gestaltung kommen aus Vorlagen → Angebotsmappe. Je Projekt gespeichert (intern, in S.kview[pid].mappe, nie im Kundenportal):
+   {sale, pv:{…Anlagendaten, inv}, items:[{art,desc,qty,unit}], sec:{abschnittId:{on,title,text,items}}, why, aiAt}. Die KI wertet die Projektdaten aus. */
+const PM_PROJ=['cover','facts','econ','comps','process','text'];
+const pmOf=pid=>((kvOf(pid)||{}).mappe)||{};
+function pmSave(pid,patch,msg){ if(!kvEditOk()) return toast('Keine Berechtigung für die Kunden-Ansicht.'); const old=kvOf(pid), kv=old?clone(old):{pid,scenes:[],emails:[]}; kv.mappe={...(kv.mappe||{}),...patch,at:new Date().toISOString(),by:meK()}; kvSave(kv,msg); render(); }
+const pmSales=pid=>canSee('sales')?arr('sales').filter(s=>s&&s.pid===pid&&s.type==='angebot').sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))):[];
+function pmSecs(pid){ const ov=pmOf(pid).sec||{}; return mpSections().map(x=>{ const o=ov[x.id]; if(!o) return x; return {...x,...o,own:['title','text','items'].some(k=>k in o)}; }); }
+function pmSale(p){ const m=pmOf(p.id), s=m.sale&&S.sales&&S.sales[m.sale]&&canSee('sales')?S.sales[m.sale]:null, kd=p.customer&&typeof stKunde==='function'?stKunde(p.customer):null;
+  const b=s?clone(s):{id:'pm_'+p.id,type:'angebot',nr:p.nr||'',date:TODAY(),cust:{name:p.customer||p.name,addr:p.custAddress||(kd?[kd.street,[kd.zip,kd.city].filter(Boolean).join(' ')].filter(Boolean).join('\n'):'')||String(p.place||'').split('\n')[0]},items:(m.items||[]).map(i=>({art:i.art,desc:i.desc,qty:+i.qty||1,unit:i.unit||'Stk',price:0,vat:'0'}))};
+  b.pv={...MP_PV_DEF,...((s&&s.pv)||{}),...(m.pv||{})}; if(!b.pv.kwp&&p.kwp) b.pv.kwp=p.kwp; if(!b.pv.contact) b.pv.contact=ME||''; return b; }
+const PM_PV=[['kwp','Anlagengröße (kWp)'],['mods','Anzahl Module'],['stor','Speicher (kWh, leer = ohne)'],['ypk','Ertrag (kWh je kWp/Jahr)'],['cons','Verbrauch Kunde (kWh/Jahr)'],['selfq','Eigenverbrauch % (leer = automatisch)'],['price','Strompreis (ct/kWh)'],['feed','Einspeisevergütung (ct/kWh)'],['incr','Preissteigerung (%/Jahr)']];
+function projMappe(p){ const m=pmOf(p.id), ed=kvEditOk(), sales=pmSales(p.id), s=pmSale(p), c=mpCalc(s), secs=pmSecs(p.id), hasSale=!!(m.sale&&sales.some(x=>x.id===m.sale));
+  const pv=s.pv, fld=(k,l)=>`<div class="fld"><label for="pm_${k}">${esc(l)}</label><input id="pm_${k}" class="inp" type="number" step="any" value="${esc(pv[k]==null?'':pv[k])}" data-chg="pmPv" data-k="${k}" data-pid="${p.id}" ${ed?'':'disabled'}></div>`;
+  const rows=secs.map(x=>{ const off=x.kind==='offer'&&!hasSale; return `<div class="mp-row ${x.on&&!off?'':'off'}"><input type="checkbox" class="ck" data-chg="pmOn" data-pid="${p.id}" data-id="${esc(x.id)}" ${x.on?'checked':''} ${ed&&!off?'':'disabled'} aria-label="${esc(MP_KINDS[x.kind])} verwenden"><div class="mp-t"><b>${esc(x.title||MP_KINDS[x.kind])}</b><span class="small muted">${esc(MP_KINDS[x.kind])}${off?' – nur mit verknüpftem Angebot':PM_PROJ.includes(x.kind)?' – projektbezogen':' – aus der Vorlage'}</span></div>
+    <div class="mp-a">${x.own?'<span class="pill ok">angepasst</span>':''}${ed&&x.kind!=='offer'?`<button class="btn sm" data-act="pmEdit" data-pid="${p.id}" data-id="${esc(x.id)}">${ic('edit')}Bearbeiten</button>`:''}${ed&&x.own?`<button class="btn ghost sm" data-act="pmReset" data-pid="${p.id}" data-id="${esc(x.id)}" title="Wieder den Text aus der Vorlage nehmen">↺ Vorlage</button>`:''}</div></div>`; }).join('');
+  return `<div class="card"><div class="card-h" style="flex-wrap:wrap;gap:8px"><h3>Angebotsmappe</h3><span class="small muted">nach „Vorlagen → Angebotsmappe“ · nur intern, der Kunde sieht hier nichts</span><span class="spacer"></span>
+      ${ed&&SAMPLE?`<button class="btn sun sm" data-act="pmAi" data-pid="${p.id}">✨ Mit KI aus Projektdaten füllen</button>`:''}<button class="btn pri sm" data-act="pmPrint" data-pid="${p.id}">${ic('report')}Vorschau / PDF</button></div>
+    <div class="card-b">${m.aiAt?`<div class="hint" style="margin-bottom:10px">✨ KI-Auswertung vom ${esc(fmtD(m.aiAt))}${m.why?': '+esc(m.why):''} – Zahlen und Texte bitte prüfen.</div>`:''}
+      <div class="fld full"><label for="pm_sale">Angebot aus „Verkauf“</label><select id="pm_sale" class="inp" data-chg="pmSaleSel" data-pid="${p.id}" ${ed?'':'disabled'}><option value="">– ohne Angebot: Komponenten und Investition hier eintragen –</option>${sales.map(x=>`<option value="${esc(x.id)}" ${x.id===m.sale?'selected':''}>${esc((x.nr||'Entwurf')+' · '+dDE(x.date||'')+' · '+euro(saleSums(x).gross)+(x.subject?' · '+x.subject:''))}</option>`).join('')}</select>${!canSee('sales')?'<div class="small muted">Angebote aus „Verkauf“ siehst du nur mit dem Recht „Verkauf“.</div>':''}</div>
+      <div class="sec-t">Anlagendaten</div><div class="pm-grid">${PM_PV.map(([k,l])=>fld(k,l)).join('')}${hasSale?'':fld('inv','Investition brutto (€)')}
+        <div class="fld"><label for="pm_contact">Ansprechpartner</label><select id="pm_contact" class="inp" data-chg="pmPv" data-k="contact" data-pid="${p.id}" ${ed?'':'disabled'}><option value="">– keiner –</option>${staff().map(x=>`<option value="${esc(x.name)}" ${x.name===pv.contact?'selected':''}>${esc(x.name)}</option>`).join('')}</select></div></div>
+      <div class="pm-kpi small"><span>☀ ${nf(c.prod,0)} kWh/Jahr</span><span>🏠 Eigenverbrauch ${nf(c.q*100,0)} %</span><span>🔋 Autarkie ${nf(c.aut*100,0)} %</span><span>💶 Investition ${euro(Math.round(c.inv))}</span><span>⏱ Amortisation ${c.inv?(c.be?c.be+' Jahre':'> '+c.rows.length+' Jahre'):'–'}</span></div>
+      ${hasSale?'':`<div class="fld full" style="margin-top:10px"><label for="pm_items">Komponenten (eine Zeile je Position: Artikel | Beschreibung | Menge | Einheit)</label><textarea id="pm_items" class="inp mono" rows="5" data-chg="pmItems" data-pid="${p.id}" ${ed?'':'disabled'} placeholder="Solarmodul 450 Wp | Glas-Glas, 30 Jahre Garantie | 22 | Stk">${esc((m.items||[]).map(i=>[i.art,i.desc,i.qty,i.unit].map(v=>String(v==null?'':v).replace(/\|/g,'/')).join(' | ')).join('\n'))}</textarea></div>`}
+      <div class="sec-t" style="margin-top:14px">Abschnitte <span class="small muted">(Reihenfolge, Bilder und Gestaltung wie in der Vorlage)</span></div><div class="mp-list">${rows}</div></div></div>`; }
+async function pmAi(pid){ const p=S.projects[pid]; if(!p||!SAMPLE||!kvEditOk()) return; const m=pmOf(pid), s=pmSale(p), secs=pmSecs(pid).filter(x=>x.on&&PM_PROJ.includes(x.kind)), hasSale=!!(m.sale&&S.sales&&S.sales[m.sale]);
+  const files=arr('files').filter(f=>f.pid===pid&&!f.virtual).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))).slice(0,40);
+  const ftx=files.filter(f=>f.text).slice(0,10).map(f=>'- '+f.name+': '+String(f.text).replace(/\s+/g,' ').slice(0,450)).join('\n');
+  toast('✨ Claude wertet die Projektdaten aus …');
+  try{ const r=await SAMPLE.json(`Wir (${MP_CO()}) erstellen für ein Projekt die Angebotsmappe für den Kunden. Werte die Projektdaten aus und fülle die projektbezogenen Teile der Mappe.
+${kvProjCtx(p)}
+Kunde: ${(s.cust&&s.cust.name)||'-'} · Projekt-Nr.: ${p.nr||'-'} · kWp laut Projekt: ${p.kwp||'-'}
+${hasSale?'Positionen aus dem Angebot:\n'+(s.items||[]).filter(i=>(i.k||'pos')==='pos').slice(0,40).map(i=>'- '+(i.qty||'')+' '+(i.unit||'')+' '+(i.art||'')+(i.desc?' ('+String(i.desc).slice(0,120)+')':'')).join('\n'):'Es gibt noch kein Angebot im Verkauf – leite die Komponenten aus den Projektdaten ab (ohne Preise).'}
+Dateien im Projekt: ${files.map(f=>f.name).slice(0,40).join('; ')||'-'}
+${ftx?'Auszüge aus Dateien/Mails:\n'+ftx:''}
+Bisherige Anlagendaten (leer = unbekannt): ${JSON.stringify(Object.fromEntries(PM_PV.map(([k])=>[k,s.pv[k]])))}
+Abschnitte der Mappe, die du für dieses Projekt schreiben sollst (id | Art | Vorlage):
+${secs.map(x=>x.id+' | '+MP_KINDS[x.kind]+' | Titel: '+(x.title||'')+(x.text?' · Text: '+String(x.text).slice(0,250):'')+(x.items?' · Einträge: '+String(x.items).replace(/\n/g,' / ').slice(0,300):'')).join('\n')}
+Regeln: Deutsch, Sie-Form, warm und klar, kurze Sätze. Nur Fakten aus den Projektdaten – nichts erfinden (keine Preise, Termine, Garantien oder Namen, die nicht in den Daten stehen); fehlt etwas, Platzhalter in eckigen Klammern. Stil und Länge wie die Vorlage. Einträge als Zeilen "Überschrift | Text". Deckblatt: title = kurze Überschrift für dieses Projekt, text = Untertitel (z. B. Anlage und Ort). Ablauf: die nächsten Schritte passend zum Projektstand.
+Anlagendaten: nur Werte, die sich aus den Daten ergeben, sonst null. cons = Jahresverbrauch kWh, stor = Speicher kWh, mods = Modulanzahl.
+Antworte nur mit JSON: {"pv":{"kwp":null,"mods":null,"stor":null,"cons":null,"ypk":null},${hasSale?'':'"items":[{"art":"","desc":"","qty":1,"unit":"Stk"}],'}"sections":[{"id":"","title":"","text":"","items":""}],"why":"1 Satz, worauf die Auswertung beruht"}`,{modelTier:'default'});
+    if(!r) return toast('Die KI hat nichts geliefert.'); const pv={...(m.pv||{})}, cur=s.pv, filled=[];
+    Object.entries(r.pv||{}).forEach(([k,v])=>{ if(!PM_PV.some(x=>x[0]===k)||v==null||v===''||!isFinite(+v)||+v<0) return; if(cur[k]===''||cur[k]==null||(k!=='ypk'&&!(m.pv||{})[k]&&String(cur[k])===String(MP_PV_DEF[k]))){ pv[k]=+v; filled.push(k); } });
+    const ov={...(m.sec||{})}; let n=0; (Array.isArray(r.sections)?r.sections:[]).forEach(g=>{ const x=secs.find(y=>y.id===g.id); if(!x) return; const o={...(ov[x.id]||{})};
+      if(g.title) o.title=String(g.title).slice(0,140); if(g.text!=null&&!['services','refs','promise','sheets'].includes(x.kind)) o.text=String(g.text).slice(0,4000); if(g.items!=null&&g.items!==''&&['process','about'].includes(x.kind)) o.items=(Array.isArray(g.items)?g.items.join('\n'):String(g.items)).slice(0,4000); ov[x.id]=o; n++; });
+    const patch={pv,sec:ov,why:String(r.why||'').slice(0,200),aiAt:TODAY()};
+    if(!hasSale&&!(m.items||[]).length&&Array.isArray(r.items)) patch.items=r.items.filter(i=>i&&i.art).slice(0,30).map(i=>({art:String(i.art).slice(0,120),desc:String(i.desc||'').slice(0,300),qty:+i.qty||1,unit:String(i.unit||'Stk').slice(0,12)}));
+    pmSave(pid,patch,'✨ '+n+' Abschnitt'+(n===1?'':'e')+' geschrieben'+(filled.length?', Anlagendaten ergänzt ('+filled.join(', ')+')':'')+' – bitte prüfen.'); }
+  catch(e){ toast(SAMPLE_ERR[e&&e.code]||'KI gerade nicht erreichbar.'); } }
+function pmEdit(pid,id){ const x=pmSecs(pid).find(y=>y.id===id); if(!x||!kvEditOk()) return; const hasItems=['about','services','refs','process','promise','sheets'].includes(x.kind), noText=['services','refs','promise','sheets','offer'].includes(x.kind);
+  openSheet({title:'Angebotsmappe · '+MP_KINDS[x.kind]+' (nur dieses Projekt)',wide:1,html:`<div class="fld full"><div class="small muted">${esc(MP_INFO[x.kind]||'')} Änderungen gelten nur für dieses Projekt – die Vorlage bleibt unverändert.</div></div>
+    ${SAMPLE?`<div class="fld full mp-ai"><label for="pm_ai">✨ Mit KI für dieses Projekt anpassen</label><div class="mp-ai-row"><input id="pm_ai" class="inp" placeholder="z. B. „auf dieses Projekt zuschneiden“, „kürzer“, „nächste Schritte nach aktuellem Stand“"><button type="button" class="btn sun" data-act="pmAiSec" data-pid="${pid}" data-id="${esc(id)}">✨ Los</button></div></div>`:''}
+    <div class="fld full"><label for="mp_t">Überschrift</label><input id="mp_t" class="inp" value="${esc(x.title||'')}"></div>
+    ${noText?'':`<div class="fld full"><label for="mp_x">Text</label><textarea id="mp_x" class="inp" rows="5">${esc(x.text||'')}</textarea></div>`}
+    ${hasItems?`<div class="fld full"><label for="mp_i">Einträge – eine Zeile pro Eintrag: Überschrift | Text</label><textarea id="mp_i" class="inp" rows="7" style="font-family:var(--f-mono);font-size:12.5px">${esc(x.items||'')}</textarea></div>`:''}`,saveLabel:'Speichern',
+    onSave:()=>{ const o={...((pmOf(pid).sec||{})[id]||{}),title:$('#mp_t').value.trim()}; if($('#mp_x')) o.text=$('#mp_x').value; if($('#mp_i')) o.items=$('#mp_i').value; pmSave(pid,{sec:{...(pmOf(pid).sec||{}),[id]:o}},'Gespeichert (nur dieses Projekt).'); }}); }
+async function pmAiSec(pid,id){ const p=S.projects[pid], x=pmSecs(pid).find(y=>y.id===id), q=String(($('#pm_ai')||{}).value||'').trim()||'Auf dieses Projekt zuschneiden'; if(!p||!x||!SAMPLE) return;
+  const hasText=!!$('#mp_x'), hasItems=!!$('#mp_i'); toast('✨ Die KI schreibt …');
+  try{ const r=await SAMPLE.json(`Angebotsmappe eines Solarbetriebs (${MP_CO()}). Abschnitt: ${MP_KINDS[x.kind]} – ${MP_INFO[x.kind]||''}
+Projektdaten:\n${kvProjCtx(p)}
+Aktuell: Überschrift "${$('#mp_t').value}"${hasText?`\nText: """${$('#mp_x').value.slice(0,2500)}"""`:''}${hasItems?`\nEinträge ("Überschrift | Text" je Zeile):\n"""${$('#mp_i').value.slice(0,3000)}"""`:''}
+Auftrag: """${q.slice(0,500)}"""
+Regeln: Deutsch, Sie-Form, warm und klar. Nur Fakten aus den Projektdaten, nichts erfinden – fehlende Angaben als [Platzhalter].
+Antworte nur mit JSON: {"title":"…"${hasText?',"text":"…"':''}${hasItems?',"items":"…"':''}}`,{modelTier:'default'});
+    if(!r) return; if(r.title) $('#mp_t').value=String(r.title).slice(0,140); if(hasText&&r.text!=null) $('#mp_x').value=String(r.text).slice(0,4000); if(hasItems&&r.items!=null) $('#mp_i').value=(Array.isArray(r.items)?r.items.join('\n'):String(r.items)).slice(0,4000); toast('✨ Vorschlag eingetragen – prüfen und speichern.'); }
+  catch(e){ toast(SAMPLE_ERR[e&&e.code]||'KI gerade nicht erreichbar.'); } }
+function pmPrint(pid){ const p=S.projects[pid]; if(!p) return; const m=pmOf(pid), s=pmSale(p), hasSale=!!(m.sale&&S.sales&&S.sales[m.sale]&&canSee('sales'));
+  const secs=pmSecs(pid).filter(x=>x.kind!=='offer'||hasSale); if(!secs.some(x=>x.on)) return toast('Bitte mindestens einen Abschnitt auswählen.'); mpPrint(s,secs); }
+queueMicrotask(()=>{ Object.assign(A,{
+  kvMode:d=>{ UI.kvMode=d.v==='mappe'?'mappe':'3d'; saveUI&&saveUI(); render(); },
+  pmAi:d=>pmAi(d.pid), pmPrint:d=>pmPrint(d.pid), pmEdit:d=>pmEdit(d.pid,d.id), pmAiSec:d=>pmAiSec(d.pid,d.id),
+  pmReset:d=>{ const ov={...(pmOf(d.pid).sec||{})}, o={...(ov[d.id]||{})}; delete o.title; delete o.text; delete o.items; if(Object.keys(o).length) ov[d.id]=o; else delete ov[d.id]; pmSave(d.pid,{sec:ov},'Wieder wie in der Vorlage.'); } });
+  Object.assign(CHG,{
+    pmPv:(d,el)=>{ const pv={...(pmOf(d.pid).pv||{})}; pv[d.k]=d.k==='contact'?el.value:(el.value===''?'':+el.value); pmSave(d.pid,{pv}); },
+    pmOn:(d,el)=>{ const ov={...(pmOf(d.pid).sec||{})}; ov[d.id]={...(ov[d.id]||{}),on:el.checked}; pmSave(d.pid,{sec:ov}); },
+    pmSaleSel:(d,el)=>{ pmSave(d.pid,{sale:el.value||''},el.value?'Angebot verknüpft – Positionen und Preise kommen aus dem Angebot.':'Ohne Angebot.'); },
+    pmItems:(d,el)=>{ const items=String(el.value||'').split('\n').map(l=>l.trim()).filter(Boolean).slice(0,40).map(l=>{ const [art,desc,qty,unit]=l.split('|').map(x=>(x||'').trim()); return {art:art||'',desc:desc||'',qty:+String(qty||'').replace(',','.')||1,unit:unit||'Stk'}; }).filter(i=>i.art); pmSave(d.pid,{items}); } }); });
 function kvApproveSheet(pid){ const kv=kvOf(pid), pend=kvPendList(kv); if(!pend.length||!kfreiOk()) return;
   openSheet({title:'Texte für den Kunden freigeben',wide:1,html:`<div class="fld full"><div class="small muted" style="margin-bottom:8px">Bitte lesen: Diese Texte sieht der Kunde nach der Freigabe auf seiner Projektseite.</div>${pend.map((x,j)=>{ const d=KV3D.defs(x.s).find(c=>c[0]===x.k); return `<label class="mt-opt kv-ap"><input type="checkbox" class="ck kv-apc" data-j="${j}" checked><span><b>${esc(x.c.label||d[1])}</b> <span class="small muted">· ${esc(x.s.title||KV3D.TYPES[x.s.type].l)}${x.c.dBy?' · von '+esc(x.c.dBy):''}</span><div>${x.c.draft?esc(x.c.draft):'<i class="muted">(Text entfernen)</i>'}</div>${String(x.c.text||'').trim()&&x.c.text!==x.c.draft?`<div class="small muted">bisher: ${esc(x.c.text)}</div>`:''}</span></label>`; }).join('')}</div>`,saveLabel:'Markierte freigeben',
     onSave:()=>{ const sel=[...document.querySelectorAll('.kv-apc:checked')].map(c=>pend[+c.dataset.j]).map(x=>({i:x.i,k:x.k})); if(!sel.length){ toast('Nichts markiert.'); return false; } kvApprove(pid,sel); }}); }
@@ -12450,7 +12593,7 @@ document.addEventListener('change',async e=>{ if(e.target.id!=='mp_file') return
 // Anlagendaten je Angebot (s.pv) → Kennzahlen und Wirtschaftlichkeit
 const MP_PV_DEF={kwp:'',mods:'',stor:'',ypk:950,cons:4500,selfq:'',price:35,feed:7.86,incr:3,deg:0.5,years:25,contact:''};
 function mpCalc(s){ const v={...MP_PV_DEF,...(s.pv||{})}, n=x=>+String(x).replace(',','.')||0, kwp=n(v.kwp), prod=kwp*n(v.ypk), cons=n(v.cons), stor=n(v.stor);
-  const q=(v.selfq!==''&&v.selfq!=null?n(v.selfq):(stor?65:30))/100, self=Math.min(prod*q,cons||prod*q), feed=Math.max(0,prod-self), aut=cons?self/cons:0, m=saleSums(s), inv=m.gross;
+  const q=(v.selfq!==''&&v.selfq!=null?n(v.selfq):(stor?65:30))/100, self=Math.min(prod*q,cons||prod*q), feed=Math.max(0,prod-self), aut=cons?self/cons:0, m=saleSums(s), inv=m.gross||n(v.inv);
   const rows=[]; let cum=-inv, be=null; for(let y=1;y<=n(v.years||25);y++){ const f=Math.pow(1-n(v.deg)/100,y-1), pr=n(v.price)/100*Math.pow(1+n(v.incr)/100,y-1), sv=self*f*pr, fe=y<=20?feed*f*n(v.feed)/100:0; cum+=sv+fe; if(be==null&&cum>=0) be=y; rows.push({y,sv,fe,cum}); }
   const gain=cum, years=rows.length, roi=inv>0?((gain+inv)/inv-1)/years*100:0;
   return {v,kwp,prod,cons,stor,self,feed,aut,q,inv,rows,be,gain,roi,co2:prod*0.38/1000,mods:n(v.mods)}; }
@@ -12465,7 +12608,7 @@ async function mpBlob(id){ if(BLOB_URL[id]) return BLOB_URL[id]; try{ const r=aw
 const mpN=(x,d=0)=>nf(x,d), mpE=x=>euro(Math.round(x));
 function mpEconSvg(rows){ const W=520,H=190,pad=26, mx=Math.max(1,...rows.map(r=>Math.abs(r.cum))), mn=Math.min(0,...rows.map(r=>r.cum)), top=Math.max(0,...rows.map(r=>r.cum)), rng=(top-mn)||1, bw=(W-pad*2)/rows.length, y0=pad+(top/rng)*(H-pad*2);
   return `<svg viewBox="0 0 ${W} ${H}" class="mp-svg"><line x1="${pad}" x2="${W-pad}" y1="${y0}" y2="${y0}" stroke="#111" stroke-width="1"/>${rows.map((r,i)=>{ const h=Math.abs(r.cum)/rng*(H-pad*2), x=pad+i*bw+1.5; return `<rect x="${x}" y="${r.cum>=0?y0-h:y0}" width="${bw-3}" height="${Math.max(.5,h)}" fill="${r.cum>=0?esc(mpDesign().acc):'#C9C9C4'}"/>${i%4===0||i===rows.length-1?`<text x="${x+bw/2-1.5}" y="${H-6}" font-size="9" text-anchor="middle" fill="#555">${r.y}</text>`:''}`; }).join('')}<text x="${pad}" y="12" font-size="9" fill="#555">kumuliert (€) · Jahre nach Inbetriebnahme</text></svg>`; }
-async function mpPrint(s){ const L=mpSections().filter(x=>x.on), c=mpCalc(s), m=saleSums(s), cust=(s.cust&&s.cust.name)||'', nr=s.nr||'Entwurf';
+async function mpPrint(s,secs){ const L=(secs||mpSections()).filter(x=>x.on), c=mpCalc(s), m=saleSums(s), cust=(s.cust&&s.cust.name)||'', nr=s.nr||'Entwurf';
   const urls={}; for(const id of [...new Set(L.flatMap(x=>x.imgs||[]))]) urls[id]=await mpBlob(id);
   const img=(id,cls)=>urls[id]?`<img class="${cls||''}" src="${urls[id]}" alt="">`:'';
   const st=staff().find(x=>x.name===c.v.contact), cName=c.v.contact?c.v.contact.replace(/\s*\([^)]*\)$/,''):'', cMail=(st&&(st.mail||st.email))||NDS.mail, cTel=(st&&(st.tel||st.phone))||NDS.tel;
