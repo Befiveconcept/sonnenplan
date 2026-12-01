@@ -110,9 +110,9 @@ const KV3D=(()=>{
     bess:{l:'Batteriespeicher-Container (Anschnitt)',comps:[['racks','Batterie-Racks','klick'],['ems','Energiemanagement (EMS)','klick'],['brand','Brandschutz','grau'],['klima','Klimatisierung','grau'],['pcs','Wechselrichter (PCS)','klick'],['trafo','Transformator','klick']]},
     ladepark:{l:'Ladepark',comps:[['lader','Ladesäulen','klick'],['verteiler','Unterverteilung','klick'],['netz','Netzanschluss & Zähler','klick'],['kabel','Kabelwege','grau']]}
   };
-  TYPES.foto={l:'Foto-Skizze',comps:[]}; TYPES.custom={l:'3D-Skizze aus Foto',comps:[]};
-  // Teile einer Szene: Foto-Skizze = markierte Bereiche, 3D aus Foto = von der KI erkannte Teile, sonst die festen Bausteine
-  const defs=s=>s&&s.type==='foto'?(s.spots||[]).map((p,i)=>[p.id,'Bereich '+(i+1),'klick']):s&&s.type==='custom'?(s.parts||[]).map(p=>[p.k,p.label||p.k,'klick']):(TYPES[s&&s.type]||TYPES.haus).comps;
+  TYPES.foto={l:'Foto-Skizze',comps:[]}; TYPES.custom={l:'3D-Skizze aus Foto',comps:[]}; TYPES.obj={l:'3D-Modell (OBJ)',comps:[]};
+  // Teile einer Szene: Foto-Skizze = markierte Bereiche, 3D aus Foto / OBJ-Modell = gewählte Teile, sonst die festen Bausteine
+  const defs=s=>s&&s.type==='foto'?(s.spots||[]).map((p,i)=>[p.id,'Bereich '+(i+1),'klick']):s&&(s.type==='custom'||s.type==='obj')?(s.parts||[]).map(p=>[p.k,p.label||p.k,'klick']):(TYPES[s&&s.type]||TYPES.haus).comps;
   const st=(s,k)=>{ const c=((s&&s.comps)||{})[k]; if(c&&c.st) return c.st; const d=defs(s).find(x=>x[0]===k); return d?d[2]:'grau'; };
   const lab=(s,k,pub)=>{ const c=((s&&s.comps)||{})[k]||{}, d=defs(s).find(x=>x[0]===k); return (pub?c.label:(c.label||''))||(d?d[1]:k); };
   // Reihenfolge der klickbaren Teile = Nummern in der Skizze
@@ -154,7 +154,54 @@ const KV3D=(()=>{
     };
     return c;
   }
+  /* OBJ-Modell vorbereiten (einmal je Modell und Drehung): Flächen drehen, schattieren und in Mal-Reihenfolge bringen.
+     Grundordnung nach Tiefe; dazu Ebenen-Tests für Flächen, die sich im Bild überlappen (liegt B ganz vor der Ebene von A oder A ganz hinter B, wird B später gemalt). */
+  const OBJC=new WeakMap();
+  function objPrep(m,r){ let C=OBJC.get(m); if(!C){ C={}; OBJC.set(m,C); } if(C[r]) return C[r];
+    const V=Array.isArray(m.v)?m.v:[], nv=Math.min(V.length/3|0,60000), T=new Array(nv);
+    for(let i=0;i<nv;i++){ const x=+V[3*i]||0, y=+V[3*i+1]||0; T[i]=[r===1?-y:r===2?-x:r===3?y:x, r===1?x:r===2?-y:r===3?-x:y, +V[3*i+2]||0]; }
+    const F=[];
+    (Array.isArray(m.f)?m.f:[]).slice(0,8000).forEach(f=>{ if(!Array.isArray(f)||f.length<5) return; const P=[]; for(let j=2;j<f.length&&j<66;j++){ const p=T[f[j]|0]; if(p) P.push(p); } if(P.length<3) return;
+      let nx=0,ny=0,nz=0,sx=0,sy=0,sz=0,a0=1e9,a1=-1e9,b0=1e9,b1=-1e9; const S=[];
+      for(let j=0;j<P.length;j++){ const a=P[j], b=P[(j+1)%P.length]; nx+=(a[1]-b[1])*(a[2]+b[2]); ny+=(a[2]-b[2])*(a[0]+b[0]); nz+=(a[0]-b[0])*(a[1]+b[1]); sx+=a[0]; sy+=a[1]; sz+=a[2];
+        const X=(a[0]-a[1])*CO, Y=(a[0]+a[1])*.5-a[2]; S.push([X,Y]); if(X<a0) a0=X; if(X>a1) a1=X; if(Y<b0) b0=Y; if(Y>b1) b1=Y; }
+      if(nx+ny+nz<0){ nx=-nx; ny=-ny; nz=-nz; } const ln=Math.hypot(nx,ny,nz); if(ln<1e-9) return; nx/=ln; ny/=ln; nz/=ln; const k=P.length;
+      F.push({g:f[0],mt:f[1],P,sh:nz>=nx&&nz>=ny?'t':ny>=nx?'l':'r',nx,ny,nz,d:(nx*sx+ny*sy+nz*sz)/k,dep:(sx+sy+sz)/k,a0,a1,b0,b1,S}); });
+    const N=F.length, base=F.map((_,i)=>i).sort((a,b)=>F[a].dep-F[b].dep), rank=new Int32Array(N); base.forEach((f,i)=>rank[f]=i);
+    const adj=Array.from({length:N},()=>[]), pred=Array.from({length:N},()=>[]), indeg=new Int32Array(N), E=.01;
+    const side=(A,v)=>A.nx*v[0]+A.ny*v[1]+A.nz*v[2]-A.d;
+    const front=(A,B)=>{ let pos=false; for(const v of B.P){ const q=side(A,v); if(q<-E) return false; if(q>E) pos=true; } return pos; };
+    const back=(A,B)=>{ let neg=false; for(const v of B.P){ const q=side(A,v); if(q>E) return false; if(q<-E) neg=true; } return neg; };
+    // echte Überlappung im Bild (Trennachsen-Test); nur sich berührende Flächen zählen nicht
+    const sep=(A,B)=>{ for(const Q of [A.S,B.S]) for(let i=0;i<Q.length;i++){ const p=Q[i], q=Q[(i+1)%Q.length], ax=q[1]-p[1], ay=p[0]-q[0], ll=Math.hypot(ax,ay); if(ll<1e-9) continue;
+        let a0=1e18,a1=-1e18,b0=1e18,b1=-1e18; for(const v of A.S){ const w=v[0]*ax+v[1]*ay; if(w<a0) a0=w; if(w>a1) a1=w; } for(const v of B.S){ const w=v[0]*ax+v[1]*ay; if(w<b0) b0=w; if(w>b1) b1=w; }
+        if(a1<=b0+1e-4*ll||b1<=a0+1e-4*ll) return true; } return false; };
+    const bx=F.map((_,i)=>i).sort((a,b)=>F[a].a0-F[b].a0); let budget=3e6;
+    for(let ii=0;ii<N&&budget>0;ii++){ const a=bx[ii], A=F[a];
+      for(let jj=ii+1;jj<N;jj++){ const b=bx[jj], B=F[b]; if(B.a0>=A.a1-1e-6) break; if(B.b0>=A.b1-1e-6||A.b0>=B.b1-1e-6) continue; if(--budget<0) break; if(sep(A,B)) continue;
+        if(front(A,B)||back(B,A)){ adj[a].push(b); pred[b].push(a); indeg[b]++; } else if(front(B,A)||back(A,B)){ adj[b].push(a); pred[a].push(b); indeg[a]++; } } }
+    const heap=[], push=i=>{ let c=heap.length; heap.push(i); while(c){ const p=(c-1)>>1; if(rank[heap[p]]<=rank[i]) break; heap[c]=heap[p]; c=p; } heap[c]=i; };
+    const pop=()=>{ const top=heap[0], x=heap.pop(), n=heap.length; if(n){ let c=0; for(;;){ const l=2*c+1; if(l>=n) break; const rr=l+1, mi=rr<n&&rank[heap[rr]]<rank[heap[l]]?rr:l; if(rank[heap[mi]]>=rank[x]) break; heap[c]=heap[mi]; c=mi; } heap[c]=x; } return top; };
+    const done=new Uint8Array(N), out=[]; for(let i=0;i<N;i++) if(!indeg[i]) push(i);
+    while(out.length<N){ let i; if(heap.length) i=pop(); else { let j=base.find(q=>!done[q]); const at=new Map(), path=[]; while(!at.has(j)){ at.set(j,path.length); path.push(j); j=pred[j].find(q=>!done[q]); } const cy=path.slice(at.get(j)); i=cy.reduce((a,q)=>rank[q]<rank[a]?q:a,cy[0]); } // Zyklus: Kreis suchen, dort die hinterste Fläche zuerst
+      if(done[i]) continue; done[i]=1; out.push(F[i]); adj[i].forEach(j=>{ if(!done[j]&&--indeg[j]===0) push(j); }); }
+    return (C[r]=out); }
   const DRAW={
+    /* 3D-Modell aus OBJ-Datei: s.mesh={v:[x,y,z,…] (Meter-ähnlich, auf ca. 24 normiert), f:[[gruppe,material(0 Wand|1 Gerät|2 dunkel),i,j,k,…]], g:[{n:Name,k:Schlüssel}]}
+       s.rot = Drehung in 90°-Schritten. Flächen von hinten nach vorne gemalt (Maler-Verfahren), Schattierung nach Ausrichtung wie bei den Bausteinen. */
+    obj(c,s){ const m=s.mesh&&typeof s.mesh==='object'?s.mesh:{}, G=Array.isArray(m.g)?m.g:[], r=(((+s.rot||0)%4)+4)%4, MC=['b','m','d'];
+      const keyOf=gi=>{ const q=G[gi]; return q&&typeof q.k==='string'&&/^[a-z0-9_-]{1,24}$/i.test(q.k)?q.k:''; };
+      const L=[], an={}; let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9,z0=1e9;
+      objPrep(m,r).forEach(F=>{ const k=keyOf(F.g), on=k?st(s,k):'grau'; if(on==='aus') return;
+        L.push({P:F.P,cl:(MC[F.mt]||'b')+' '+F.sh+' o',k:on==='klick'?k:''});
+        F.P.forEach(p=>{ if(p[0]<x0) x0=p[0]; if(p[0]>x1) x1=p[0]; if(p[1]<y0) y0=p[1]; if(p[1]>y1) y1=p[1]; if(p[2]<z0) z0=p[2]; });
+        if(on==='klick'){ const A=an[k]||(an[k]={x:0,y:0,n:0,z:-1e9}); F.P.forEach(p=>{ A.x+=p[0]; A.y+=p[1]; A.n++; if(p[2]>A.z) A.z=p[2]; }); } });
+      if(!L.length){ c.poly([[0,0,0],[10,0,0],[10,10,0],[0,10,0]],'gnd'); return; }
+      c.poly([[x0-1,y0-1,z0],[x1+1,y0-1,z0],[x1+1,y1+1,z0],[x0-1,y1+1,z0]],'gnd');
+      let cur=null; const seen=new Set();
+      L.forEach(q=>{ if(q.k!==cur){ if(cur!==null) c.out.push('</g>'); cur=q.k; c.out.push(q.k?`<g class="kc k" data-c="${q.k}" data-ob="1" tabindex="${seen.has(q.k)?-1:0}" role="button" aria-label="${escX(lab(s,q.k))}">`:'<g>'); if(q.k) seen.add(q.k); } c.poly(q.P,q.cl); });
+      if(cur!==null) c.out.push('</g>');
+      Object.entries(an).forEach(([k,A])=>c.anchor(k,A.x/A.n,A.y/A.n,A.z+.4)); },
     // Freie Szene aus Bausteinen (von der KI aus einem Foto nachgebaut): ground, box, roof, roofpanels, panels, room, cable
     custom(c,s){ const E=(s.els||[]).slice(0,90), M={wall:'b',device:'m',dark:'d'};
       const N=v=>{ v=+v; return isFinite(v)?Math.max(-60,Math.min(150,v)):0; }, P=v=>Math.max(0,N(v)), L=(v,a,b)=>Math.max(a,Math.min(b,Math.round(+v)||a));
@@ -285,7 +332,9 @@ const KV3D=(()=>{
 @keyframes kvRise{from{opacity:0;transform:translateY(16px) scale(.97)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.kv3d.dk,.kv3d.dk .kc.k,.kv3d.dk .k .cab,.kv3d.dk .bd .pr{animation:none}}
 .kv3d .bd circle{fill:#111;stroke:#F4DB02;stroke-width:2}.kv3d .bd text{fill:#F4DB02;font:700 12px/1 system-ui,sans-serif;text-anchor:middle;dominant-baseline:central}.kv3d .bd{cursor:pointer}
-.kv3d .kc.sel~.bd.sel circle,.kv3d .bd.sel circle{fill:#F4DB02;stroke:#111}.kv3d .bd.sel text{fill:#111}`;
+.kv3d .kc.sel~.bd.sel circle,.kv3d .bd.sel circle{fill:#F4DB02;stroke:#111}.kv3d .bd.sel text{fill:#111}
+.kv3d polygon.o{stroke-width:.3}.kv3d .kc.sel polygon.o{stroke-width:.8}.kv3d.dk polygon.o{stroke-width:.25}
+.kv3d.dk .kc.k[data-ob]{animation:none;filter:none}.kv3d.dk .kc.k[data-ob]:hover,.kv3d.dk .kc.k[data-ob].sel{filter:brightness(1.15)}`;
   function svg(s,o){ o=o||{}; s=s||{}; if(s.type==='foto') return photo(s,o); const type=DRAW[s.type]?s.type:'haus', c=ctx({...s,type});
     DRAW[type](c,{...s,type});
     let body=c.out.join('');
@@ -293,10 +342,10 @@ const KV3D=(()=>{
     const bx=c.pts.map(p=>p[0]), by=c.pts.map(p=>p[1]), sc=Math.max(.35,Math.max(Math.max(...bx)-Math.min(...bx),Math.max(...by)-Math.min(...by))/520), R=10*sc;
     const badges=clickList({...s,type}).map(({k,n,label})=>{ const a=c.anch[k]; if(!a) return ''; const X=(a[0]-a[1])*CO*K, Y=((a[0]+a[1])*.5-a[2])*K-R*1.4; c.pts.push([X-R,Y-R-2],[X+R,Y+R]);
       return `<g class="bd${o.sel===k?' sel':''}" data-c="${k}" role="button" tabindex="-1" aria-label="${escX(label)}"><line x1="${f1(X)}" y1="${f1(Y+R*.9)}" x2="${f1(X)}" y2="${f1(Y+R*1.4)}" stroke="#111" stroke-width="${f1(1.5*sc)}"/><circle class="pr" cx="${f1(X)}" cy="${f1(Y)}" r="${f1(R)}" style="animation-delay:${(n*0.37%2.6).toFixed(2)}s"/><circle cx="${f1(X)}" cy="${f1(Y)}" r="${f1(R)}" style="stroke-width:${f1(2*sc)}"/><text x="${f1(X)}" y="${f1(Y)}" style="font-size:${f1(12*sc)}px">${n}</text></g>`; }).join('');
-    if(o.sel) body=body.replace(`class="kc k" data-c="${o.sel}"`,`class="kc k sel" data-c="${o.sel}"`);
+    if(o.sel) body=body.split(`class="kc k" data-c="${o.sel}"`).join(`class="kc k sel" data-c="${o.sel}"`);
     const xs=c.pts.map(p=>p[0]), ys=c.pts.map(p=>p[1]), pad=14, x0=Math.min(...xs)-pad, y0=Math.min(...ys)-pad, w=Math.max(...xs)-x0+pad, h=Math.max(...ys)-y0+pad;
     return `<svg class="kv3d${o.theme==='dark'?' dk':''}" viewBox="${f1(x0)} ${f1(y0)} ${f1(w)} ${f1(h)}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${escX(s.title||TYPES[type].l)}"><style>${CSS}</style>${body}${badges}</svg>`; }
-  return {TYPES,svg,st,lab,clickList,defs};
+  return {TYPES,svg,st,lab,clickList,defs,objPrep};
 })();
 
 window.KV3D=KV3D;
@@ -364,7 +413,7 @@ function show(){ const r=ROWS[P], d=r.data, s=d.scenes[Math.min(SC,d.scenes.leng
     if(b.classList.contains('item')){ const k=b.dataset.c; b.addEventListener('mouseenter',()=>hi(k,true)); b.addEventListener('mouseleave',()=>hi(k,false)); } });
 }
 // Listeneintrag ↔ Teil in der Skizze hervorheben
-function hi(k,on){ const g=document.querySelector('#pic svg .kc[data-c="'+k+'"]'), b=document.querySelector('#pic svg .bd[data-c="'+k+'"]'); if(g) g.classList.toggle('sel',on); if(b) b.classList.toggle('sel',on); }
+function hi(k,on){ document.querySelectorAll('#pic svg .kc[data-c="'+k+'"], #pic svg .bd[data-c="'+k+'"]').forEach(g=>g.classList.toggle('sel',on)); }
 function open(s,k,list){ const c=s.comps[k]||{}, x=list.find(y=>y.k===k); if(!x) return;
   $('#dN').textContent=x.n; $('#dT').textContent=c.label||x.label; $('#dE').textContent='// '+(s.title||'')+' · Komponente '+String(x.n).padStart(2,'0'); $('#dS').textContent=c.at?'STAND '+fmt(c.at):'';
   const txt=c.text||'Zu dieser Komponente gibt es noch keinen neuen Stand. Wir ergänzen ihn, sobald es Neuigkeiten gibt.', B=$('#dB'); clearInterval(TYPE_T);
