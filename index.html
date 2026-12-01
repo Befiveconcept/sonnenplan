@@ -1706,6 +1706,16 @@ body.stock-dragging .pick{outline:2px dashed rgba(244,219,2,.8);outline-offset:2
   .li-side .who-sel,.li .li-side .who-sel{width:auto;min-width:64px;max-width:84px;padding:5px 8px;font-size:12.5px;align-self:center}
 }
 .fl-list{display:flex;flex-direction:column}
+.fg-top{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:8px 16px 0}
+.fg{display:grid;gap:10px;padding:10px 16px 14px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.fg-s{grid-template-columns:repeat(auto-fill,minmax(105px,1fr))}.fg-l{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+.fg-t{position:relative;border:2px solid var(--line);border-radius:10px;background:var(--surface);cursor:pointer;user-select:none;overflow:hidden;display:flex;flex-direction:column}
+.fg-t:hover{border-color:color-mix(in srgb,var(--sun) 60%,var(--line))}.fg-t.sel{border-color:var(--sun);box-shadow:0 0 0 2px var(--sun);background:var(--sun-soft)}
+.fg-ck{position:absolute;top:6px;left:6px;z-index:1;width:18px;height:18px}
+.fg-i{aspect-ratio:4/3;background:var(--sunken);display:grid;place-items:center;overflow:hidden}.fg-i img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.fg-k{font-weight:700;font-size:15px;color:var(--muted);letter-spacing:.04em}
+.fg-n{font-size:12px;line-height:1.3;padding:6px 8px;word-break:break-word;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.fv-sw{display:inline-flex;gap:4px;flex-wrap:wrap}
+.rs-prev{max-height:44vh;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:12.5px}.rs-r{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:3px 0;border-bottom:1px dashed var(--line);word-break:break-all}
 .fl{display:grid;grid-template-columns:20px 110px minmax(220px,1fr) minmax(140px,210px) 130px 104px;gap:10px;align-items:center;padding:10px 16px;border-top:1px solid var(--line)}
 .fl[draggable=true]{cursor:grab}.fl[draggable=true]:active{cursor:grabbing}
 #fkBar{position:fixed;left:50%;top:12px;transform:translate(-50%,-140%);z-index:500;display:flex;flex-wrap:wrap;gap:6px;align-items:center;max-width:min(980px,96vw);background:#111;color:#fff;border-radius:14px;padding:10px 12px;box-shadow:0 10px 30px rgba(0,0,0,.35);transition:transform .15s}
@@ -8248,8 +8258,19 @@ function allFiles(){
   return own.concat(od).sort((a,b)=>(b.at||b.date||'').localeCompare(a.at||a.date||''));
 }
 function fileProjOpts(cur){ return `<option value="">– nicht zugeordnet –</option><option value="${INTERN}" ${cur===INTERN?'selected':''}>Haus intern</option>`+arr('projects').filter(p=>!isIntern(p)).filter(p=>catOf(p)!=='abgesagt'||p.id===cur).sort((a,b)=>(catOf(a)==='laufend'?0:1)-(catOf(b)==='laufend'?0:1)||a.name.localeCompare(b.name)).map(p=>`<option value="${p.id}" ${p.id===cur?'selected':''}>${esc(p.name)}${catOf(p)==='laufend'?'':' ('+CATS[catOf(p)]+')'}</option>`).join(''); }
+/* 🖼 Kachel-Ansicht wie im Explorer (Wunsch EP, 01.12.2026): Vorschaubilder, Klick = auswählen (Umschalt = Bereich, Strg = einzeln dazu),
+   Doppelklick = öffnen. Zusammen mit „Serie umbenennen“ und „📂 In Ordner“ für viele Bilder auf einmal. */
+const fIsImg=f=>/^image\//i.test(f.mime||'')||/\.(jpe?g|png|gif|webp|bmp|heic|tiff?)$/i.test(f.orig||f.name||'');
+function filesGrid(list){ const ids=list.filter(f=>!f.virtual).map(f=>f.id), allSel=ids.length&&ids.every(fselHas), sz=UI.fgs||'m';
+  return `<div class="fg-top small"><button type="button" class="lnk small" data-act="fselAll" data-ids="${esc(ids.join(','))}" data-on="${allSel?'':'1'}">${allSel?'☑ Auswahl hier aufheben':'☐ Alle '+ids.length+' hier auswählen'}</button><span class="muted">Klick = auswählen · Umschalt+Klick = Bereich · Doppelklick = öffnen</span></div>
+  <div class="fg fg-${sz}">${list.map(f=>{ const sel=fselHas(f.id), img=f.asset&&fIsImg(f);
+    return `<div class="fg-t ${sel?'sel':''}" ${f.virtual?'':`data-fsel="${esc(f.id)}" draggable="true" data-fdrag="${esc(f.id)}"`} title="${esc(f.name)}">
+      ${f.virtual?'':`<input type="checkbox" class="ck fg-ck" data-chg="fileSel" data-id="${esc(f.id)}" ${sel?'checked':''} aria-label="${esc(f.name)} auswählen">`}
+      <div class="fg-i">${img?`<img loading="lazy" src="/_blob/${esc(f.asset)}" alt="">`:`<span class="fg-k k-${esc(f.kind)}">${esc(extOf(f.orig||f.name).replace('.','').toUpperCase()||FILE_KINDS[f.kind]||'Datei')}</span>`}</div>
+      <div class="fg-n">${esc(f.name)}</div></div>`; }).join('')}</div>`; }
 function filesTable(list,inProject){
   if(!list.length) return '<div class="empty">Noch keine Dateien. Einfach Dateien oder Mails hier ablegen.</div>'; setTimeout(fselBar,0);
+  if(UI.fgrid) return filesGrid(list);
   return `<div class="fl-list">${list.map(f=>{ const link=f.asset?`<a href="/_blob/${esc(f.asset)}" target="_blank" rel="noopener">${esc(f.name)}</a>`:f.virtual?`<button type="button" class="linkish" data-act="${f.vact}" data-id="${esc(f.vid)}">${esc(f.name)}</button>`:`<button type="button" class="linkish" data-act="fileOpen" data-id="${esc(f.id)}">${esc(f.name)}</button>`;
     return `<div class="fl ${f.pid?'':'unassigned'} ${fselHas(f.id)?'sel':''}"${f.virtual?'':` draggable="true" data-fdrag="${esc(f.id)}" title="Auf eine Rubrik ziehen, um sie zu verschieben"`}><input type="checkbox" class="ck fl-ck" data-chg="fileSel" data-id="${esc(f.id)}" ${fselHas(f.id)?'checked':''} aria-label="Auswählen"><span class="fl-k k-${f.kind}">${esc(FILE_KINDS[f.kind]||'Datei')}</span>
       <div class="fl-n">${link}<div class="small muted">${esc([fmtD(f.date),f.by||f.updBy,f.from,f.virtual?f.src:'',f.parent?'Anhang':'',f.atts&&f.atts.length?f.atts.length+' Anhang/Anhänge':'',f.note].filter(Boolean).join(' · '))}</div>${f.why&&!inProject?`<div class="fl-why">${f.pid?'✓':'?'} ${esc(f.why)}</div>`:''}</div>
@@ -8267,7 +8288,7 @@ function nmBuild(date,firma,art,titel,detail,ext){ const t=nameSafe(titel)||'ohn
 // Bestehenden Namen in seine Teile zerlegen (neues oder altes Schema)
 function nmParts(f){ const n=String(f.name||''), m2=n.match(STD2_RX), dd=s=>s.slice(0,4)+'-'+s.slice(4,6)+'-'+s.slice(6,8), un=s=>String(s||'').replace(/-/g,' ');
   if(m2) return {date:dd(m2[1]),firma:un(m2[2]),thema:un(m2[3]),titel:un(m2[4]),detail:un(m2[5]),ext:m2[6]||extOf(n)};
-  const m=n.match(STD_RX); if(m) return {date:dd(m[1]),firma:un(senderFirm(f)),thema:artOf(f.kind),titel:un(m[3]),detail:f.pid&&f.pid!==INTERN?projName(f.pid):'',ext:m[4]||extOf(n)};
+  const m=n.match(STD_RX); if(m) return {date:dd(m[1]),firma:un(senderFirm(f))||(fIsImg(f)?FIRMS()[0]:''),thema:artOf(f.kind),titel:un(m[3]),detail:f.pid&&f.pid!==INTERN?projName(f.pid):'',ext:m[4]||extOf(n)};
   return {date:f.date||TODAY(),firma:un(senderFirm(f)),thema:artOf(f.kind),titel:f.subject||stemOf(n),detail:f.pid&&f.pid!==INTERN?projName(f.pid):'',ext:extOf(n)}; }
 /* ---------- Dateien per Drag & Drop in eine andere Rubrik verschieben ---------- */
 // Beim Ziehen erscheint oben eine Leiste mit allen Rubriken; außerdem nehmen die Rubrik-Chips und Projektordner Dateien an.
@@ -8300,7 +8321,33 @@ var FSEL=new Set(); const fselHas=id=>FSEL.has(id);
 function fselBar(){ let b=$('#fselBar'); const show=FSEL.size&&(UI.view==='files'||UI.view==='project');
   if(!show){ if(b) b.remove(); return; } if(!b){ b=document.createElement('div'); b.id='fselBar'; document.body.appendChild(b); }
   const fs=[...FSEL].map(fileById).filter(Boolean), n=fs.length;
-  b.innerHTML=`<b>${n} ausgewählt</b>${UI.view==='project'&&fs.some(f=>S.files[f.id])?'<button type="button" class="btn sm" data-act="pfMoveSel">📂 In Ordner</button>':''}<button type="button" class="btn sun sm" data-act="mappeNew">📘 Kundenmappe erstellen</button><button type="button" class="btn sm" data-act="fselDl">⬇ Alle herunterladen</button><button type="button" class="btn ghost sm" data-act="fselClear">Auswahl aufheben</button>`; }
+  b.innerHTML=`<b>${n} ausgewählt</b>${fs.some(f=>S.files[f.id])&&mayWrite('files')?'<button type="button" class="btn sun sm" data-act="fRenSer">✏ Serie umbenennen</button>':''}${UI.view==='project'&&fs.some(f=>S.files[f.id])?'<button type="button" class="btn sm" data-act="pfMoveSel">📂 In Ordner / gruppieren</button>':''}<button type="button" class="btn sun sm" data-act="mappeNew">📘 Kundenmappe erstellen</button><button type="button" class="btn sm" data-act="fselDl">⬇ Alle herunterladen</button><button type="button" class="btn ghost sm" data-act="fselClear">Auswahl aufheben</button>`; }
+// Kacheln: Klick wählt aus (Umschalt = Bereich ab dem zuletzt geklickten), Doppelklick öffnet
+let FG_LAST='';
+document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('.fg-t[data-fsel]'); if(!t||e.target.closest('input,a,button')) return; const id=t.dataset.fsel, grid=t.closest('.fg');
+  if(e.shiftKey&&FG_LAST&&grid){ const ts=[...grid.querySelectorAll('.fg-t[data-fsel]')], a=ts.findIndex(x=>x.dataset.fsel===FG_LAST), b=ts.indexOf(t); if(a>=0){ ts.slice(Math.min(a,b),Math.max(a,b)+1).forEach(x=>{ FSEL.add(x.dataset.fsel); x.classList.add('sel'); const c=x.querySelector('.fg-ck'); if(c) c.checked=true; }); fselBar(); return; } }
+  const on=!FSEL.has(id); on?FSEL.add(id):FSEL.delete(id); t.classList.toggle('sel',on); const c=t.querySelector('.fg-ck'); if(c) c.checked=on; FG_LAST=id; fselBar(); });
+document.addEventListener('dblclick',e=>{ const t=e.target.closest&&e.target.closest('.fg-t[data-fsel]'); if(!t) return; const f=S.files[t.dataset.fsel]; if(f&&f.asset) window.open('/_blob/'+f.asset,'_blank','noopener'); else if(f) A.fileOpen&&A.fileOpen({id:f.id}); });
+// ✏ Serie umbenennen: z. B. „Trafoschrank außen“ → … 1, 2, 3 … in der angezeigten Reihenfolge; Datum/Firma/Projekt bleiben (oder ganz eigener Name)
+function fRenSerSheet(){ if(!mayWrite('files')) return toast('Keine Berechtigung für die Datenablage.'); const order=[...document.querySelectorAll('[data-fsel],[data-fdrag]')].map(x=>x.dataset.fsel||x.dataset.fdrag);
+  const ids=[...new Set([...order.filter(id=>FSEL.has(id)),...FSEL])].filter(id=>S.files[id]); if(!ids.length) return toast('Bitte zuerst Dateien auswählen.'); const fs=ids.map(id=>S.files[id]);
+  const prev=()=>{ const base=String(($('#rs_b')||{}).value||'').trim(), st=Math.max(0,Math.round(+(($('#rs_s')||{}).value)||1)), mode=(document.querySelector('input[name=rs_m]:checked')||{}).value||'titel', pad=(($('#rs_p')||{}).checked)?String(st+fs.length-1).length:0, kind=($('#rs_k')||{}).value||'';
+    return fs.map((f,i)=>{ const no=String(st+i).padStart(pad,'0'), t=base?(fs.length>1||($('#rs_one')||{}).checked?base+' '+no:base):''; if(!t) return {f,nm:f.name};
+      if(mode==='ganz'){ const ext=extOf(f.orig||f.name)||extOf(f.name); return {f,nm:t.replace(/[\\/:*?"<>|]+/g,'_')+ext,kind}; }
+      const P=nmParts(f), k=kind||f.kind; return {f,nm:nmBuild(P.date,P.firma,kind&&kind!==f.kind?artOf(kind):P.thema,t,P.detail,P.ext),kind}; }); };
+  const show=()=>{ const el=$('#rs_prev'); if(!el) return; const r=prev(); el.innerHTML=r.slice(0,60).map(x=>`<div class="rs-r"><span class="muted">${esc(x.f.name)}</span><span>→ <b>${esc(x.nm)}</b></span></div>`).join('')+(r.length>60?`<div class="small muted">… und ${r.length-60} weitere</div>`:''); };
+  openSheet({title:'✏ '+fs.length+' Datei'+(fs.length>1?'en':'')+' umbenennen',wide:1,html:`<div class="fld full"><label for="rs_b">Neuer Name (wird durchnummeriert)</label><input id="rs_b" class="inp" placeholder="z. B. Trafoschrank außen" autocomplete="off"></div>
+    <div class="fld"><label for="rs_s">Nummer ab</label><input id="rs_s" class="inp" type="number" min="0" value="1"></div>
+    <div class="fld"><label for="rs_k">Rubrik ändern (optional)</label><select id="rs_k" class="inp"><option value="">– so lassen –</option>${Object.entries(FILE_KINDS).map(([k,l])=>`<option value="${k}">${esc(l)}</option>`).join('')}</select></div>
+    <div class="fld full"><label class="small"><input type="radio" name="rs_m" value="titel" checked> Nur den Titel ersetzen – Datum, Firma, Art und Projekt im Namen bleiben (Schema Datum_Firma_Art_Titel_Detail)</label><br><label class="small"><input type="radio" name="rs_m" value="ganz"> Ganz eigener Name (z. B. „Trafoschrank außen 1.jpg“)</label><br><label class="small"><input type="checkbox" id="rs_p"> Nummern mit führender Null (01, 02 … – sortiert sauber)</label>${fs.length===1?'<br><label class="small"><input type="checkbox" id="rs_one"> auch bei einer Datei eine Nummer anhängen</label>':''}</div>
+    <div class="fld full"><div class="sec-t">Vorschau (Reihenfolge wie angezeigt)</div><div id="rs_prev" class="rs-prev"></div></div>`,saveLabel:'Umbenennen',
+    onSave:()=>{ if(!String($('#rs_b').value||'').trim()){ toast('Bitte einen neuen Namen eingeben.'); return false; } const r=prev(); let n=0;
+      r.forEach(x=>{ const ff=clone(S.files[x.f.id]); if(!ff) return; if(ff.name===x.nm&&!(x.kind&&x.kind!==ff.kind)) return; ff.orig=ff.orig||ff.name; ff.name=x.nm; ff.autoName=''; if(x.kind) ff.kind=x.kind; put('files',ff); n++; });
+      toast(n+' Datei'+(n===1?'':'en')+' umbenannt.'); }});
+  setTimeout(()=>{ ['rs_b','rs_s','rs_k','rs_p','rs_one'].forEach(i=>{ const e=$('#'+i); if(e){ e.addEventListener('input',show); e.addEventListener('change',show); } }); document.querySelectorAll('input[name=rs_m]').forEach(e=>e.addEventListener('change',show)); show(); const b=$('#rs_b'); if(b) b.focus(); },30); }
+queueMicrotask(()=>Object.assign(A,{ fRenSer:()=>fRenSerSheet(),
+  fselAll:d=>{ const ids=String(d.ids||'').split(',').filter(Boolean); ids.forEach(id=>d.on?FSEL.add(id):FSEL.delete(id)); render(); fselBar(); },
+  fGrid:d=>{ UI.fgrid=d.v==='1'; if(d.s) UI.fgs=d.s; saveUI&&saveUI(); render(); } }));
 // ---- Kundenmappe ----
 const MAPPE_OK=f=>!!f&&(f.asset&&(/pdf|image\//.test(f.mime||'')||/\.(pdf|jpe?g|png|webp|gif)$/i.test(f.name||''))||(!f.asset&&!f.virtual&&f.text));
 function mappeForm(){ const fs=[...FSEL].map(fileById).filter(Boolean); if(!fs.length) return toast('Bitte zuerst Dateien auswählen.');
@@ -8410,7 +8457,7 @@ function vFiles(){
    (oldN?`<div class="card" style="padding:12px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span><b>${oldN} Datei${oldN>1?'en haben':' hat'} noch den alten Namen.</b> <span class="small muted">Neues Schema: Datum_Firma_Art_Titel_Detail</span></span><span class="spacer"></span><button class="btn sun sm" data-act="fileRenAll">Vorschau & umbenennen</button></div>`:'')+
    (kf==='kommi'||kf==='rapport'?'':fileDropHtml(''))+
    `<div class="card"><div class="card-h fl-filter"><input class="inp" type="search" placeholder="Suchen (Name, Absender, Projekt, Inhalt)" value="${esc(UI.fq||'')}" data-chg="fileQ" aria-label="Suchen">
-     <select class="inp" data-chg="fileProjF" aria-label="Projekt-Filter"><option value="">Alle Projekte</option><option value="ohne" ${pf==='ohne'?'selected':''}>Ohne Projekt (${un})</option>${arr('projects').filter(p=>all.some(f=>f.pid===p.id)).sort((a,b)=>a.name.localeCompare(b.name)).map(p=>`<option value="${p.id}" ${pf===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}${all.some(f=>f.pid===INTERN)?`<option value="${INTERN}" ${pf===INTERN?'selected':''}>Haus intern</option>`:''}</select></div>
+     ${fViewSw()}<select class="inp" data-chg="fileProjF" aria-label="Projekt-Filter"><option value="">Alle Projekte</option><option value="ohne" ${pf==='ohne'?'selected':''}>Ohne Projekt (${un})</option>${arr('projects').filter(p=>all.some(f=>f.pid===p.id)).sort((a,b)=>a.name.localeCompare(b.name)).map(p=>`<option value="${p.id}" ${pf===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}${all.some(f=>f.pid===INTERN)?`<option value="${INTERN}" ${pf===INTERN?'selected':''}>Haus intern</option>`:''}</select></div>
      <div class="chips fl-pf" style="padding:0 16px 6px"><span class="small muted" style="align-self:center">📂 Projekt-Ordner:</span><button class="chip ${!ff?'on':''}" data-act="fileFoldF" data-v="">Alle</button>${fstd.map(o=>`<button class="chip ${ff===o.id?'on':''}" data-act="fileFoldF" data-v="${o.id}" data-ffold-drop="${o.id}" title="Dateien hierher ziehen = in diesen Projekt-Ordner legen">${esc(o.name)} <span class="mono small">${all.filter(f=>stdOf(f)===o.id).length}</span></button>`).join('')}<button class="chip ${ff==='__none'?'on':''}" data-act="fileFoldF" data-v="__none">noch in keinem Ordner <span class="mono small">${all.filter(f=>f.pid&&!stdOf(f)).length}</span></button></div>
      <div class="chips" style="padding:0 16px 10px"><span class="small muted" style="align-self:center">📁 Art:</span><button class="chip ${!kf?'on':''}" data-act="fileKindF" data-v="">Alle</button>${Object.entries(FILE_KINDS).filter(([k])=>all.some(f=>f.kind===k)).map(([k,l])=>`<button class="chip ${kf===k?'on':''}" data-act="fileKindF" data-v="${k}" data-fkind-drop="${k}">${l} ${all.filter(f=>f.kind===k).length}</button>`).join('')}</div>
      ${filesTable(list,false)}</div>`;
@@ -9722,10 +9769,12 @@ function pfMoveSheet(ids){ const fs=ids.map(id=>S.files[id]).filter(Boolean); if
     extraBtn:`<button type="button" class="btn sun" data-act="pfNewMove" data-pid="${pid}">+ Neuer Ordner</button>`});
   PF_MOVE=ids; }
 let PF_MOVE=[];
+// Umschalter Liste / Kacheln (mit Größe), pro Gerät gemerkt
+const fViewSw=()=>`<span class="seg fv-sw" role="group" aria-label="Ansicht"><button type="button" class="btn sm ${UI.fgrid?'':'sun'}" data-act="fGrid" data-v="0">☰ Liste</button><button type="button" class="btn sm ${UI.fgrid&&(UI.fgs||'m')==='s'?'sun':''}" data-act="fGrid" data-v="1" data-s="s" title="Kleine Kacheln">▦ klein</button><button type="button" class="btn sm ${UI.fgrid&&(UI.fgs||'m')==='m'?'sun':''}" data-act="fGrid" data-v="1" data-s="m" title="Mittlere Kacheln">🖼 Kacheln</button><button type="button" class="btn sm ${UI.fgrid&&UI.fgs==='l'?'sun':''}" data-act="fGrid" data-v="1" data-s="l" title="Große Kacheln">🖼 groß</button></span>`;
 function projFilesHtml(p){
   const fl=allFiles().filter(f=>f.pid===p.id), fo=pfOf(p.id);
   const unn=SAMPLE&&mayWrite('files')?imgUnnamed(p.id).length:0;
-  const bar=`<div class="row pf-bar"><button type="button" class="btn sm" data-act="pfNew" data-pid="${p.id}">📂 + Ordner</button>${unn?`<button type="button" class="btn sm" data-act="imgNameAll" data-pid="${p.id}" title="Claude schaut sich die Bilder an und benennt sie nach Inhalt. Selbst vergebene Namen bleiben.">✨ ${unn} Bild${unn===1?'':'er'} benennen</button>`:''}<span class="small muted">Eigene Ordner anlegen – Dateien hineinziehen oder markieren und „📂 In Ordner“ wählen.</span></div>`;
+  const bar=`<div class="row pf-bar">${fViewSw()}<button type="button" class="btn sm" data-act="pfNew" data-pid="${p.id}">📂 + Ordner</button>${unn?`<button type="button" class="btn sm" data-act="imgNameAll" data-pid="${p.id}" title="Claude schaut sich die Bilder an und benennt sie nach Inhalt. Selbst vergebene Namen bleiben.">✨ ${unn} Bild${unn===1?'':'er'} benennen</button>`:''}<span class="small muted">Eigene Ordner anlegen – Dateien hineinziehen oder markieren und „📂 In Ordner“ wählen.</span></div>`;
   const own=fo.map(o=>{ const g=fl.filter(f=>f.folder===o.id), k='f:'+o.id, open=UI.pfOpen&&UI.pfOpen[p.id+k]!==undefined?UI.pfOpen[p.id+k]:!o.std||g.length>0&&g.length<=8;
     return `<details class="card pf pf-own ${o.std?'pf-std':''}" ${open?'open':''} data-pf="${p.id+k}"><summary class="card-h" data-ffold-drop="${o.id}"><h3>📂 ${esc(o.name)}</h3><span class="cnt-b">${g.length}</span><span class="spacer"></span>${o.std?'':`<button type="button" class="icon-btn sm" data-act="pfRename" data-id="${o.id}" title="Umbenennen" aria-label="Ordner umbenennen">${ic('edit')}</button><button type="button" class="icon-btn sm" data-act="pfDel" data-id="${o.id}" title="Ordner löschen (Dateien bleiben erhalten)" aria-label="Ordner löschen">${ic('x')}</button>`}</summary>${g.length?filesTable(g,true):'<div class="empty small" style="padding:14px">Leer – Dateien hierher ziehen.</div>'}</details>`; }).join('');
   const rest=fl.filter(f=>!pfFolderOk(f));
