@@ -940,6 +940,13 @@ body.kiosk .wrap:has(.ks-wide){max-width:none}.ks-wide{padding-left:20px;padding
 .kvo-g{max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:4px 10px}.kvo-r{display:flex;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line)}.kvo-r:last-child{border-bottom:0}.kvo-r .inp{flex:1;min-width:0}.kvo-r .small{flex:0 0 auto;max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.kvo-r.off .inp{opacity:.5}
 .kvj-pv{border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--sunken)}.kvj-pv .warn-t{display:block}
 .kv-fr{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.kv-fr-t{flex:1;min-width:0}.kv-fr-t b{overflow-wrap:anywhere}.kv-pkl{max-height:52vh;overflow:auto}.kv-pk{display:flex}
+.pg-r{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.pg-r img{width:72px;height:54px;object-fit:cover;border-radius:6px;background:var(--sunken);flex:none}.pg-t{flex:1;min-width:0}.pg-t .small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pg-adds{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin-top:8px;max-height:300px;overflow:auto}.pg-add{display:flex;flex-direction:column;gap:4px;border:1px solid var(--line);border-radius:8px;padding:4px;background:var(--card,#fff);cursor:pointer;font-size:11px;text-align:left;color:inherit}.pg-add img{width:100%;height:70px;object-fit:cover;border-radius:5px;background:var(--sunken)}.pg-add:hover{border-color:var(--sun,#F4DB02)}
+.kv-pics{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.kv-pic{position:relative}.kv-pic img{width:84px;height:63px;object-fit:cover;border-radius:6px;display:block;background:var(--sunken)}.kv-pic button{position:absolute;top:2px;right:2px;border:0;border-radius:50%;width:20px;height:20px;background:rgba(0,0,0,.65);color:#fff;cursor:pointer;font-size:11px;line-height:20px;padding:0}.kv-pic.new img{outline:2px dashed var(--sun,#F4DB02)}
+.msc-ms{display:flex;flex-wrap:wrap;gap:6px}.msc-m{border:1px solid var(--line);border-radius:999px;padding:5px 11px;background:var(--surface);font:inherit;font-size:12.5px;cursor:pointer;color:inherit;display:inline-flex;gap:6px;align-items:center}.msc-m.done{background:rgba(46,160,67,.12);border-color:rgba(46,160,67,.4)}.msc-m.next{border-color:var(--sun,#F4DB02);box-shadow:0 0 0 2px rgba(244,219,2,.35);font-weight:600}.msc-m b{background:#d9534f;color:#fff;border-radius:999px;padding:0 6px;font-size:11px}
+.msc-g{margin-top:12px}.msc-gh{display:flex;gap:8px;align-items:baseline;padding:6px 0;border-bottom:2px solid var(--sun,#F4DB02)}.msc-r{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line)}.msc-r>.ck{margin-top:3px}.msc-t{flex:1;min-width:0}.msc-t .linkish{text-align:left;font-weight:600}.msc-c{display:flex;gap:6px;flex-wrap:wrap;flex:0 1 auto}.msc-c select{width:auto;max-width:170px}
+.msc-r.rel-klaer{background:rgba(244,219,2,.08)}.msc-r.rel-entf{opacity:.5}.msc-r.st-erledigt .msc-t .linkish{text-decoration:line-through;color:var(--muted)}.msc-r.st-dritte .msc-c select.st{border-color:#e0a800}.msc-docs{display:flex;flex-direction:column;gap:6px}.msc-doc{display:flex;gap:8px;align-items:center}.msc-dn{flex:1;min-width:0;overflow-wrap:anywhere}
+@media (max-width:760px){.msc-r{flex-wrap:wrap}.msc-c{width:100%;padding-left:26px}}
 .pm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px 12px}.pm-grid .fld{margin:0}.pm-kpi{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;padding:8px 12px;border-radius:10px;background:var(--sunken)}
 .pft{padding:4px 8px}.pft-r{display:flex;gap:6px;align-items:center;padding:4px 8px;border-bottom:1px solid var(--line)}.pft-r .inp{flex:1;min-width:0;max-width:520px}
 .pf-sub{margin:8px 10px 8px 18px;box-shadow:none;border-left:3px solid var(--line)}.pf-sub>summary{padding-top:6px;padding-bottom:6px}.pf-sub>summary h3{font-size:14px}summary[data-pfdrag]{cursor:grab}.pf-top{display:none;padding:6px 12px;border:2px dashed var(--line);border-radius:10px;font-size:13px}body.pf-dragging .pf-top{display:inline-block}.pf-top.fk-over{border-color:var(--sun,#F4DB02);background:rgba(244,219,2,.15)}summary.fk-over{outline:2px dashed var(--sun,#F4DB02);outline-offset:-2px}
@@ -1249,6 +1256,7 @@ body.kiosk .wrap:has(.ks-wide){max-width:none}.ks-wide{padding-left:20px;padding
 .mp-hero{height:80mm;border-radius:3mm;overflow:hidden;margin:0 0 5mm;background:#eee}.mp-hero img{width:100%;height:100%;object-fit:cover}
 .mp-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:4mm}.mp-cards.two{grid-template-columns:1fr 1fr}.mp-card{background:#F6F6F3;border-radius:3mm;padding:5mm 4.5mm;position:relative}.mp-card b{display:block;font-size:11pt;margin:2mm 0 1.5mm}.mp-card p{font-size:8.8pt;color:#444;line-height:1.45;margin:0}
 .mp-num{display:inline-grid;place-items:center;width:8mm;height:8mm;border-radius:50%;background:var(--mp-acc,#F4DB02);font-weight:800;font-size:10pt}
+.mp-gal{display:grid;grid-template-columns:1fr 1fr;gap:5mm}.mp-gal figure{margin:0;break-inside:avoid}.mp-gal img{width:100%;height:62mm;object-fit:cover;border-radius:3mm;display:block;background:#e8e8e2}.mp-gal figcaption{font-size:9pt;color:#444;margin-top:1.5mm}
 .mp-refs{display:grid;grid-template-columns:1fr 1fr;gap:5mm}.mp-ref img,.mp-ref .mp-ph{width:100%;height:52mm;object-fit:cover;border-radius:3mm;background:#e8e8e2;display:block}.mp-ref b{display:block;font-size:10.5pt;margin-top:2mm}.mp-ref span{font-size:8.8pt;color:#555}
 .mp-steps{display:flex;flex-direction:column;gap:4mm;margin-top:2mm}.mp-step{display:flex;gap:5mm;align-items:flex-start}.mp-step>span{flex:none;width:11mm;height:11mm;border-radius:50%;background:#111;color:var(--mp-acc,#F4DB02);display:grid;place-items:center;font-weight:800;font-size:13pt}.mp-step b{font-size:11.5pt}.mp-step p{margin:1mm 0 0;font-size:9.5pt;color:#444}
 .mp-contact{margin-top:10mm;background:var(--mp-acc,#F4DB02);border-radius:3mm;padding:5mm 6mm;font-size:10.5pt}
@@ -2390,7 +2398,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13px}
 
 /* Templates */
 .tpl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}
-.tcard{border:1px solid var(--line);border-radius:6px;padding:10px 12px;display:flex;gap:10px;align-items:flex-start;background:var(--surface)}
+.tcard{border:1px solid var(--line);border-radius:6px;padding:10px 12px;display:flex;gap:10px;align-items:flex-start;background:var(--surface)}.tcard.tc-on{border-left:3px solid var(--sun,#F4DB02)}.tcard .btn.sm{flex:none}
 .tcard .ext{font-family:var(--f-mono);font-size:10.5px;font-weight:500;border-radius:4px;padding:2px 5px;background:var(--sunken);flex:none;margin-top:2px;min-width:38px;text-align:center}
 .tcard .ext.docx,.tcard .ext.doc{color:var(--t-lade)} .tcard .ext.xlsx{color:var(--t-ffa)} .tcard .ext.pdf{color:var(--bad)} .tcard .ext.html{color:var(--t-bess)}
 .tcard .nm{font-weight:500;word-break:break-word}
@@ -2579,7 +2587,8 @@ const FLOWS = {
   speicher:{n:'Batteriespeicher',opt:[29],st:[['Akquise & Angebot',[1,2,3,5,6]],['Auftrag & Netz',[7,8,9,10]],['Vorbereitung',[11,12,13,14,45,16,17]],['Bau',[46,19,20,23]],['Netz & Inbetriebnahme',[21,41,33,34,35]],['Abschluss',[24,25,26,28,29]]]},
   lade:{n:'Ladepark / Wallboxen',opt:[29],st:[['Akquise & Angebot',[1,2,3,5,6]],['Auftrag & Netz',[7,8,9,10]],['Vorbereitung',[11,13,14,16,17]],['Bau',[42,47,19,20,23]],['Netz & Inbetriebnahme',[21,41,33,48,35]],['Abschluss',[24,25,26,28,29]]]},
   technik:{n:'Technik (Fernwirkanlage, EZA-Regler, Zählerschrank, Umbau)',opt:[],st:[['Klärung & Angebot',[36,37,3]],['Auftrag & Material',[7,13]],['Umsetzung',[38,39]],['Nachweis & Abnahme',[40,41,26]],['Abrechnung',[24,25]]]},
-  service:{n:'Service / Wartung / Störung',opt:[],st:[['Auftrag',[49,50]],['Einsatz',[51,52]],['Abrechnung',[53,54]]]}
+  service:{n:'Service / Wartung / Störung',opt:[],st:[['Auftrag',[49,50]],['Einsatz',[51,52]],['Abrechnung',[53,54]]]},
+  ms:{n:'Mittelspannungsnetz (Netzanschluss, Station, Umbau)',opt:[],st:[['Klärung & Steckbrief',[1,2,3]],['Netzanschluss & Planung',[7,8,58,36,9,10]],['Vorbereitung & Bestellung',[11,12,13,14,16,17]],['Bau & Umbau',[42,18,19,20,22,23]],['Zuschaltung & Inbetriebsetzung',[21,27,44,41,33,34,66,35]],['Abschluss & Übergabe',[24,25,26,28,29]]]}
 };
 const FLOW_DEF = {ffa:'ffa',dach:'efh',bess:'speicher',lade:'lade',sonst:'efh',intern:'service'};
 // früheres „PV Großprojekt“ ist aufgeteilt: Freifläche → ffa, sonst Gewerbe-Dach
@@ -4673,10 +4682,11 @@ function vProject(){
   const p=S.projects[UI.pid]&&projVis(S.projects[UI.pid])?S.projects[UI.pid]:null; if(!p) return head('Projekt nicht gefunden','')+'<div class="card"><div class="empty">Dieses Projekt existiert nicht mehr. <button class="btn" data-act="nav" data-v="projects">Zur Liste</button></div></div>';
   const pr=progress(p), tasks=arr('tasks').filter(t=>t.pid===p.id), orders=arr('orders').filter(o=>o.pid===p.id), evs=arr('events').filter(e=>e.pid===p.id), offers=arr('offers').filter(o=>o.pid===p.id), reps=arr('reports').filter(r=>r.pid===p.id);
   const pp=pipe(p), cat=catOf(p);
-  const tabs=[['status','Status',pp.work+'/'+pp.total],['timeline','Timeline',''],['ablauf','Checklisten',pr.done+'/'+pr.tot],['formulare','Formulare',''],['todos','To-Dos',tasks.filter(t=>!t.done).length],['termine','Termine',projAgenda(p,TODAY(),'9999').filter(i=>i.k!=='todo'&&i.k!=='lief'&&i.k!=='proj').length],['material','Material',orders.length],['rapporte','Tagesrapporte',reps.length],['dateien','Dateien',allFiles().filter(f=>f.pid===p.id).length],...(canSee('kview')&&!isIntern(p)?[['kunde','Kunden-Ansicht',kvPendList(kvOf(p.id)).length?'⏳':'']]:[]),['verlauf','Verlauf',''],['infos','Infos','']];
+  const tabs=[['status','Status',pp.work+'/'+pp.total],['timeline','Timeline',''],['ablauf','Checklisten',pr.done+'/'+pr.tot],...(mscOn(p)?[['msc','MS-Checkliste',mscCount(p)]]:[]),['formulare','Formulare',''],['todos','To-Dos',tasks.filter(t=>!t.done).length],['termine','Termine',projAgenda(p,TODAY(),'9999').filter(i=>i.k!=='todo'&&i.k!=='lief'&&i.k!=='proj').length],['material','Material',orders.length],['rapporte','Tagesrapporte',reps.length],['dateien','Dateien',allFiles().filter(f=>f.pid===p.id).length],...(canSee('kview')&&!isIntern(p)?[['kunde','Kunden-Ansicht',kvPendList(kvOf(p.id)).length?'⏳':'']]:[]),['verlauf','Verlauf',''],['infos','Infos','']];
   let body=''; if(UI.ptab==='angebote') UI.ptab='dateien';
   if(UI.ptab==='status') body=projStatus(p);
-  else if(UI.ptab==='ablauf') body=`<div class="row ck-bar"><span class="small muted">Haken setzen und Bemerkungen eintragen wird sofort gespeichert. Drucken öffnet den Druckdialog, dort „Als PDF speichern“ wählen.</span><span class="spacer"></span><button class="btn sun sm" data-act="ckPrint" data-pid="${p.id}">${ic('report')}Alle Checklisten drucken / PDF</button></div>`+projPhaseNav(pr)+projAblauf(p,pr);
+  else if(UI.ptab==='ablauf') body=`<div class="row ck-bar"><span class="small muted">Haken setzen und Bemerkungen eintragen wird sofort gespeichert. Drucken öffnet den Druckdialog, dort „Als PDF speichern“ wählen.</span><span class="spacer"></span>${flowId(p)!=='ms'&&mscOk()?`<button class="btn sm" data-act="mscOnTog" data-pid="${p.id}" title="Detaillierte Mittelspannungs-Checkliste mit Steckbrief, Verantwortlichen und Blockern">${(p.msc||{}).on?'MS-Checkliste ausblenden':'⚡ MS-Checkliste aktivieren'}</button>`:''}<button class="btn sun sm" data-act="ckPrint" data-pid="${p.id}">${ic('report')}Alle Checklisten drucken / PDF</button></div>`+projPhaseNav(pr)+projAblauf(p,pr);
+  else if(UI.ptab==='msc'&&mscOn(p)) body=projMsc(p);
   else if(UI.ptab==='formulare') body=projForms(p);
   else if(UI.ptab==='todos') body=`<div class="card"><div class="card-h"><h3>To-Dos</h3><span class="spacer"></span>${tasks.length>1?ptSortSel():''}<button class="btn sm" data-act="newTask" data-pid="${p.id}">${ic('plus')}To-Do</button></div>${(()=>{ const op=tasks.filter(t=>!t.done), dn=tasks.filter(t=>t.done); return ptListHtml(op,dn.length?'':'<div class="empty">Keine To-Dos. Aus jedem Checklistenpunkt lässt sich eins zuweisen.</div>')+(dn.length?`<div class="grp-h">Erledigt · ${dn.length}</div><div class="list done-list">${ptSorted(dn).map(taskLi).join('')}</div>`:''); })()}</div>`;
   else if(UI.ptab==='material') body=matStatus(p)+dropZoneHtml(p.id)+`<div class="card"><div class="card-h"><h3>Bestellungen & Wareneingang</h3><button class="btn sm" data-act="newOrder" data-pid="${p.id}">${ic('plus')}Bestellung</button></div>${ordersTable(orders)}</div>`+(()=>{ const pk=arr('picks').filter(x=>x.pid===p.id).sort((a,b)=>(a.status==='uebergeben')-(b.status==='uebergeben')); return `<div class="card-h" style="padding:16px 0 8px"><h3>Kommissionierlisten für die Monteure</h3><button class="btn sm" data-act="pickForProject" data-pid="${p.id}">${ic('plus')}Liste / aus dem Lager</button></div>`+(pk.map(x=>pickCard(x,true)).join('')||'<div class="card"><div class="empty">Noch keine Kommissionierliste. Sie entsteht beim Wareneingang („Baustelle kommissionieren“) oder bei der Entnahme aus dem Lager.</div></div>'); })();
@@ -4841,7 +4851,7 @@ function projAblauf(p,pr){
       <div class="phase-h" data-act="togglePhase" data-k="${p.id+f.id}" data-o="${open?1:0}"><span class="no">${dn?'✓':i+1}</span><span class="nm">${f.n}</span><span class="fd">Ordner ${f.fd}</span><span class="mono small">${f.done}/${f.items.length}</span></div>
       ${open?`<div class="phase-b">${f.items.map(it=>{ const c=checkInfo(p,it.id);
         return `<div class="ci ${c?'done':''} ${it.kwp?'kwp':''} ${UI.hiItem===it.id?'hi':''}" id="ci-${it.id}"><input type="checkbox" class="ck" data-chg="check" data-pid="${p.id}" data-iid="${it.id}" ${c?'checked':''} aria-label="${esc(it.t)}">
-          <div class="tx"><span>${esc(it.t)}</span><div class="meta"><span class="role" title="${ROLES[it.r]||''}">${it.r}</span>${ITEM_MS[it.id]?`<span class="link-ms" title="Mit Statusschritt verknüpft">↔ Status: ${esc(PIPE[ITEM_MS[it.id]-1])}</span>`:''}${it.tpl?`<button class="tpl" data-act="showTpl" data-k="${it.tpl}">Vorlage: ${esc(TPL[it.tpl].n)}</button>`:''}${c?`<span class="small muted">erledigt ${fmtD(c.d)}${c.by?' · '+esc(c.by):''}</span>`:''}${taskFor(p.id,it.id)}</div><input class="ci-note" data-chg="ckNote" data-pid="${p.id}" data-iid="${it.id}" value="${esc((p.checkNotes||{})[it.id]||'')}" placeholder="Bemerkung / Wert" aria-label="Bemerkung zu ${esc(it.t)}"></div>
+          <div class="tx"><span>${esc(it.t)}</span><div class="meta"><span class="role" title="${ROLES[it.r]||''}">${it.r}</span>${ITEM_MS[it.id]?`<span class="link-ms" title="Mit Statusschritt verknüpft">↔ Status: ${esc(PIPE[ITEM_MS[it.id]-1])}</span>`:''}${it.tpl?(()=>{ const dk=tplDocKey(it.tpl), sv=dk&&((p.forms||{})[dk]||{})._d; return `<button class="tpl" data-act="showTpl" data-k="${it.tpl}" data-pid="${p.id}" title="${dk?'Direkt in der App öffnen, ausfüllen, speichern und drucken':'Vorlage ansehen'}">${dk?'📝 ':''}Vorlage: ${esc(TPL[it.tpl].n)}${sv?' · ✓ ausgefüllt '+esc(fmtD(sv)):''}</button>`; })():''}${c?`<span class="small muted">erledigt ${fmtD(c.d)}${c.by?' · '+esc(c.by):''}</span>`:''}${taskFor(p.id,it.id)}</div><input class="ci-note" data-chg="ckNote" data-pid="${p.id}" data-iid="${it.id}" value="${esc((p.checkNotes||{})[it.id]||'')}" placeholder="Bemerkung / Wert" aria-label="Bemerkung zu ${esc(it.t)}"></div>
           <div class="acts">${!c?`<button class="icon-btn" title="Als To-Do zuweisen" data-act="assignItem" data-pid="${p.id}" data-iid="${it.id}" data-t="${esc(it.t)}">${ic('assign')}</button>`:''}${it.custom?`<button class="icon-btn" title="Punkt entfernen" data-act="delCustom" data-pid="${p.id}" data-iid="${it.id}">${ic('x')}</button>`:''}</div></div>`; }).join('')}
         <div class="row" style="padding-top:8px"><button class="btn ghost sm" data-act="addCustom" data-pid="${p.id}" data-ph="${f.id}">${ic('plus')}Eigenen Punkt hinzufügen</button><span class="spacer"></span><button class="btn sm" data-act="ckPrint" data-pid="${p.id}" data-ph="${f.id}">${ic('report')}Diese Checkliste drucken / PDF</button></div></div>`:''}
     </div>`; }).join('')}</div>`;
@@ -5271,7 +5281,7 @@ function allCheckItems(){ const out=[];
   ((S.config||{}).checkItems||[]).forEach(i=>out.push({...i,custom:true}));
   return out; }
 // Standard-Auswahl je Ablauf: Typ-Zuordnung wie bisher (Ablauf → typischer Projekttyp)
-const FLOW_TYPE={efh:'dach',gdach:'dach',ffa:'ffa',speicher:'bess',lade:'lade',technik:'sonst',service:'sonst'};
+const FLOW_TYPE={efh:'dach',gdach:'dach',ffa:'ffa',speicher:'bess',lade:'lade',technik:'sonst',service:'sonst',ms:'sonst'};
 function checkSel(fid){ const c=((S.config||{}).checks||{})[fid]; if(Array.isArray(c)) return new Set(c); const ty=FLOW_TYPE[fid]||'dach'; return new Set(allCheckItems().filter(i=>!i.custom&&(!i.types||i.types.includes(ty))).map(i=>i.id)); }
 // Vorlagen aendern: Admins und alle mit dem Recht Vorlagen bearbeiten (Admin: Rechte)
 const tplOk=()=>canEdit('templates');
@@ -5284,12 +5294,16 @@ function vTemplates(){
   if(tab==='folders') return head('Vorlagen','Ordnerstruktur in den Projekten – je Projektart, mit Unterordnern')+sw+tplFolders();
   if(tab==='flows'||tab==='checks') return head('Vorlagen','Per Drag & Drop festlegen, was je Projektart gilt – rechts alle Möglichkeiten, links die Auswahl')+sw+(tab==='flows'?tplFlows():tplChecks());
   const groups={}; Object.entries(TPL).forEach(([k,t])=>{ (groups[t.g]=groups[t.g]||[]).push([k,t]); });
-  return head('Vorlagen','Aus dem Ordner „Vorlagen“ · Pfad kopieren und im Explorer öffnen')+sw+
+  const nOn=Object.keys(TPL).filter(k=>tplDocKey(k)||(formDocInfo(k)||{}).blob).length;
+  return head('Vorlagen','Checklisten-Vorlagen in der App hinterlegen – dann öffnen sie sich im Projekt direkt zum Ausfüllen, Speichern und Drucken')+sw+
+  `<div class="card"><div class="card-b row" style="gap:10px;flex-wrap:wrap;align-items:center"><b>${nOn} von ${Object.keys(TPL).length} Vorlagen in der App hinterlegt</b><span class="small muted">Alle Dateien aus dem HiDrive-Ordner „00-Checklisten & Vorlagen“ auf einmal auswählen – die App ordnet sie über den Dateinamen zu. Word bitte als .docx.</span><span class="spacer"></span>${tplOk()?`<button class="btn sun" data-act="tplDocBulk">⤒ Word-/PDF-Dateien hinterlegen</button>`:''}</div></div>`+
   `<div class="card"><div class="card-h"><h3>Standard-Projektordner</h3><span class="small muted">Für jedes Projekt gleich anlegen</span></div><div class="card-b"><div class="folders">${FOLDERS.map(([n,l])=>`<div class="folder"><b>${n}</b>${l}</div>`).join('')}</div>
    <div class="eyebrow" style="margin:14px 0 6px">Anlagendoku größer als EFH (Ordner 08)</div><div class="folders">${DOKU_GR.map(d=>`<div class="folder">${esc(d)}</div>`).join('')}</div></div></div>
   <div class="card"><div class="card-h"><h3>Digitale Formulare</h3><span class="small muted">In jedem Projekt unter „Formulare“ ausfüllbar</span></div><div class="card-b"><div class="chips">${formKeys().map(k=>{ const f=formDef(k); return `<button type="button" class="chip fe-chip" data-act="formTplEdit" data-k="${esc(k)}" title="${tplOk()?'Öffnen und bearbeiten':'Ansehen'}">${tplOk()?ic('edit','style="width:13px;height:13px"'):''}${esc(f.n)} <span class="mono small">${formItems(f).length}</span>${f.changed&&!f.custom?' <span class="small muted">(angepasst)</span>':''}</button>`; }).join('')}${tplOk()?`<button type="button" class="chip" data-act="formTplNew">${ic('plus','style="width:13px;height:13px"')}Neues Formular</button>`:''}</div></div></div>
   ${Object.entries(groups).map(([g,list])=>`<div><div class="eyebrow" style="margin:4px 0 8px">${g}</div><div class="tpl-grid">${list.map(([k,t])=>{ const ext=(t.f.match(/\.(\w+)$/)||[,'Ordner'])[1].toLowerCase();
-    return `<div class="tcard"><span class="ext ${ext}">${ext}</span><div style="min-width:0;flex:1"><div class="nm">${esc(t.n)}</div><div class="pt">${esc(t.f)}</div></div><button class="icon-btn" title="Pfad kopieren" data-act="copyPath" data-k="${k}">${ic('copy')}</button></div>`; }).join('')}</div></div>`).join('')}`;
+    const inf=formDocInfo(k), dk=tplDocKey(k), on=!!(dk||(inf&&inf.blob));
+    return `<div class="tcard ${on?'tc-on':''}"><span class="ext ${ext}">${ext}</span><div style="min-width:0;flex:1"><div class="nm">${esc(t.n)}</div><div class="pt">${esc(t.f)}</div><div class="small ${on?'ok-t':'muted'}">${on?'✓ in der App hinterlegt'+(inf&&inf.blob?' · '+esc(inf.name||'')+(inf.pdf?' (PDF, ansehen & drucken)':''):' (digitales Formular)'):'nur in HiDrive'}</div></div>
+      ${on?`<button class="btn sm" data-act="tplDocOpen" data-k="${k}" title="In der App öffnen">Öffnen</button>`:''}${tplOk()?`<button class="icon-btn" title="${on?'Neue Version hinterlegen':'Datei hinterlegen (.docx oder PDF)'}" data-act="tplDocUp" data-k="${k}">⤒</button>${inf&&inf.blob&&!FORM_DOC_STD[k]?`<button class="icon-btn" title="Hinterlegte Datei entfernen" data-act="tplDocDel" data-k="${k}">${ic('x')}</button>`:''}`:''}<button class="icon-btn" title="Pfad kopieren" data-act="copyPath" data-k="${k}">${ic('copy')}</button></div>`; }).join('')}</div></div>`).join('')}`;
 }
 function flowPicker(){ const fid=UI.tplFlow&&FLOWS[UI.tplFlow]?UI.tplFlow:Object.keys(FLOWS)[0]; UI.tplFlow=fid;
   return {fid,html:`<div class="tpl-pick"><label for="tplFlowSel">Projektart</label><select id="tplFlowSel" class="inp" data-chg="tplFlow">${Object.entries(FLOWS).map(([k,f])=>`<option value="${k}" ${k===fid?'selected':''}>${esc(f.n)}</option>`).join('')}</select>
@@ -6028,25 +6042,62 @@ function fxApply(ps,saved,edit){ ps.forEach((p,i)=>{ const sv=saved&&saved[i];
     else if(typeof sv==='string') p.innerHTML=fxClean(sv);
     if(edit){ p.contentEditable='true'; p.spellcheck=false; p.classList.add('fx-p'); p.querySelectorAll('img,svg,canvas').forEach(x=>x.setAttribute('contenteditable','false')); } }); }
 document.addEventListener('click',e=>{ const c=e.target.closest&&e.target.closest('.fx-ed .fx-ck'); if(!c) return; e.preventDefault(); c.textContent=c.textContent==='☐'?'☒':'☐'; });
-async function formDocSheet(pid,k){ const p=S.projects[pid], f=formDef(k); if(!p||!f) return; closeSheet(); const data=(p.forms&&p.forms[k])||{}, dd=data._doc||{}, w=mayWrite('projects');
+async function formDocSheet(pid,k){ const p=S.projects[pid], f=formDefX(k); if(!p||!f) return; closeSheet(); const data=(p.forms&&p.forms[k])||{}, dd=data._doc||{}, w=mayWrite('projects');
   openSheet({title:f.n+' · '+p.name,wide:1,saveLabel:w?'Speichern':'Schließen',html:`<div class="fld full"><div class="fx-bar small muted">${w?'Direkt in die Vorlage schreiben – Kästchen ☐ anklicken zum Ankreuzen.':'Nur ansehen.'}${dd.v&&dd.v!==formDocVer(k)?' <span class="pill warn">Vorlage wurde seit dem Ausfüllen geändert – bitte Einträge prüfen</span>':''}${data._d?' · zuletzt gespeichert '+esc(fmtD(data._d))+(data._by?' von '+esc(data._by):''):''}</div><div class="fx-doc ${w?'fx-ed':''}" id="fxBox"><div class="empty">Vorlage wird geladen …</div></div></div>`,
-    extraBtn:`<button type="button" class="btn" data-act="formPrint" data-pid="${pid}" data-k="${k}">${ic('report')}Drucken / PDF</button><button type="button" class="btn ghost" data-act="formList" data-pid="${pid}" data-k="${k}">Als Checkliste</button>`,
+    extraBtn:`<button type="button" class="btn" data-act="formPrint" data-pid="${pid}" data-k="${k}">${ic('report')}Drucken / PDF</button>${f.tplDoc?'':`<button type="button" class="btn ghost" data-act="formList" data-pid="${pid}" data-k="${k}">Als Checkliste</button>`}`,
     onSave:()=>{ if(!w||!FX_CUR||FX_CUR.k!==k) return; const pp=clone(S.projects[pid]), cur=(pp.forms&&pp.forms[k])||{}, out={};
       FX_CUR.ps.forEach((el,i)=>{ if(el.textContent!==FX_CUR.orig[i]) out[i]=fxTexts(el).map(t=>t.nodeValue); }); // nur Absätze, deren Text sich gegenüber der Vorlage geändert hat
       pp.forms={...(pp.forms||{}),[k]:{...cur,_doc:{v:formDocVer(k),p:out},_d:TODAY(),_by:meK()}}; put('projects',pp); FX_CUR=null; toast('Formular gespeichert.'); }});
   const box=$('#fxBox'); try{ const r=await fxRender(k,box); fxApply(r.ps,dd.p,w); FX_CUR={k,pid,ps:r.ps,orig:r.orig}; }
   catch(e){ if(box) box.innerHTML=`<div class="empty">Die Word-Vorlage konnte nicht geladen werden (${esc(e.message)}). ${FORM_DOC_STD[k]&&!formDocInfo(k)?'Der Ordner „vorlagen“ muss einmal neben die App hochgeladen werden – oder unter Vorlagen → Dateivorlagen die Word-Datei hinterlegen.':''} <button type="button" class="btn sm" data-act="formList" data-pid="${pid}" data-k="${k}">Als Checkliste ausfüllen</button></div>`; } }
 var FX_CUR=null;
-async function formDocPrint(pid,k){ const p=S.projects[pid], f=formDef(k); if(!p||!f) return; const box=document.createElement('div'); box.style.cssText='position:fixed;left:-10000px;top:0;width:900px'; document.body.appendChild(box);
+/* ---------- Checklisten-Vorlagen direkt in der App (Wunsch EP 01.12.2026) ----------
+   Die Original-Dateien liegen in HiDrive (für die Online-App nicht erreichbar). Unter Vorlagen → Dateivorlagen werden sie einmal hinterlegt
+   (S.config.formDocs[TPL-Schlüssel] = {blob,name,size,at,by,pdf}). Word (.docx) öffnet im vorhandenen Word-Editor: ausfüllen, je Projekt speichern, drucken/PDF.
+   PDF-Vorlagen öffnen zum Ansehen/Drucken. Hat eine Checklisten-Vorlage ein digitales Formular (FORMS[x].tpl), wird dieses genommen. */
+const formDefX=k=>formDef(k)||(TPL[k]?{n:TPL[k].n,tplDoc:true}:null);
+const tplFormKey=t=>{ const fk=Object.keys(FORMS).find(k=>FORMS[k]&&FORMS[k].tpl===t); return fk&&formDef(fk)&&formDocUrl(fk)?fk:''; };
+const tplDocKey=t=>{ const fk=tplFormKey(t); if(fk) return fk; const i=formDocInfo(t); return i&&i.blob&&!i.pdf?t:''; };
+function blobOpen(id){ const a=document.createElement('a'); a.href='/_blob/'+id; a.target='_blank'; a.rel='noopener'; document.body.appendChild(a); a.click(); a.remove(); }
+function tplShow(k,pid){ const t=TPL[k]; if(!t) return; const dk=tplDocKey(k), info=formDocInfo(k);
+  if(dk&&pid&&S.projects[pid]) return formDocSheet(pid,dk);
+  if(dk) return formTplView(dk);
+  if(info&&info.blob&&info.pdf) return blobOpen(info.blob);
+  const ed=tplOk(), doc=/\.docx?$/i.test(t.f), old=/\.doc$/i.test(t.f);
+  openSheet({title:t.n,html:`<div class="fld full"><div class="hint">${ed?`Diese Vorlage ist noch nicht in der App hinterlegt. Einmal hochladen – danach öffnet sie sich hier direkt${doc?' zum Ausfüllen, Speichern und Drucken':' zum Ansehen und Drucken'}.${old?' Hinweis: Die Datei ist im alten Word-Format (.doc) – bitte in Word „Speichern unter“ → .docx und dann hochladen.':''}`:'Diese Vorlage ist noch nicht in der App hinterlegt. Bitte EP/AvE bitten, sie unter Vorlagen → Dateivorlagen hochzuladen.'}</div>
+    <div class="eyebrow" style="margin-top:10px">Ablage (HiDrive)</div><div class="mono small" style="word-break:break-all">${esc(BASE_PATH+t.f)}</div></div>`,saveLabel:'Pfad kopieren',onSave:()=>{ copyText(BASE_PATH+t.f,'Pfad kopiert.'); },
+    extraBtn:ed?`<button type="button" class="btn sun" data-act="tplDocUp" data-k="${esc(k)}">⤒ ${doc?'Word-Datei':'Datei'} hinterlegen</button>`:''}); }
+const TPL_DOC_TYPES='.docx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+async function tplDocStore(list){ const docs={...((S.config||{}).formDocs||{})}; let n=0;
+  for(const {k,file} of list){ const pdf=/\.pdf$/i.test(file.name); const up=await ASSETS.upload(file,{type:file.type||(pdf?'application/pdf':'application/vnd.openxmlformats-officedocument.wordprocessingml.document')}); docs[k]={blob:up.id,name:file.name,size:file.size,at:new Date().toISOString(),by:meK(),...(pdf?{pdf:true}:{})}; n++; }
+  if(n) saveTpl({formDocs:docs}); return n; }
+function tplDocPick(k){ if(!tplOk()) return toast('Vorlagen ändern dürfen nur Admins und Personen mit dem Recht „Vorlagen bearbeiten“.'); if(!ASSETS) return toast('Hochladen geht nur in der Online-App.');
+  const inp=document.createElement('input'); inp.type='file'; inp.accept=TPL_DOC_TYPES;
+  inp.onchange=async()=>{ const file=inp.files&&inp.files[0]; if(!file) return; if(/\.doc$/i.test(file.name)) return toast('Bitte die Datei in Word als .docx speichern („Speichern unter“) und dann hochladen.'); if(!/\.(docx|pdf)$/i.test(file.name)) return toast('Bitte eine Word-Datei (.docx) oder ein PDF wählen.');
+    try{ busy(1,'tdoc'); await tplDocStore([{k,file}]); closeSheet(); toast('„'+TPL[k].n+'“ hinterlegt – öffnet sich ab jetzt direkt in der App.'); }catch(e){ toast('Hochladen fehlgeschlagen: '+(e.message||e)); } finally{ busy(0,'tdoc'); } };
+  inp.click(); }
+// Mehrere Dateien auf einmal (z. B. den ganzen HiDrive-Ordner markieren): Zuordnung über den Dateinamen
+const tplNorm=s=>String(s||'').split(/[\\/]/).pop().replace(/\.(docx?|pdf)$/i,'').toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').replace(/[^a-z0-9]+/g,'');
+function tplDocBulk(){ if(!tplOk()) return toast('Vorlagen ändern dürfen nur Admins und Personen mit dem Recht „Vorlagen bearbeiten“.'); if(!ASSETS) return toast('Hochladen geht nur in der Online-App.');
+  const inp=document.createElement('input'); inp.type='file'; inp.multiple=true; inp.accept=TPL_DOC_TYPES+',.doc';
+  inp.onchange=async()=>{ const fs=[...(inp.files||[])]; if(!fs.length) return; const hit=[], oldDoc=[], none=[];
+    fs.forEach(file=>{ const nm=tplNorm(file.name), k=Object.keys(TPL).find(x=>tplNorm(TPL[x].f)===nm); if(!k){ none.push(file.name); return; } if(/\.doc$/i.test(file.name)){ oldDoc.push(file.name); return; } if(!/\.(docx|pdf)$/i.test(file.name)){ none.push(file.name); return; } hit.push({k,file}); });
+    if(!hit.length) return toast('Keine Datei passt zu einer Vorlage.'+(oldDoc.length?' '+oldDoc.length+' Datei(en) im alten .doc-Format – bitte als .docx speichern.':''));
+    try{ busy(1,'tdoc'); toast(hit.length+' Vorlage'+(hit.length>1?'n werden':' wird')+' hochgeladen …'); const n=await tplDocStore(hit);
+      toast(n+' Vorlage'+(n>1?'n':'')+' hinterlegt.'+(oldDoc.length?' Altes .doc-Format (bitte als .docx speichern): '+oldDoc.join(', ')+'.':'')+(none.length?' Ohne passende Vorlage: '+none.slice(0,5).join(', ')+(none.length>5?' …':'')+'.':'')); }
+    catch(e){ toast('Hochladen fehlgeschlagen: '+(e.message||e)); } finally{ busy(0,'tdoc'); } };
+  inp.click(); }
+queueMicrotask(()=>Object.assign(A,{ tplDocUp:d=>tplDocPick(d.k), tplDocBulk:()=>tplDocBulk(), tplDocOpen:d=>tplShow(d.k,''), tplDocDel:d=>{ const docs={...((S.config||{}).formDocs||{})}; if(!docs[d.k]) return; confirmSheet('Hinterlegte Datei für „'+TPL[d.k].n+'“ entfernen? Bereits ausgefüllte Projekte behalten ihre Einträge.',()=>{ delete docs[d.k]; saveTpl({formDocs:docs}); toast('Entfernt.'); }); } }));
+async function formDocPrint(pid,k){ const p=S.projects[pid], f=formDefX(k); if(!p||!f) return; const box=document.createElement('div'); box.style.cssText='position:fixed;left:-10000px;top:0;width:900px'; document.body.appendChild(box);
   try{ const r=await fxRender(k,box); const dd=((p.forms||{})[k]||{})._doc||{}; fxApply(r.ps,dd.p,false);
     const fr=document.createElement('iframe'); fr.style.cssText='position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0'; document.body.appendChild(fr); const d=fr.contentDocument;
     d.open(); d.write(`<!doctype html><html lang="de"><head><meta charset="utf-8"><title>${esc(stdName(TODAY(),'Formular',f.n,'',FIRMS()[0],p.name))}</title><style>@page{margin:0}body{margin:0}.docx-wrapper{background:none!important;padding:0!important}.docx-wrapper>section.docx{box-shadow:none!important;margin:0!important;break-after:page}.fx-ck{cursor:default}</style></head><body>${box.innerHTML}</body></html>`); d.close();
     setTimeout(()=>{ try{ fr.contentWindow.focus(); fr.contentWindow.print(); }catch(e){} setTimeout(()=>fr.remove(),120000); },500); }
   catch(e){ toast('Drucken nicht möglich: '+e.message); } finally{ box.remove(); } }
 // Vorlage ansehen (Vorlagen → Digitale Formulare): Original anzeigen, herunterladen, neue Word-Version hinterlegen, Kurz-Checkliste bearbeiten
-async function formTplView(k){ const f=formDef(k); if(!f) return; if(!formDocUrl(k)) return formEditor(k); closeSheet(); const info=formDocInfo(k), ed=tplOk();
+async function formTplView(k){ const f=formDefX(k); if(!f) return; if(!formDocUrl(k)) return f.tplDoc?tplDocPick(k):formEditor(k); closeSheet(); const info=formDocInfo(k), ed=tplOk();
   openSheet({title:'Vorlage: '+f.n,wide:1,saveLabel:'Schließen',onSave:()=>{},html:`<div class="fld full"><div class="fx-bar small muted">${info&&info.blob?'Eigene Word-Version: '+esc(info.name||'')+' · '+esc(info.by||'')+' '+esc(fmtD(String(info.at||'').slice(0,10))):'Standard-Vorlage (Original-Word)'}. Ausgefüllt wird sie im Projekt unter „Formulare“.</div><div class="fx-doc" id="fxBox"><div class="empty">Vorlage wird geladen …</div></div></div>`,
-    extraBtn:`<a class="btn" href="${esc(formDocUrl(k))}" download="${esc((info&&info.name)||f.n+'.docx')}">Word herunterladen</a>${ed?`<button type="button" class="btn" data-act="formDocUp" data-k="${esc(k)}">Neue Word-Version hochladen</button>${info&&info.blob&&FORM_DOC_STD[k]?`<button type="button" class="btn ghost" data-act="formDocStd" data-k="${esc(k)}">Standard wiederherstellen</button>`:''}`:''}<button type="button" class="btn ghost" data-act="formTplEdit2" data-k="${esc(k)}">Kurz-Checkliste ${ed?'bearbeiten':'ansehen'}</button>`});
+    extraBtn:`<a class="btn" href="${esc(formDocUrl(k))}" download="${esc((info&&info.name)||f.n+'.docx')}">Word herunterladen</a>${ed?`<button type="button" class="btn" data-act="formDocUp" data-k="${esc(k)}">Neue Word-Version hochladen</button>${info&&info.blob&&FORM_DOC_STD[k]?`<button type="button" class="btn ghost" data-act="formDocStd" data-k="${esc(k)}">Standard wiederherstellen</button>`:''}`:''}${f.tplDoc?'':`<button type="button" class="btn ghost" data-act="formTplEdit2" data-k="${esc(k)}">Kurz-Checkliste ${ed?'bearbeiten':'ansehen'}</button>`}`});
   const box=$('#fxBox'); try{ await fxRender(k,box); }catch(e){ if(box) box.innerHTML=`<div class="empty">Die Word-Vorlage konnte nicht geladen werden (${esc(e.message)}).${FORM_DOC_STD[k]?' Bitte den Ordner „vorlagen“ einmal neben die App (index.html) hochladen – oder hier „Neue Word-Version hochladen“.':''}</div>`; } }
 // Word-Datei hochladen: als neue Version eines Formulars (k) oder als neues Formular (ohne k)
 function formDocPick(k){ if(!tplOk()) return; if(!ASSETS) return toast('Hochladen geht nur in der veröffentlichten App mit Bearbeitungsrechten.'); const inp=document.createElement('input'); inp.type='file'; inp.accept='.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document';
@@ -8874,7 +8925,7 @@ const A = {
  addCustom:d=>openSheet({title:'Eigener Checklistenpunkt',fields:[{k:'t',label:'Schritt',req:1,full:1},{k:'r',label:'Rolle',type:'select',options:Object.entries(ROLES)}],onSave:v=>{ const p=clone(S.projects[d.pid]); p.custom=(p.custom||[]).concat([{id:'c_'+uid(),ph:d.ph,t:v.t,r:v.r}]); put('projects',p); }}),
  delCustom:d=>{ const p=clone(S.projects[d.pid]); p.custom=(p.custom||[]).filter(c=>c.id!==d.iid); if(p.checks) delete p.checks[d.iid]; put('projects',p); },
  openForm:d=>formSheet(d.pid,d.k),
- showTpl:d=>{ const t=TPL[d.k]; openSheet({title:t.n,html:`<div class="fld full"><div class="eyebrow">Ablage</div><div class="mono small" style="word-break:break-all">${esc(BASE_PATH+t.f)}</div><div class="small muted" style="margin-top:8px">Pfad kopieren und im Explorer bzw. in der HiDrive-App öffnen. Ausgefüllt im Projektordner ablegen.</div></div>`,saveLabel:'Pfad kopieren',onSave:()=>{ copyText(BASE_PATH+t.f,'Pfad kopiert.'); }}); },
+ showTpl:d=>tplShow(d.k,d.pid||(UI.view==='project'?UI.pid:'')),
  copyPath:d=>copyText(BASE_PATH+TPL[d.k].f,'Pfad kopiert.'),
  projFilter:d=>{ UI.projFilter=d.v; saveUI(); if(UI.view!=='projects') go('projects'); else render(); }, projMode:d=>{ UI.projMode=d.v; saveUI(); render(); },
  addNote:d=>{ const p0=S.projects[d.pid]; const prevTxt=[['Updates',p0.updates],['Notizen',p0.notes],['Zu klärende Fragen',p0.questions]].filter(x=>x[1]);
@@ -10195,7 +10246,7 @@ const kvApprovers=()=>staff().map(s=>s.name).filter(n=>shortWho(n)==='AvE'||view
 const kvPendList=kv=>{ const out=[]; ((kv&&kv.scenes)||[]).forEach((s,i)=>Object.entries(s.comps||{}).forEach(([k,c])=>{ if(c&&c.pend&&KV3D.st(s,k)!=='aus') out.push({i,k,s,c}); })); return out; };
 const kvPortalUrl=()=>{ const c=(S.config||{}).portalUrl; if(c) return c; try{ return MODE==='cloud'&&window.SB?new URL('kunde.html',location.href).href:''; }catch(e){ return ''; } };
 function kvSave(kv,msg){ kv.id=kv.pid; put('kview',kv); if(msg) toast(msg); }
-function kvPubData(p,kv,imgs){
+function kvPubData(p,kv,imgs,pics){
   return {name:p.name,place:String(p.place||'').split('\n')[0].slice(0,120),stand:TODAY(),files:(kv.files||[]).filter(x=>!x.pend&&x.a).map(({a,n,k,d,s,m})=>({a,n,k,d,s,m})),
     scenes:(kv.scenes||[]).map(s=>({id:s.id,type:s.type,title:s.title||KV3D.TYPES[s.type].l,n:+s.n||0,
       ...(s.type==='foto'?{w:s.w,h:s.h,spots:(s.spots||[]).filter(sp=>KV3D.st(s,sp.id)==='klick').map(({id,x,y,w,h})=>({id,x,y,w,h})),img:(imgs||{})[s.id]||''}:{}),
@@ -10203,8 +10254,15 @@ function kvPubData(p,kv,imgs){
       ...(s.type==='obj'?{mesh:{v:(s.mesh||{}).v||[],f:(s.mesh||{}).f||[],g:((s.mesh||{}).g||[]).map(g=>({k:g.k}))},rot:+s.rot||0,parts:(s.parts||[]).map(pt=>({k:pt.k,label:pt.label}))}:{}),
       comps:Object.fromEntries(KV3D.defs(s).filter(([k])=>KV3D.st(s,k)!=='aus'||s.type==='custom'||s.type==='obj').map(([k,l])=>{ const c=(s.comps||{})[k]||{}, on=KV3D.st(s,k);
         if(on==='aus') return [k,{st:'aus'}];
-        return [k,{st:on,label:c.aLabel||l,...(on==='klick'&&String(c.text||'').trim()?{text:String(c.text).trim(),at:c.tAt||''}:{})}]; }))}))};
+        return [k,{st:on,label:c.aLabel||l,...(on==='klick'&&String(c.text||'').trim()?{text:String(c.text).trim(),at:c.tAt||''}:{}),...(on==='klick'&&pics&&(pics[s.id+'|'+k]||[]).length?{pics:pics[s.id+'|'+k]}:{})}]; }))}))};
 }
+// Freigegebene Bilder je Komponente verkleinert (max. 900 px) direkt mitgeben – die Ablage bleibt für Kunden gesperrt. Höchstens 24 Bilder je Projekt.
+const KV_PIC_C={};
+async function kvPicsData(kv,quiet){ const out={}; let n=0, bad=0;
+  for(const s of (kv.scenes||[])) for(const [k,c] of Object.entries(s.comps||{})){ if(!c||KV3D.st(s,k)!=='klick'||!(c.pics||[]).length) continue; const L=[];
+    for(const a of c.pics.slice(0,3)){ if(n>=24) break; try{ if(!KV_PIC_C[a]){ const b=await (await fetch('/_blob/'+a)).blob(), u8=await mappeToJpg(b,900); KV_PIC_C[a]=await new Promise(ok=>{ const fr=new FileReader(); fr.onload=()=>ok(fr.result); fr.readAsDataURL(new Blob([u8],{type:'image/jpeg'})); }); } L.push(KV_PIC_C[a]); n++; }catch(e){ bad++; } }
+    if(L.length) out[s.id+'|'+k]=L; }
+  if(bad&&!quiet) toast(bad+' Bild'+(bad>1?'er':'')+' für die Kundenseite konnte'+(bad>1?'n':'')+' nicht geladen werden.'); return out; }
 async function kvPublish(pid,quiet){ const kv=kvOf(pid), p=S.projects[pid]; if(!kv||!p) return false;
   if(!kvEditOk()&&!kfreiOk()){ toast('Keine Berechtigung für die Kunden-Ansicht.'); return false; }
   if(!(MODE==='cloud'&&window.SB)){ if(!quiet) toast('Veröffentlichen geht nur in der Online-App.'); return false; }
@@ -10212,7 +10270,8 @@ async function kvPublish(pid,quiet){ const kv=kvOf(pid), p=S.projects[pid]; if(!
   // Foto-Skizzen: Bild direkt mitgeben (die Ablage ist für Kunden gesperrt)
   const imgs={}; for(const s of (kv.scenes||[]).filter(x=>x.type==='foto')){ if(s.imgData){ imgs[s.id]=s.imgData; continue; } if(!s.img) continue;
     try{ const b=await (await fetch('/_blob/'+s.img)).blob(); imgs[s.id]=await new Promise(ok=>{ const fr=new FileReader(); fr.onload=()=>ok(fr.result); fr.readAsDataURL(b); }); }catch(e){ if(!quiet) toast('Skizzenbild „'+(s.title||'')+'“ konnte nicht geladen werden.'); } }
-  const {error}=await window.SB.from('portal').upsert({id:pid,emails,data:kvPubData(p,kv,imgs),updated_at:new Date().toISOString()});
+  const pics=await kvPicsData(kv,quiet);
+  const {error}=await window.SB.from('portal').upsert({id:pid,emails,data:kvPubData(p,kv,imgs,pics),updated_at:new Date().toISOString()});
   if(error){ toast(/portal|relation|schema cache|does not exist/i.test(error.message)?'Die Kundenseite ist in der Datenbank noch nicht eingerichtet (09_kundenportal.sql ausführen).':'Veröffentlichen fehlgeschlagen: '+error.message); return false; }
   const n=clone(kvOf(pid)); n.pubAt=new Date().toISOString(); n.pubBy=meK(); kvSave(n); if(!quiet) toast('Für den Kunden veröffentlicht'+(emails.length?' ('+emails.length+' Zugang'+(emails.length>1?'e':'')+').':' – noch kein Kundenzugang eingetragen.')); return true; }
 async function kvUnpublish(pid){ if(MODE==='cloud'&&window.SB){ try{ await window.SB.from('portal').delete().eq('id',pid); }catch(e){} } }
@@ -10503,7 +10562,7 @@ async function kvTexts(pid){ const p=S.projects[pid], kv=kvOf(pid); if(!p||!kv||
   if(!SAMPLE){ toast('Den Stand zusammenfassen kann nur die KI – geht nur in der Online-App. Texte bitte von Hand eintragen.'); return; }
   const all=[]; (kv.scenes||[]).forEach((s,i)=>KV3D.clickList(s).forEach(x=>all.push({i,k:x.k,id:i+':'+x.k,label:x.label,scene:s.title||KV3D.TYPES[s.type].l,cur:String((s.comps[x.k]||{}).text||'')})));
   if(!all.length){ toast('In den Skizzen ist nichts klickbar.'); return; }
-  const ev=kvEvidence(p), line=e=>'- '+(e.d?e.d.split('-').reverse().join('.'):'ohne Datum')+' · '+e.src+': '+e.t;
+  const imgs=pImgsAi(pid), ev=kvEvidence(p), line=e=>'- '+(e.d?e.d.split('-').reverse().join('.'):'ohne Datum')+' · '+e.src+': '+e.t;
   const per=all.map(x=>{ const rx=kvKwRx(x.k,x.label), hits=rx?ev.filter(e=>rx.test(e.t)||rx.test(e.src)).slice(0,30):[];
     return `### ${x.id} = ${x.scene} / ${x.label}${x.cur?'\nBisheriger Kundentext: „'+x.cur.slice(0,300)+'“':''}\nPassende Einträge (neueste zuerst):\n${hits.map(line).join('\n')||'- (keine direkten Treffer – prüfe die allgemeinen Einträge unten)'}`; }).join('\n\n');
   toast('Claude liest Notizen, To-Dos und Updates und fasst den Stand je Komponente zusammen …'); let r=null;
@@ -10521,30 +10580,49 @@ ${per}
 
 ALLGEMEINE EINTRÄGE DES PROJEKTS (neueste zuerst)
 ${ev.slice(0,70).map(line).join('\n')||'-'}
+${imgs.length?`
+BILDER IM PROJEKT (Bild-ID | Dateiname | Ordner | Datum) – du kennst nur die Benennung:
+${imgs.map(pImgLine).join('\n')}
+Ordne jeder Komponente 0–3 Bilder zu, die laut Dateiname/Ordner genau diese Komponente zeigen (z. B. „Trafoschrank außen“ → Trafostation, „Zählerschrank“ → Zählerschrank), neueste bzw. aussagekräftigste zuerst. ${PIMG_RULE}`:''}
 
-Antworte nur mit JSON: {"texts":{"ID":"Stand"}}`,{modelTier:'complex'}); }
+Antworte nur mit JSON: {"texts":{"ID":"Stand"}${imgs.length?',"pics":{"ID":["Bild-ID"]}':''}}`,{modelTier:'complex'}); }
   catch(e){ toast(SAMPLE_ERR[e&&e.code]||'Claude nicht erreichbar.'); return; }
   const tx=(r&&r.texts)||{}, kv2=clone(kvOf(pid)); let n=0, none=0, same=0;
   all.forEach(x=>{ const t=String(tx[x.id]||'').trim(); if(!t){ none++; return; } const s2=kv2.scenes[x.i]; s2.comps=s2.comps||{}; const c=s2.comps[x.k]=s2.comps[x.k]||{}; if(String(c.text||'').trim()===t){ same++; return; } c.draft=t.slice(0,800); c.pend=true; c.dBy='Claude/'+meK(); c.dAt=new Date().toISOString(); n++; });
-  kv2.sumAt=TODAY(); kvSave(kv2,(n?n+' Stand-Text'+(n>1?'e':'')+' zur Freigabe vorbereitet – der Kunde sieht sie erst nach der Freigabe.':'Keine Änderungen gegenüber dem bisherigen Stand.')+(same&&n?' '+same+' unverändert.':'')+(none?' Zu '+none+' Komponente'+(none>1?'n':'')+' steht noch nichts in den Projektdaten.':'')); if(n) kvNotify(p,n); render(); }
+  // Bilder je Komponente (nur IDs aus der Liste, höchstens 3) – gehen wie Texte erst in die Freigabe
+  const pr=(r&&r.pics)||{}, byId=Object.fromEntries(imgs.map(f=>[f.id,f])); let np=0;
+  all.forEach(x=>{ const ids=[...new Set((Array.isArray(pr[x.id])?pr[x.id]:[]).filter(id=>byId[id]))].slice(0,3); if(!ids.length) return; const as=ids.map(id=>byId[id].asset);
+    const s2=kv2.scenes[x.i]; s2.comps=s2.comps||{}; const c=s2.comps[x.k]=s2.comps[x.k]||{}; if(JSON.stringify(c.dPics||c.pics||[])===JSON.stringify(as)) return;
+    c.dPics=as; if(!c.pend){ c.draft=String(c.text||''); c.pend=true; c.dBy='Claude/'+meK(); c.dAt=new Date().toISOString(); } np++; });
+  kv2.sumAt=TODAY(); kvSave(kv2,(n?n+' Stand-Text'+(n>1?'e':'')+' zur Freigabe vorbereitet – der Kunde sieht sie erst nach der Freigabe.':'Keine Änderungen gegenüber dem bisherigen Stand.')+(np?' Bilder zu '+np+' Komponente'+(np>1?'n':'')+' zugeordnet (ebenfalls zur Freigabe).':'')+(same&&n?' '+same+' unverändert.':'')+(none?' Zu '+none+' Komponente'+(none>1?'n':'')+' steht noch nichts in den Projektdaten.':'')); if(n||np) kvNotify(p,n+np); render(); }
 function kvNotify(p,n){ kvApprovers().forEach(k=>nfSend(k,{type:'kview_pend',c:'projects',rid:p.id,pid:p.id,prio:'action',stamp:TODAY()+'|'+n,title:'Kunden-Ansicht: Freigabe nötig',text:n+' Text'+(n>1?'e':'')+' für die Kunden-Ansicht von „'+p.name+'“ warten auf deine Freigabe.'})); }
 function kvApprove(pid,items){ if(!kfreiOk()){ toast('Freigeben darf nur, wer das Recht „Kunden-Ansicht freigeben“ hat.'); return; }
-  const kv=clone(kvOf(pid)); let n=0; items.forEach(({i,k})=>{ const c=((kv.scenes[i]||{}).comps||{})[k]; if(!c||!c.pend) return; c.text=String(c.draft==null?c.text||'':c.draft).trim(); c.aLabel=c.label||''; c.tAt=TODAY(); c.aBy=meK(); c.pend=false; delete c.draft; n++; });
+  const kv=clone(kvOf(pid)); let n=0; items.forEach(({i,k})=>{ const c=((kv.scenes[i]||{}).comps||{})[k]; if(!c||!c.pend) return; c.text=String(c.draft==null?c.text||'':c.draft).trim(); if(c.dPics!==undefined){ c.pics=(c.dPics||[]).slice(0,3); delete c.dPics; } c.aLabel=c.label||''; c.tAt=TODAY(); c.aBy=meK(); c.pend=false; delete c.draft; n++; });
   kvSave(kv,n+' Text'+(n>1?'e':'')+' freigegeben.'); if(n&&kv.pubAt) kvPublish(pid,true).then(ok=>ok&&toast(n+' Text'+(n>1?'e':'')+' freigegeben und für den Kunden veröffentlicht.')); render(); }
 function kvCompSheet(pid,i,k){ const kv=kvOf(pid); if(!kv) return; const s=kv.scenes[i]; if(!s) return; const d=KV3D.defs(s).find(x=>x[0]===k); if(!d) return; const c=(s.comps||{})[k]||{}, ed=kvEditOk(), fr=kfreiOk();
   const cur=String(c.draft!=null?c.draft:c.text||'');
   openSheet({title:(c.label||d[1])+' · '+(s.title||KV3D.TYPES[s.type].l),wide:1,html:`<div class="fld"><label for="kv_l">Bezeichnung für den Kunden</label><input id="kv_l" class="inp" value="${esc(c.label||'')}" placeholder="${esc(d[1])}" ${ed?'':'disabled'}></div>
     <div class="fld"><label for="kv_s">In der Skizze</label><select id="kv_s" class="inp" ${ed?'':'disabled'}>${Object.entries(KV_ST).map(([v,l])=>`<option value="${v}" ${KV3D.st(s,k)===v?'selected':''}>${l}</option>`).join('')}</select></div>
     <div class="fld full"><label for="kv_t">Aktueller Stand – erscheint, wenn der Kunde draufklickt</label><textarea id="kv_t" class="inp" rows="5" maxlength="800" ${ed||fr?'':'disabled'} placeholder="z. B. Geliefert am 04.11., Montage am 12.11. abgeschlossen. Als Nächstes: Anschluss und Prüfung, geplant für die Woche ab 23.11.">${esc(cur)}</textarea>
-      <div class="small muted" style="margin-top:4px">${c.pend?`⏳ Geänderter Text wartet auf Freigabe${c.dBy?' (von '+esc(c.dBy)+')':''}. `:''}${String(c.text||'').trim()?`Der Kunde sieht zurzeit: „${esc(String(c.text).slice(0,200))}“ (freigegeben ${esc(fmtD(c.tAt||''))} von ${esc(c.aBy||'?')}).`:'Der Kunde sieht noch keinen Text.'} Neue oder geänderte Texte und Bezeichnungen erscheinen erst nach der Freigabe${fr?'':' durch AvE'}.</div></div>`,
+      <div class="small muted" style="margin-top:4px">${c.pend?`⏳ Geänderter Text wartet auf Freigabe${c.dBy?' (von '+esc(c.dBy)+')':''}. `:''}${String(c.text||'').trim()?`Der Kunde sieht zurzeit: „${esc(String(c.text).slice(0,200))}“ (freigegeben ${esc(fmtD(c.tAt||''))} von ${esc(c.aBy||'?')}).`:'Der Kunde sieht noch keinen Text.'} Neue oder geänderte Texte und Bezeichnungen erscheinen erst nach der Freigabe${fr?'':' durch AvE'}.</div></div>
+    ${KV3D.st(s,k)==='klick'?`<div class="fld full"><label>Bilder für den Kunden (erscheinen beim Anklicken, höchstens 3)</label><div id="kv_pics" class="kv-pics"></div>${c.dPics!==undefined?'<div class="small muted">⏳ Gestrichelt = neue Bildauswahl, wartet auf Freigabe.</div>':''}${ed?'<details style="margin-top:6px"><summary class="small">+ Bild aus dem Projekt</summary><div id="kv_padd" class="pg-adds"></div></details>':''}</div>`:''}`,
     saveLabel:ed?'Speichern':'Schließen',
     extraBtn:fr?`<button type="button" class="btn sun" data-act="kvSaveApprove" data-pid="${pid}" data-i="${i}" data-k="${k}">✓ Speichern & freigeben</button>`:'',
     onSave:()=>{ if(!ed&&!fr) return; kvCompStore(pid,i,k,false); },
-    ...(s.type==='foto'&&ed?{deleteLabel:'Bereich löschen',onDelete:()=>{ closeSheet(); kvSpotDel(pid,i,k); }}:{})}); }
+    ...(s.type==='foto'&&ed?{deleteLabel:'Bereich löschen',onDelete:()=>{ closeSheet(); kvSpotDel(pid,i,k); }}:{})});
+  // Bilder je Komponente: Auswahl in KV_PICS, gespeichert als Entwurf (dPics) bis zur Freigabe
+  KV_PICS=(c.dPics!==undefined?c.dPics:c.pics||[]).slice(); const all=pImgs(pid), nm=a=>(all.find(f=>f.asset===a)||{}).name||'';
+  const paint=()=>{ const b=$('#kv_pics'); if(!b) return; const isNew=JSON.stringify(KV_PICS)!==JSON.stringify(c.pics||[]);
+    b.innerHTML=KV_PICS.map((a,j)=>`<span class="kv-pic ${isNew?'new':''}" title="${esc(nm(a))}"><img data-blob="${esc(a)}" alt="">${ed?`<button type="button" data-kvpx="${j}" aria-label="Bild entfernen">✕</button>`:''}</span>`).join('')||'<span class="small muted">Keine Bilder – „✨ Stand von heute erstellen“ schlägt passende Projektbilder vor.</span>';
+    const a=$('#kv_padd'); if(a) a.innerHTML=all.filter(f=>!KV_PICS.includes(f.asset)).map(f=>`<button type="button" class="pg-add" data-kvpa="${esc(f.asset)}" title="${esc(f.name)}"><img data-blob="${esc(f.asset)}" alt=""><span>${esc(String(f.name).slice(0,40))}</span></button>`).join('')||'<span class="small muted">Keine Bilder im Projekt.</span>'; };
+  paint(); const onP=e=>{ const x=e.target.closest('[data-kvpx]'), a=e.target.closest('[data-kvpa]'); if(x){ KV_PICS.splice(+x.dataset.kvpx,1); paint(); } else if(a){ if(KV_PICS.length>=3) return toast('Höchstens 3 Bilder je Teil.'); KV_PICS.push(a.dataset.kvpa); paint(); } };
+  ['#kv_pics','#kv_padd'].forEach(sel=>{ const el=$(sel); if(el) el.addEventListener('click',onP); }); }
+var KV_PICS=null;
 function kvCompStore(pid,i,k,approve){ const kv=clone(kvOf(pid)), s=kv.scenes[i]; s.comps=s.comps||{}; const c=s.comps[k]=s.comps[k]||{}, ed=kvEditOk();
   const t=($('#kv_t').value||'').trim(), l=ed?($('#kv_l').value||'').trim():c.label||''; if(ed){ const st=$('#kv_s').value; if(KV_ST[st]) c.st=st; }
+  if(ed&&KV_PICS&&$('#kv_pics')){ if(JSON.stringify(KV_PICS)===JSON.stringify(c.pics||[])) delete c.dPics; else c.dPics=KV_PICS.slice(0,3); }
   const chT=t!==String(c.text||'').trim(), chL=l!==(c.aLabel||''); c.label=l;
-  if(chT||chL){ c.draft=t; c.pend=true; c.dBy=meK(); c.dAt=new Date().toISOString(); } else { delete c.draft; c.pend=false; }
+  if(chT||chL||c.dPics!==undefined){ c.draft=t; c.pend=true; c.dBy=meK(); c.dAt=new Date().toISOString(); } else { delete c.draft; c.pend=false; }
   kvSave(kv); if(approve) kvApprove(pid,[{i,k}]); else if(c.pend){ toast('Gespeichert – der Kunde sieht den Text nach der Freigabe.'); kvNotify(S.projects[pid],1); } else toast('Gespeichert.'); render(); }
 function kvSceneSheet(pid,i){ const kv=kvOf(pid), isNew=i==null, s=isNew?{type:'haus',title:'',n:0}:kv.scenes[i]; if(!kvEditOk()) return;
   const foto=!isNew&&!kvFixed(s.type);
@@ -10644,6 +10722,141 @@ function projKview(p){ const kv=kvOf(p.id), ed=kvEditOk(), fr=kfreiOk(), url=kvP
         ${s.photo?`<div class="small muted" style="margin-top:6px">Vorlage-Foto (nur intern): <a href="/_blob/${esc(s.photo)}" target="_blank" rel="noopener">ansehen</a></div>`:''}</div>
         <div class="kv-list"><div class="small muted" style="margin-bottom:6px">Gelbe Teile mit Nummer kann der Kunde anklicken. Anklicken zum Bearbeiten.</div>${rows}</div></div>
       <div class="small muted" style="margin-top:10px">Texte und Bezeichnungen sieht der Kunde erst nach Freigabe${fr?'':' durch AvE'} und nach „Veröffentlichen“ (danach werden Freigaben automatisch übernommen).${url?` Kundenseite: <a href="${esc(url)}" target="_blank" rel="noopener">${esc(url)}</a>`:''}</div></div></div><input type="file" id="kvPhotoIn" accept="image/*" hidden><input type="file" id="kvObjIn" accept=".obj,.mtl" multiple hidden><input type="file" id="kvJsonIn" accept=".json,application/json" hidden>`; }
+/* ========== MS-Checkliste (Projektart „Mittelspannungsnetz“, Wunsch EP 01.12.2026) ==========
+   p.msc = {on, b:{Steckbrief}, r:{zeilenId:{rel,st,who,ext,ms,due,blk,res,docs:[dateiId],tpl,d,by}}, own:[{id,a,t,ms}], msd:{meilensteinId:datum}}.
+   Relevanz (erf · entf · klaer), Bearbeitung (offen · arbeit · dritte · erledigt) und Freigabe/Meilenstein werden getrennt geführt.
+   Der Steckbrief schlägt die Relevanz vor; bestätigt/geändert wird je Zeile (r.rel). Unbeantwortete oder „noch zu klären“-Antworten → „Zu klären“. */
+const MSC_MS=[['auftrag','Auftrag / Projektstart'],['nazusage','Netzanschlusszusage / VNB-Freigabe'],['stbest','Stationsbestellung'],['abschalt','Abschaltung / Umbau'],['zuschalt','Zuschaltung'],['ibn','Inbetriebsetzung EZA'],['uebergabe','Betreiberübergabe']];
+const MSC_AREAS=[['std','Standort, Rechte und Genehmigungen'],['na','Netzanschluss und Bestand'],['pv','PV, Speicher und Kundenanlage'],['ms','Mittelspannung und Station'],['schutz','Schutz, Regelung und Kommunikation'],['mess','Messung und Vermarktung'],['nachw','Nachweise und Freigaben'],['bau','Bau, Inbetriebsetzung und Betrieb']];
+const MSC_REL={erf:'Erforderlich',klaer:'Zu klären',entf:'Entfällt'}, MSC_ST={offen:'Offen',arbeit:'In Arbeit',dritte:'Wartet auf Dritte',erledigt:'Erledigt'};
+// [id, Bereich, Prüfpunkt, fällig vor (Meilenstein), Steckbrief-Merkmale (leer = immer erforderlich)]
+const MSC_CAT=[
+ ['s1','std','Dach- bzw. Flächennutzung vertraglich gesichert (Pacht, Gestattung)','auftrag',''],['s2','std','Statik Dach bzw. Gründung geprüft','stbest',''],['s3','std','Brandschutz und Abstände geprüft','stbest',''],
+ ['s4','std','Aufstellplatz der Station festgelegt und genehmigt','stbest','neuS'],['s5','std','Kabeltrasse geplant, Querungen geklärt','stbest',''],['s6','std','Wegerechte / Dienstbarkeiten gesichert','stbest','neuA neuS'],
+ ['s7','std','Zufahrt für Stationsanlieferung (Kran, Schwerlast) geklärt','stbest','neuS'],['s8','std','Baugenehmigung bzw. Anzeigepflicht geklärt','stbest',''],
+ ['n1','na','Netzanschlussbegehren beim Netzbetreiber gestellt','nazusage','neuA'],['n2','na','Netzanschlusszusage mit Leistung erhalten','nazusage','neuA'],['n3','na','Netzanschlussvertrag vorhanden und geprüft','nazusage','bestA'],
+ ['n4','na','Genehmigte Bezugs- und Einspeiseleistung dokumentiert','nazusage','bestA'],['n5','na','Eigentums- und Schaltgrenzen festgelegt','stbest',''],['n6','na','Bestandsunterlagen angefordert (Stationsplan, Schaltplan, Schutz)','stbest','bestA bestS'],
+ ['n7','na','Vor-Ort-Bestandsaufnahme durchgeführt','stbest','bestS'],['n8','na','Anwendbare TAR-/TAB-Fassung und Übergangsregeln mit dem Netzbetreiber geklärt','nazusage','aend'],
+ ['n9','na','Einstufung der Änderung (wesentlich ja/nein) mit dem Netzbetreiber abgestimmt','nazusage','aend'],['n10','na','Formulare und Nachweisverfahren für die Änderung festgelegt','nazusage','aend'],
+ ['p1','pv','DC-Auslegung (Module, Strings) abgeschlossen','stbest',''],['p2','pv','AC-Auslegung und Wechselrichter festgelegt','stbest',''],['p3','pv','Verbraucher und Lastgänge aufgenommen','nazusage',''],
+ ['p4','pv','Speicherbetriebsweise festgelegt','stbest','alt'],['p5','pv','Betriebsfälle definiert (Bezug, Einspeisung, Notstrom)','stbest','alt'],['p6','pv','Zusammenspiel von Alt- und Neuanlagen geklärt','stbest','alt'],
+ ['p7','pv','Leistungsgrenzen je Betriebsfall festgelegt','stbest','begr alt'],
+ ['m1','ms','Trafo ausgelegt (Leistung, uk, Verluste) und bestellt','stbest','neuS'],['m2','ms','Bestandstrafo auf Eignung geprüft','stbest','bestS'],['m3','ms','MS-Schaltanlage festgelegt (Felder, Typ)','stbest','neuS'],
+ ['m4','ms','Bestandsschaltanlage auf Eignung und Umbau geprüft','stbest','bestS'],['m5','ms','Kurzschlussfestigkeit nachgewiesen','stbest',''],['m6','ms','MS-Kabel dimensioniert und Verlegung geplant','stbest',''],
+ ['m7','ms','Erdungsanlage geplant bzw. gemessen','zuschalt',''],['m8','ms','Hilfsenergie (USV/Batterie) für Schutz und Fernwirktechnik geklärt','stbest',''],['m9','ms','Stationszugang und Schaltberechtigung geregelt','zuschalt',''],
+ ['m10','ms','Umbau- und Abschaltfenster mit dem Netzbetreiber abgestimmt','abschalt','bestS betr'],['m11','ms','Ersatzversorgung während des Umbaus organisiert','abschalt','betr'],['m12','ms','Bauabschnitte festgelegt','abschalt','betr'],
+ ['m13','ms','Schaltverantwortung (Anlagenverantwortlicher) benannt','abschalt',''],
+ ['c1','schutz','Schutzkonzept erstellt und mit dem Netzbetreiber abgestimmt','stbest',''],['c2','schutz','Schutzeinstellwerte vom Netzbetreiber erhalten','zuschalt',''],['c3','schutz','Bestandsschutz aufgenommen und bewertet','stbest','bestS'],
+ ['c4','schutz','Auslösewege geprüft (Kuppel-/Leistungsschalter)','zuschalt',''],['c5','schutz','Wandlerkreise geprüft','zuschalt',''],['c6','schutz','EZA-Regler ausgewählt und parametriert','zuschalt',''],
+ ['c7','schutz','Verhalten bei Kommunikationsausfall festgelegt','zuschalt','begr'],['c8','schutz','Fernwirktechnik beauftragt, Datenpunktliste abgestimmt','zuschalt',''],['c9','schutz','Signaltests mit der Leitstelle durchgeführt','ibn',''],
+ ['e1','mess','Bestandswandler aufnehmen','stbest','bestS'],['e2','mess','Eignung der Wandler für das geplante Messkonzept klären','stbest','bestS'],['e3','mess','Messkonzept erstellt','nazusage',''],
+ ['e4','mess','Messkonzept mit Netz- und Messstellenbetreiber abstimmen','stbest',''],['e5','mess','Zähler und Wandler bestellt','zuschalt',''],['e6','mess','Alt- und Neuanlagen in der Messung abgegrenzt','stbest','alt'],
+ ['e7','mess','Eigenverbrauch und Abrechnung geklärt','ibn','ueber begr'],['e8','mess','Direktvermarktung vertraglich geregelt','ibn',''],
+ ['v1','nachw','VNB-Formulare (Datenblätter, Antragsunterlagen) eingereicht','nazusage',''],['v2','nachw','Errichtungsplanung an den Netzbetreiber übergeben','stbest',''],
+ ['v3','nachw','Zertifizierungs- und Nachweisverfahren festgelegt (Anlagenzertifikat, Einzelnachweis)','nazusage',''],['v4','nachw','Komponentenunterlagen (Einheitenzertifikate, Datenblätter) gesammelt','stbest',''],
+ ['v5','nachw','Freigabe der Errichtungsplanung durch den Netzbetreiber erhalten','stbest',''],['v6','nachw','Abweichungen dokumentiert und freigegeben','zuschalt',''],
+ ['b1','bau','Liefertermine Station, Trafo und Schaltanlage bestätigt','abschalt',''],['b2','bau','Abschaltung beantragt und bestätigt','abschalt','bestS'],['b3','bau','Prüfprotokolle (MS, Schutz, Erdung) erstellt','zuschalt',''],
+ ['b4','bau','Zuschaltung mit dem Netzbetreiber terminiert','zuschalt',''],['b5','bau','Inbetriebsetzung der Erzeugungsanlage durchgeführt und erklärt','ibn',''],['b6','bau','Konformitätsnachweis / Anlagenzertifikat eingereicht','ibn',''],
+ ['b7','bau','Restpunkte erfasst und abgearbeitet','uebergabe',''],['b8','bau','Dokumentation an den Betreiber übergeben','uebergabe',''],['b9','bau','Betreiber eingewiesen, Schaltberechtigung übergeben','uebergabe','']];
+// Projektsteckbrief: Frage, Antworten, daraus gesetzte Merkmale
+const MSC_Q=[
+ {k:'anschl',q:'Bestehender Mittelspannungsanschluss oder neuer Netzanschlusspunkt?',o:[['bestand','Bestehender MS-Anschluss'],['neu','Neuer Netzanschlusspunkt']],hint:'Netzanschlussvertrag, genehmigte Leistung, Eigentums- und Schaltgrenzen, vorhandene Unterlagen'},
+ {k:'station',q:'Vorhandene Übergabestation oder neuer Stationsbau?',o:[['bestand','Vorhandene Übergabestation'],['neu','Neuer Stationsbau']],hint:'Bestandsaufnahme, Schaltanlage, Trafo, Schutz, Wandler, Erdung, Hilfsenergie, Umbau- und Abschaltfenster'},
+ {k:'alt',q:'Gibt es bereits PV, Speicher, Ladeinfrastruktur oder größere Verbraucher?',o:[['ja','Ja'],['nein','Nein']],hint:'Betriebsfälle, Zusammenspiel Alt/Neu, Messkonzept, EZA-Regelung, Fernwirktechnik'},
+ {k:'einsp',q:'Überschusseinspeisung, Volleinspeisung oder begrenzte Einspeisung?',o:[['ueber','Überschusseinspeisung'],['voll','Volleinspeisung'],['begr','Begrenzte Einspeisung']],hint:'Leistungsgrenze am Netzanschlusspunkt, Verhalten bei Kommunikationsausfall, Abrechnung und Vermarktung'},
+ {k:'aend',q:'Wird bestehender Anlagenbestand geändert? (Netzbetreiber unten eintragen)',o:[['ja','Ja, Bestand wird geändert'],['nein','Nein']],hint:'Anwendbare TAR-/TAB-Fassung, Übergangsregeln, Einstufung der Änderung, Formulare und Nachweisverfahren'},
+ {k:'betr',q:'Muss der Standort während des Umbaus in Betrieb bleiben?',o:[['ja','Ja'],['nein','Nein']],hint:'Abschaltfenster, Ersatzversorgung, Bauabschnitte, Schaltverantwortung, Wiederinbetriebnahme'}];
+const MSC_TAG={bestA:['anschl','bestand'],neuA:['anschl','neu'],bestS:['station','bestand'],neuS:['station','neu'],alt:['alt','ja'],ueber:['einsp','ueber'],voll:['einsp','voll'],begr:['einsp','begr'],aend:['aend','ja'],betr:['betr','ja']};
+const mscOn=p=>!!p&&(flowId(p)==='ms'||!!(p.msc&&p.msc.on));
+const mscOk=()=>mayWrite('projects');
+function mscSugg(b,tags){ if(!tags) return 'erf'; let unk=false; for(const tg of tags.split(' ')){ const [q,v]=MSC_TAG[tg]||[]; const a=(b||{})[q]; if(!a||a==='?'){ unk=true; continue; } if(a===v) return 'erf'; } return unk?'klaer':'entf'; }
+function mscRows(p){ const m=p.msc||{}, R=m.r||{}, b=m.b||{};
+  return MSC_CAT.map(([id,a,t,ms,tg])=>({id,a,t,ms,tg})).concat((m.own||[]).map(x=>({id:x.id,a:x.a||'bau',t:x.t,ms:x.ms||'zuschalt',tg:'',own:true}))).map(x=>{ const r=R[x.id]||{}, sug=x.own?'erf':mscSugg(b,x.tg);
+    return {...x,r,sug,rel:r.rel||sug,conf:!!r.rel,st:r.st||'offen',ms:r.ms||x.ms,blk:r.blk!==false}; }); }
+const mscNext=p=>{ const d=((p.msc||{}).msd)||{}; return (MSC_MS.find(([k])=>!d[k])||[])[0]||''; };
+const mscCount=p=>{ const L=mscRows(p).filter(x=>x.rel!=='entf'); return L.filter(x=>x.st==='erledigt').length+'/'+L.length; };
+function mscSave(pid,fn,msg){ if(!mscOk()) return toast('Zum Bearbeiten fehlt das Recht „Projekte bearbeiten“.'); const p=clone(S.projects[pid]); if(!p) return; p.msc=p.msc||{}; p.msc.r=p.msc.r||{}; fn(p.msc,p); put('projects',p); if(msg) toast(msg); render(); }
+const mscRow=(m,id)=>(m.r[id]=m.r[id]||{});
+function projMsc(p){ const m=p.msc||{}, ed=mscOk(), rows=mscRows(p), next=mscNext(p), v=UI.mscV||'arbeit', me=UI.mscMe, b=m.b||{};
+  const nAns=MSC_Q.filter(q=>b[q.k]&&b[q.k]!=='?').length, nSug=rows.filter(x=>!x.conf&&!x.own).length;
+  let L=rows.filter(x=>v==='alle'||(v==='blocker'?x.rel!=='entf'&&x.st!=='erledigt'&&x.blk&&x.ms===next:x.rel!=='entf'));
+  if(me) L=L.filter(x=>x.r.who&&shortWho(x.r.who)===meK());
+  const msName=k=>(MSC_MS.find(x=>x[0]===k)||[])[1]||k, task=id=>arr('tasks').find(t=>t.pid===p.id&&t.msc===id&&!t.done);
+  const sel=(cls,id,val,opts,dis)=>`<select class="inp sm ${cls}" data-chg="mscSet" data-pid="${p.id}" data-id="${id}" data-f="${cls}" ${dis?'disabled':''}>${opts}</select>`;
+  const row=x=>{ const done=x.st==='erledigt', tk=task(x.id), nd=(x.r.docs||[]).length+(x.r.tpl?1:0);
+    return `<div class="msc-r rel-${x.rel} st-${x.st}"><input type="checkbox" class="ck" data-chg="mscDone" data-pid="${p.id}" data-id="${x.id}" ${done?'checked':''} ${ed&&x.rel!=='entf'?'':'disabled'} aria-label="${esc(x.t)} erledigt">
+      <div class="msc-t"><button type="button" class="linkish" data-act="mscOpen" data-pid="${p.id}" data-id="${x.id}">${esc(x.t)}</button>
+        <div class="small muted">${x.conf?'':x.own?'eigener Punkt · ':'<span class="pill">Vorschlag</span> '}${esc(msName(x.ms))}${x.r.due?' · bis '+esc(fmtD(x.r.due)):''}${x.blk&&x.rel!=='entf'&&!done?' · <span class="warn-t">blockiert</span>':''}${x.r.ext?' · extern: '+esc(x.r.ext):''}${nd?' · 📎 '+nd:''}${x.r.res?' · ✔ '+esc(String(x.r.res).slice(0,60)):''}${tk?' · 📌 To-Do '+esc(shortWho(tk.who||'')):''}${done&&x.r.d?' · erledigt '+esc(fmtD(x.r.d))+(x.r.by?' ('+esc(x.r.by)+')':''):''}</div></div>
+      <div class="msc-c">${sel('rel',x.id,x.rel,Object.entries(MSC_REL).map(([k,l])=>`<option value="${k}" ${k===x.rel?'selected':''}>${l}</option>`).join(''),!ed)}${sel('st',x.id,x.st,Object.entries(MSC_ST).map(([k,l])=>`<option value="${k}" ${k===x.st?'selected':''}>${l}</option>`).join(''),!ed||x.rel==='entf')}${sel('who',x.id,x.r.who,`<option value="">– verantwortlich –</option>`+staffUniq().map(s=>`<option value="${esc(s.name)}" ${s.name===x.r.who?'selected':''}>${esc(shortWho(s.name))}</option>`).join(''),!ed)}</div></div>`; };
+  const byArea=MSC_AREAS.map(([a,l])=>{ const g=L.filter(x=>x.a===a); if(!g.length) return ''; const dn=g.filter(x=>x.st==='erledigt').length; return `<div class="msc-g"><div class="msc-gh"><b>${esc(l)}</b><span class="small muted">${dn}/${g.length}</span></div>${g.map(row).join('')}</div>`; }).join('');
+  const msBar=`<div class="msc-ms">${MSC_MS.map(([k,l])=>{ const d=(m.msd||{})[k], open=rows.filter(x=>x.ms===k&&x.rel!=='entf'&&x.st!=='erledigt'&&x.blk).length; return `<button type="button" class="msc-m ${d?'done':k===next?'next':''}" data-act="mscMs" data-pid="${p.id}" data-k="${k}" title="${d?'erreicht am '+fmtD(d)+' – klicken zum Zurücksetzen':open?open+' offene Blocker':'Meilenstein als erreicht markieren'}"><span>${d?'✓':k===next?'▶':'○'}</span>${esc(l)}${!d&&open?` <b>${open}</b>`:''}</button>`; }).join('')}</div>`;
+  return `<div class="card"><div class="card-h" style="flex-wrap:wrap;gap:8px"><h3>MS-Checkliste</h3><span class="small muted">${esc(mscCount(p))} erledigt · nächster Meilenstein: <b>${esc(msName(next)||'alle erreicht')}</b></span><span class="spacer"></span>
+      <button class="btn sm ${nAns<MSC_Q.length?'sun':''}" data-act="mscBrief" data-pid="${p.id}">📋 Projektsteckbrief (${nAns}/${MSC_Q.length})</button>${ed&&nSug?`<button class="btn sm" data-act="mscConfirmAll" data-pid="${p.id}" title="Alle Vorschläge aus dem Steckbrief als bestätigt übernehmen">✓ ${nSug} Vorschläge bestätigen</button>`:''}${ed?`<button class="btn sm" data-act="mscAdd" data-pid="${p.id}">${ic('plus')}Eigener Punkt</button>`:''}<button class="btn sm" data-act="mscPrint" data-pid="${p.id}">${ic('report')}Drucken</button></div>
+    <div class="card-b">${msBar}
+      <div class="row" style="gap:8px;flex-wrap:wrap;margin:10px 0"><div class="seg">${[['arbeit','Arbeitsliste'],['blocker','Blocker „'+(msName(next)||'–')+'“'],['alle','Alle (inkl. entfällt)']].map(([k,l])=>`<button type="button" class="btn sm ${v===k?'sun':''}" data-act="mscView" data-v="${k}">${esc(l)}</button>`).join('')}</div><label class="small"><input type="checkbox" class="ck" data-chg="mscMe" ${me?'checked':''}> nur meine</label><span class="small muted">${L.length} Punkte</span></div>
+      ${byArea||`<div class="empty">${v==='blocker'?'Keine offenen Blocker für den nächsten Meilenstein. 🎉':'Keine Punkte in dieser Ansicht.'}</div>`}</div></div>`; }
+function mscBrief(pid){ const p=S.projects[pid]; if(!p) return; const b=(p.msc||{}).b||{}, ed=mscOk();
+  openSheet({title:'Projektsteckbrief · '+p.name,wide:1,html:`<div class="fld full"><div class="small muted">Die Antworten schlagen vor, welche Prüfpunkte erforderlich sind, entfallen oder noch zu klären sind. Vorschläge kann der Projektleiter je Zeile bestätigen oder ändern – bestätigte Zeilen ändert der Steckbrief nicht mehr.</div></div>
+    ${MSC_Q.map(q=>`<div class="fld full msc-q"><label for="mq_${q.k}">${esc(q.q)}</label><select id="mq_${q.k}" class="inp" ${ed?'':'disabled'}><option value="">– noch nicht beantwortet –</option>${q.o.map(([v,l])=>`<option value="${v}" ${b[q.k]===v?'selected':''}>${esc(l)}</option>`).join('')}<option value="?" ${b[q.k]==='?'?'selected':''}>Noch zu klären</option></select><div class="small muted">→ ${esc(q.hint)}</div></div>`).join('')}
+    <div class="fld full"><label for="mq_vnb">Netzbetreiber</label><input id="mq_vnb" class="inp" value="${esc(b.vnb||'')}" placeholder="z. B. Westnetz, RheinNetz" ${ed?'':'disabled'}></div>`,saveLabel:ed?'Speichern':'Schließen',
+    onSave:()=>{ if(!ed) return; const nb={vnb:($('#mq_vnb').value||'').trim().slice(0,80)}; MSC_Q.forEach(q=>{ const v=$('#mq_'+q.k).value; if(v) nb[q.k]=v; });
+      mscSave(pid,m=>{ m.b=nb; },'Steckbrief gespeichert – Vorschläge aktualisiert.'); }}); }
+function mscOpen(pid,id){ const p=S.projects[pid]; if(!p) return; const x=mscRows(p).find(y=>y.id===id); if(!x) return; const ed=mscOk(), r=x.r, docs=(r.docs||[]).map(d=>S.files[d]).filter(Boolean);
+  const tplOpts=Object.entries(TPL).map(([k,t])=>`<option value="${k}" ${k===r.tpl?'selected':''}>${esc(t.n)}</option>`).join('');
+  openSheet({title:x.t,wide:1,html:`<div class="fld"><label for="mr_rel">Relevanz</label><select id="mr_rel" class="inp" ${ed?'':'disabled'}>${Object.entries(MSC_REL).map(([k,l])=>`<option value="${k}" ${k===x.rel?'selected':''}>${l}</option>`).join('')}</select>${x.conf?'':`<div class="small muted">Vorschlag aus dem Steckbrief: ${esc(MSC_REL[x.sug])}</div>`}</div>
+    <div class="fld"><label for="mr_st">Bearbeitungsstatus</label><select id="mr_st" class="inp" ${ed?'':'disabled'}>${Object.entries(MSC_ST).map(([k,l])=>`<option value="${k}" ${k===x.st?'selected':''}>${l}</option>`).join('')}</select></div>
+    <div class="fld"><label for="mr_who">Verantwortlich (intern)</label><select id="mr_who" class="inp" ${ed?'':'disabled'}><option value="">– niemand –</option>${staffUniq().map(s=>`<option value="${esc(s.name)}" ${s.name===r.who?'selected':''}>${esc(s.name)}</option>`).join('')}</select></div>
+    <div class="fld"><label for="mr_ext">Externer Ansprechpartner</label><input id="mr_ext" class="inp" value="${esc(r.ext||'')}" placeholder="z. B. Westnetz, Hr. Muster, Messstellenbetreiber" ${ed?'':'disabled'}></div>
+    <div class="fld"><label for="mr_ms">Fällig vor (Meilenstein)</label><select id="mr_ms" class="inp" ${ed?'':'disabled'}>${MSC_MS.map(([k,l])=>`<option value="${k}" ${k===x.ms?'selected':''}>${esc(l)}</option>`).join('')}</select></div>
+    <div class="fld"><label for="mr_due">Fällig am (optional)</label><input id="mr_due" type="date" class="inp" value="${esc(r.due||'')}" ${ed?'':'disabled'}></div>
+    <div class="fld full"><label class="mt-opt"><input type="checkbox" class="ck" id="mr_blk" ${x.blk?'checked':''} ${ed?'':'disabled'}><span>Blockiert den Meilenstein, solange offen</span></label></div>
+    <div class="fld full"><label for="mr_res">Ergebnis / Nachweis</label><textarea id="mr_res" class="inp" rows="3" placeholder="Entscheidung, Planstand, Protokoll, E-Mail …" ${ed?'':'disabled'}>${esc(r.res||'')}</textarea></div>
+    <div class="fld full"><label>Dokumente</label><div class="msc-docs">${docs.map(f=>`<div class="msc-doc"><span class="fg-k k-${esc(f.kind||'sonst')}">${esc((extOf(f.name)||'.datei').slice(1).toUpperCase())}</span><span class="msc-dn">${esc(f.name)}</span>${f.asset?`<button type="button" class="btn sm" data-act="mscDocOpen" data-id="${esc(f.id)}">Öffnen</button><button type="button" class="icon-btn sm" data-act="fileDl" data-id="${esc(f.id)}" title="Herunterladen" aria-label="Herunterladen">⤓</button>${ed&&mayWrite('files')?`<button type="button" class="icon-btn sm" data-act="mscDocNew" data-pid="${pid}" data-id="${esc(f.id)}" title="Neue Version hochladen (ersetzt die Datei, die alte bleibt im Verlauf)" aria-label="Neue Version">⤒</button>`:''}`:''}${ed?`<button type="button" class="icon-btn sm" data-act="mscDocRm" data-pid="${pid}" data-rid="${esc(id)}" data-id="${esc(f.id)}" title="Verknüpfung lösen (Datei bleibt)" aria-label="Verknüpfung lösen">${ic('x')}</button>`:''}</div>`).join('')||'<span class="small muted">Noch kein Dokument verknüpft.</span>'}</div>
+      ${ed?`<div class="row" style="gap:6px;margin-top:6px"><button type="button" class="btn sm" data-act="mscDocPick" data-pid="${pid}" data-id="${esc(id)}">${ic('plus')}Aus dem Projekt verknüpfen</button><button type="button" class="btn sm" data-act="mscDocUp" data-pid="${pid}" data-id="${esc(id)}">⤒ Hochladen & verknüpfen</button></div>`:''}</div>
+    <div class="fld full"><label for="mr_tpl">Vorlage (öffnet sich zum Ausfüllen, Speichern und Drucken)</label><div class="row" style="gap:6px"><select id="mr_tpl" class="inp" ${ed?'':'disabled'}><option value="">– keine –</option>${tplOpts}</select>${r.tpl?`<button type="button" class="btn sm" data-act="showTpl" data-k="${esc(r.tpl)}" data-pid="${pid}">📝 Öffnen</button>`:''}</div></div>`,
+    saveLabel:ed?'Speichern':'Schließen',extraBtn:ed?`<button type="button" class="btn" data-act="mscTask" data-pid="${pid}" data-id="${esc(id)}">📌 Als To-Do zuweisen</button>`:'',
+    ...(x.own&&ed?{deleteLabel:'Punkt löschen',onDelete:()=>confirmSheet('Eigenen Punkt „'+x.t+'“ löschen?',()=>mscSave(pid,m=>{ m.own=(m.own||[]).filter(y=>y.id!==id); delete m.r[id]; },'Gelöscht.'))}:{}),
+    onSave:()=>{ if(!ed) return; mscStoreSheet(pid,id); }}); }
+function mscStoreSheet(pid,id){ const v=k=>($('#mr_'+k)||{}).value; mscSave(pid,m=>{ const r=mscRow(m,id), st=v('st');
+  r.rel=v('rel'); if(st==='erledigt'&&r.st!=='erledigt'){ r.d=TODAY(); r.by=meK(); } r.st=st; r.who=v('who')||''; r.ext=String(v('ext')||'').trim().slice(0,120); r.ms=v('ms'); r.due=v('due')||''; r.blk=!!($('#mr_blk')||{}).checked; r.res=String(v('res')||'').slice(0,2000); r.tpl=v('tpl')||''; },'Gespeichert.'); }
+function mscPrint(pid){ const p=S.projects[pid]; if(!p) return; const rows=mscRows(p).filter(x=>x.rel!=='entf'), msName=k=>(MSC_MS.find(x=>x[0]===k)||[])[1]||k;
+  const html=`<h1>MS-Checkliste · ${esc(p.name)}</h1><p>Stand ${esc(dDE(TODAY()))} · ${esc(mscCount(p))} erledigt · nächster Meilenstein: ${esc(msName(mscNext(p))||'–')}</p>${MSC_AREAS.map(([a,l])=>{ const g=rows.filter(x=>x.a===a); return g.length?`<h2>${esc(l)}</h2><table><tr><th></th><th>Prüfpunkt</th><th>Relevanz</th><th>Status</th><th>Verantwortlich</th><th>Fällig vor</th><th>Ergebnis / Nachweis</th></tr>${g.map(x=>`<tr><td>${x.st==='erledigt'?'☒':'☐'}</td><td>${esc(x.t)}${x.blk&&x.st!=='erledigt'?' <b>(blockiert)</b>':''}</td><td>${esc(MSC_REL[x.rel])}</td><td>${esc(MSC_ST[x.st])}</td><td>${esc(x.r.who?shortWho(x.r.who):'')}${x.r.ext?' / '+esc(x.r.ext):''}</td><td>${esc(msName(x.ms))}${x.r.due?' · '+esc(fmtD(x.r.due)):''}</td><td>${esc(x.r.res||'')}</td></tr>`).join('')}</table>`:''; }).join('')}`;
+  const fr=document.createElement('iframe'); fr.style.cssText='position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0'; document.body.appendChild(fr); const d=fr.contentDocument;
+  d.open(); d.write(`<!doctype html><html lang="de"><head><meta charset="utf-8"><title>${esc(stdName(TODAY(),'Checkliste','MS-Checkliste','',FIRMS()[0],p.name))}</title><style>body{font:10pt/1.35 Arial,sans-serif;margin:14mm}h1{font-size:16pt;margin:0 0 2mm}h2{font-size:11.5pt;margin:6mm 0 2mm;border-bottom:2px solid #F4DB02}table{width:100%;border-collapse:collapse}th,td{border-bottom:1px solid #ddd;padding:1.5mm;text-align:left;vertical-align:top;font-size:9pt}th{background:#f4f4f2}</style></head><body>${html}</body></html>`); d.close();
+  setTimeout(()=>{ try{ fr.contentWindow.focus(); fr.contentWindow.print(); }catch(e){} setTimeout(()=>fr.remove(),120000); },400); }
+function mscDocPick(pid,id){ const fs=arr('files').filter(f=>f.pid===pid&&!f.virtual).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))), have=new Set((((S.projects[pid].msc||{}).r||{})[id]||{}).docs||[]);
+  openSheet({title:'Dokumente verknüpfen',wide:1,html:`<div class="fld full"><input id="md_q" class="inp" type="search" placeholder="Suchen"></div><div class="fld full"><div class="kv-pkl">${fs.map(f=>`<label class="mt-opt kv-pk" data-q="${esc(String(f.name).toLowerCase())}"><input type="checkbox" class="ck md-c" value="${esc(f.id)}" ${have.has(f.id)?'checked':''}><span><b>${esc(f.name)}</b> <span class="small muted">· ${esc(pfFolderOk(f)?pfPath(f.folder,pid):(FILE_KINDS[f.kind]||''))}${f.date?' · '+esc(fmtD(f.date)):''}</span></span></label>`).join('')||'<div class="empty">Keine Dateien im Projekt.</div>'}</div></div>`,saveLabel:'Übernehmen',
+    onSave:()=>{ const ids=[...document.querySelectorAll('.md-c:checked')].map(c=>c.value); mscSave(pid,m=>{ mscRow(m,id).docs=ids; },'Dokumente verknüpft.'); setTimeout(()=>mscOpen(pid,id),80); }});
+  const q=$('#md_q'); if(q) q.addEventListener('input',()=>{ const v=q.value.trim().toLowerCase(); document.querySelectorAll('.kv-pk').forEach(l=>{ l.style.display=!v||l.dataset.q.includes(v)?'':'none'; }); }); }
+// Hochladen (neu verknüpfen) bzw. neue Version einer verknüpften Datei
+function mscUpload(pid,id,replaceId){ if(!ASSETS) return toast('Hochladen geht nur in der Online-App.'); if(!mayWrite('files')) return toast('Zum Hochladen fehlt das Recht „Datenablage bearbeiten“.');
+  const inp=document.createElement('input'); inp.type='file'; inp.multiple=!replaceId;
+  inp.onchange=async()=>{ const fl=[...(inp.files||[])]; if(!fl.length) return; busy(1,'msc'); const ids=[];
+    try{ for(const f of fl){ const type=f.type||(/\.pdf$/i.test(f.name)?'application/pdf':''); const up=await ASSETS.upload(f,type?{type}:undefined);
+        if(replaceId&&S.files[replaceId]){ const c=clone(S.files[replaceId]); c.prev=(c.prev||[]).concat([{asset:c.asset,name:c.name,at:c.at||'',by:c.by||''}]).slice(-10); c.asset=up.id; c.mime=up.contentType||type; c.size=f.size; c.name=f.name; c.at=new Date().toISOString(); c.by=meK(); put('files',c); toast('Neue Version gespeichert – die alte bleibt im Verlauf der Datei.'); }
+        else { const rec={id:uid(),name:f.name,mime:up.contentType||type,size:f.size,asset:up.id,kind:guessKind(f.name,'',false,type),pid,date:TODAY(),at:new Date().toISOString(),by:meK(),note:'MS-Checkliste'}; if(typeof pfApply==='function') pfApply(rec); put('files',rec); ids.push(rec.id); } }
+      if(ids.length) mscSave(pid,m=>{ const r=mscRow(m,id); r.docs=[...new Set((r.docs||[]).concat(ids))]; },ids.length+' Dokument'+(ids.length>1?'e':'')+' hochgeladen und verknüpft.'); }
+    catch(e){ toast('Hochladen fehlgeschlagen: '+(e.message||e)); } finally{ busy(0,'msc'); setTimeout(()=>mscOpen(pid,id),120); } };
+  inp.click(); }
+// Word-Dateien aus der Ablage im Word-Editor ansehen; sonst im Browser öffnen
+function mscDocOpen(fid){ const f=S.files[fid]; if(!f||!f.asset) return; blobOpen(f.asset); }
+queueMicrotask(()=>{ Object.assign(A,{
+  mscView:d=>{ UI.mscV=d.v; render(); }, mscBrief:d=>mscBrief(d.pid), mscOpen:d=>mscOpen(d.pid,d.id), mscPrint:d=>mscPrint(d.pid),
+  mscOnTog:d=>mscSave(d.pid,m=>{ m.on=!m.on; },'MS-Checkliste '+(((S.projects[d.pid]||{}).msc||{}).on?'ausgeblendet':'aktiviert')+'.'),
+  mscConfirmAll:d=>{ const p=S.projects[d.pid]; const L=mscRows(p).filter(x=>!x.conf&&!x.own); confirmSheet(L.length+' Vorschläge aus dem Steckbrief übernehmen ('+['erf','klaer','entf'].map(k=>L.filter(x=>x.sug===k).length+' '+MSC_REL[k]).join(', ')+')?',()=>mscSave(d.pid,m=>{ L.forEach(x=>{ mscRow(m,x.id).rel=x.sug; }); },'Vorschläge bestätigt.')); },
+  mscMs:d=>{ const p=S.projects[d.pid], done=((p.msc||{}).msd||{})[d.k], open=mscRows(p).filter(x=>x.ms===d.k&&x.rel!=='entf'&&x.st!=='erledigt'&&x.blk).length, nm=(MSC_MS.find(x=>x[0]===d.k)||[])[1];
+    if(done) return confirmSheet('Meilenstein „'+nm+'“ wieder auf offen setzen?',()=>mscSave(d.pid,m=>{ m.msd={...(m.msd||{})}; delete m.msd[d.k]; }));
+    confirmSheet('Meilenstein „'+nm+'“ als erreicht markieren?'+(open?' Achtung: '+open+' blockierende Punkte sind noch offen.':''),()=>mscSave(d.pid,m=>{ m.msd={...(m.msd||{}),[d.k]:TODAY()}; },'Meilenstein erreicht.')); },
+  mscAdd:d=>openSheet({title:'Eigener Prüfpunkt',fields:[{k:'t',label:'Prüfpunkt (konkret, mit Ergebnis abschließbar)',req:1,ph:'z. B. Eignung der Bestandswandler mit Messstellenbetreiber klären'},{k:'a',label:'Bereich',type:'select',options:MSC_AREAS},{k:'ms',label:'Fällig vor',type:'select',options:MSC_MS}],value:{a:'na',ms:'stbest'},saveLabel:'Hinzufügen',
+    onSave:v=>mscSave(d.pid,m=>{ m.own=(m.own||[]).concat([{id:'o'+uid(),a:v.a,t:String(v.t||'').trim().slice(0,200),ms:v.ms}]); },'Punkt hinzugefügt.')}),
+  mscTask:d=>{ const p=S.projects[d.pid], x=mscRows(p).find(y=>y.id===d.id); if(!x) return; if($('#mr_rel')) mscStoreSheet(d.pid,d.id); closeSheet(); setTimeout(()=>taskForm(null,{title:x.t,pid:d.pid,who:x.r.who||'',due:x.r.due||'',msc:d.id}),120); },
+  mscDocPick:d=>mscDocPick(d.pid,d.id), mscDocUp:d=>mscUpload(d.pid,d.id,''), mscDocNew:d=>{ const rid=Object.entries(((S.projects[d.pid]||{}).msc||{}).r||{}).find(([k,r])=>(r.docs||[]).includes(d.id)); mscUpload(d.pid,rid?rid[0]:'',d.id); },
+  mscDocOpen:d=>mscDocOpen(d.id),
+  mscDocRm:d=>mscSave(d.pid,m=>{ const r=mscRow(m,d.rid); r.docs=(r.docs||[]).filter(x=>x!==d.id); },'Verknüpfung gelöst.') });
+  Object.assign(CHG,{
+    mscSet:(d,el)=>mscSave(d.pid,m=>{ const r=mscRow(m,d.id); if(d.f==='st'&&el.value==='erledigt'&&r.st!=='erledigt'){ r.d=TODAY(); r.by=meK(); } r[d.f]=el.value; }),
+    mscDone:(d,el)=>mscSave(d.pid,m=>{ const r=mscRow(m,d.id); if(el.checked){ r.st='erledigt'; r.d=TODAY(); r.by=meK(); if(!r.rel){ const x=mscRows(S.projects[d.pid]).find(y=>y.id===d.id); if(x) r.rel=x.rel; } } else { r.st='offen'; delete r.d; } }),
+    mscMe:(d,el)=>{ UI.mscMe=el.checked; render(); } }); });
 /* ========== Dateien im Kundenportal (Wunsch EP 01.12.2026) ==========
    S.kview[pid].files = [{id:Datei-ID, a:Ablage-ID, n:Name, k:Art, d:Datum, s:Größe, m:Typ, pend, by, at, aBy, aAt}].
    Wie bei den Texten: Wer „Kunden-Ansicht freigeben“ darf (immer AvE), gibt frei; andere schlagen vor. Im Portal stehen nur freigegebene Dateien.
@@ -10689,7 +10902,16 @@ const PM_PROJ=['cover','facts','econ','comps','process','text'];
 const pmOf=pid=>((kvOf(pid)||{}).mappe)||{};
 function pmSave(pid,patch,msg){ if(!kvEditOk()) return toast('Keine Berechtigung für die Kunden-Ansicht.'); const old=kvOf(pid), kv=old?clone(old):{pid,scenes:[],emails:[]}; kv.mappe={...(kv.mappe||{}),...patch,at:new Date().toISOString(),by:meK()}; kvSave(kv,msg); render(); }
 const pmSales=pid=>canSee('sales')?arr('sales').filter(s=>s&&s.pid===pid&&s.type==='angebot').sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))):[];
-function pmSecs(pid){ const ov=pmOf(pid).sec||{}; return mpSections().map(x=>{ const o=ov[x.id]; if(!o) return x; return {...x,...o,own:['title','text','items'].some(k=>k in o)}; }); }
+function pmSecs(pid){ const m=pmOf(pid), ov=m.sec||{}; const L=mpSections().map(x=>{ const o=ov[x.id]; if(!o) return x; return {...x,...o,own:['title','text','items','imgs'].some(k=>k in o)}; });
+  // Projekt-Galerie (nur in diesem Projekt): nach „Ihre Anlage in Zahlen“, sonst vor den Komponenten
+  const g=m.gal; if(g&&(g.items||[]).length){ const fs=S.files||{}, items=g.items.filter(x=>x&&x.a); if(items.length){ const sec={id:'pm_gal',kind:'gallery',on:g.on!==false,title:g.title||'Ihr Projekt in Bildern',text:g.text||'',imgs:items.map(x=>x.a),caps:Object.fromEntries(items.map(x=>[x.a,x.cap||''])),own:true,gal:true};
+    let at=L.findIndex(x=>x.kind==='facts'); at=at>=0?at+1:Math.max(0,L.findIndex(x=>x.kind==='comps')); L.splice(at<0?L.length:at,0,sec); } }
+  return L; }
+// Bilder im Projekt (für die KI nur Name und Ordner – die Bilder selbst gehen nicht an die KI)
+const pImgs=pid=>arr('files').filter(f=>f&&f.pid===pid&&f.asset&&!f.virtual&&typeof fIsImg==='function'&&fIsImg(f)).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))).slice(0,80);
+const pImgsAi=pid=>pImgs(pid).filter(f=>!/screenshot|bildschirm|rechnung|beleg|quittung|scan|dokument|ausweis|vertrag|unterschrift|whatsapp/i.test(String(f.name||'')));
+const pImgLine=f=>f.id+' | '+String(f.name||'').slice(0,110)+' | '+(pfFolderOk(f)?pfPath(f.folder,f.pid):(FILE_KINDS[f.kind]||'Fotos'))+(f.date?' | '+f.date:'');
+const PIMG_RULE='Nur Bilder wählen, deren Dateiname/Ordner eindeutig passt. Keine Bilder, die nach Dokumenten, Rechnungen, Screenshots, Mängeln/Schäden, Personen oder Internem klingen. Im Zweifel weglassen.';
 function pmSale(p){ const m=pmOf(p.id), s=m.sale&&S.sales&&S.sales[m.sale]&&canSee('sales')?S.sales[m.sale]:null, kd=p.customer&&typeof stKunde==='function'?stKunde(p.customer):null;
   const b=s?clone(s):{id:'pm_'+p.id,type:'angebot',nr:p.nr||'',date:TODAY(),cust:{name:p.customer||p.name,addr:p.custAddress||(kd?[kd.street,[kd.zip,kd.city].filter(Boolean).join(' ')].filter(Boolean).join('\n'):'')||String(p.place||'').split('\n')[0]},items:(m.items||[]).map(i=>({art:i.art,desc:i.desc,qty:+i.qty||1,unit:i.unit||'Stk',price:0,vat:'0'}))};
   b.pv={...MP_PV_DEF,...((s&&s.pv)||{}),...(m.pv||{})}; if(!b.pv.kwp&&p.kwp) b.pv.kwp=p.kwp; if(!b.pv.contact) b.pv.contact=ME||''; return b; }
@@ -10697,7 +10919,8 @@ const PM_PV=[['kwp','Anlagengröße (kWp)'],['mods','Anzahl Module'],['stor','Sp
 function projMappe(p){ const m=pmOf(p.id), ed=kvEditOk(), sales=pmSales(p.id), s=pmSale(p), c=mpCalc(s), secs=pmSecs(p.id), hasSale=!!(m.sale&&sales.some(x=>x.id===m.sale));
   const pv=s.pv, fld=(k,l)=>`<div class="fld"><label for="pm_${k}">${esc(l)}</label><input id="pm_${k}" class="inp" type="number" step="any" value="${esc(pv[k]==null?'':pv[k])}" data-chg="pmPv" data-k="${k}" data-pid="${p.id}" ${ed?'':'disabled'}></div>`;
   const rows=secs.map(x=>{ const off=x.kind==='offer'&&!hasSale; return `<div class="mp-row ${x.on&&!off?'':'off'}"><input type="checkbox" class="ck" data-chg="pmOn" data-pid="${p.id}" data-id="${esc(x.id)}" ${x.on?'checked':''} ${ed&&!off?'':'disabled'} aria-label="${esc(MP_KINDS[x.kind])} verwenden"><div class="mp-t"><b>${esc(x.title||MP_KINDS[x.kind])}</b><span class="small muted">${esc(MP_KINDS[x.kind])}${off?' – nur mit verknüpftem Angebot':PM_PROJ.includes(x.kind)?' – projektbezogen':' – aus der Vorlage'}</span></div>
-    <div class="mp-a">${x.own?'<span class="pill ok">angepasst</span>':''}${ed&&x.kind!=='offer'?`<button class="btn sm" data-act="pmEdit" data-pid="${p.id}" data-id="${esc(x.id)}">${ic('edit')}Bearbeiten</button>`:''}${ed&&x.own?`<button class="btn ghost sm" data-act="pmReset" data-pid="${p.id}" data-id="${esc(x.id)}" title="Wieder den Text aus der Vorlage nehmen">↺ Vorlage</button>`:''}</div></div>`; }).join('');
+    ${(x.kind==='cover'||x.gal)&&(x.imgs||[]).length?`<div class="mp-thumbs">${x.imgs.slice(0,9).map(id=>`<img data-blob="${esc(id)}" alt="">`).join('')}</div>`:''}
+    <div class="mp-a">${x.gal?'<span class="pill">nur dieses Projekt</span>':x.own?'<span class="pill ok">angepasst</span>':''}${ed&&x.kind!=='offer'?`<button class="btn sm" data-act="pmEdit" data-pid="${p.id}" data-id="${esc(x.id)}">${ic('edit')}Bearbeiten</button>`:''}${ed&&x.own?`<button class="btn ghost sm" data-act="pmReset" data-pid="${p.id}" data-id="${esc(x.id)}" title="${x.gal?'Bilderseite entfernen':'Wieder Text und Bild aus der Vorlage nehmen'}">${x.gal?'🗑 Entfernen':'↺ Vorlage'}</button>`:''}</div></div>`; }).join('');
   return `<div class="card"><div class="card-h" style="flex-wrap:wrap;gap:8px"><h3>Angebotsmappe</h3><span class="small muted">nach „Vorlagen → Angebotsmappe“ · nur intern, der Kunde sieht hier nichts</span><span class="spacer"></span>
       ${ed&&SAMPLE?`<button class="btn sun sm" data-act="pmAi" data-pid="${p.id}">✨ Mit KI aus Projektdaten füllen</button>`:''}<button class="btn pri sm" data-act="pmPrint" data-pid="${p.id}">${ic('report')}Vorschau / PDF</button></div>
     <div class="card-b">${m.aiAt?`<div class="hint" style="margin-bottom:10px">✨ KI-Auswertung vom ${esc(fmtD(m.aiAt))}${m.why?': '+esc(m.why):''} – Zahlen und Texte bitte prüfen.</div>`:''}
@@ -10709,7 +10932,7 @@ function projMappe(p){ const m=pmOf(p.id), ed=kvEditOk(), sales=pmSales(p.id), s
       <div class="hint" style="margin-top:12px">📎 <b>Für den Kunden bereitstellen:</b> „Vorschau / PDF“ → im Druckfenster „Als PDF speichern“ → unten bei „Dateien im Kundenportal“ auf „⤒ Hochladen“. Die Mappe landet dann auch in den Projekt-Dateien.</div><div class="sec-t" style="margin-top:14px">Abschnitte <span class="small muted">(Reihenfolge, Bilder und Gestaltung wie in der Vorlage)</span></div><div class="mp-list">${rows}</div></div></div>`; }
 async function pmAi(pid){ const p=S.projects[pid]; if(!p||!SAMPLE||!kvEditOk()) return; const m=pmOf(pid), s=pmSale(p), secs=pmSecs(pid).filter(x=>x.on&&PM_PROJ.includes(x.kind)), hasSale=!!(m.sale&&S.sales&&S.sales[m.sale]);
   const files=arr('files').filter(f=>f.pid===pid&&!f.virtual).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))).slice(0,40);
-  const ftx=files.filter(f=>f.text).slice(0,10).map(f=>'- '+f.name+': '+String(f.text).replace(/\s+/g,' ').slice(0,450)).join('\n');
+  const imgs=pImgsAi(pid), ftx=files.filter(f=>f.text).slice(0,10).map(f=>'- '+f.name+': '+String(f.text).replace(/\s+/g,' ').slice(0,450)).join('\n');
   toast('✨ Claude wertet die Projektdaten aus …');
   try{ const r=await SAMPLE.json(`Wir (${MP_CO()}) erstellen für ein Projekt die Angebotsmappe für den Kunden. Werte die Projektdaten aus und fülle die projektbezogenen Teile der Mappe.
 ${kvProjCtx(p)}
@@ -10717,21 +10940,41 @@ Kunde: ${(s.cust&&s.cust.name)||'-'} · Projekt-Nr.: ${p.nr||'-'} · kWp laut Pr
 ${hasSale?'Positionen aus dem Angebot:\n'+(s.items||[]).filter(i=>(i.k||'pos')==='pos').slice(0,40).map(i=>'- '+(i.qty||'')+' '+(i.unit||'')+' '+(i.art||'')+(i.desc?' ('+String(i.desc).slice(0,120)+')':'')).join('\n'):'Es gibt noch kein Angebot im Verkauf – leite die Komponenten aus den Projektdaten ab (ohne Preise).'}
 Dateien im Projekt: ${files.map(f=>f.name).slice(0,40).join('; ')||'-'}
 ${ftx?'Auszüge aus Dateien/Mails:\n'+ftx:''}
+${imgs.length?'BILDER IM PROJEKT (id | Dateiname | Ordner | Datum) – du kennst nur die Benennung:\n'+imgs.map(pImgLine).join('\n'):'Im Projekt gibt es keine Bilder.'}
 Bisherige Anlagendaten (leer = unbekannt): ${JSON.stringify(Object.fromEntries(PM_PV.map(([k])=>[k,s.pv[k]])))}
 Abschnitte der Mappe, die du für dieses Projekt schreiben sollst (id | Art | Vorlage):
 ${secs.map(x=>x.id+' | '+MP_KINDS[x.kind]+' | Titel: '+(x.title||'')+(x.text?' · Text: '+String(x.text).slice(0,250):'')+(x.items?' · Einträge: '+String(x.items).replace(/\n/g,' / ').slice(0,300):'')).join('\n')}
 Regeln: Deutsch, Sie-Form, warm und klar, kurze Sätze. Nur Fakten aus den Projektdaten – nichts erfinden (keine Preise, Termine, Garantien oder Namen, die nicht in den Daten stehen); fehlt etwas, Platzhalter in eckigen Klammern. Stil und Länge wie die Vorlage. Einträge als Zeilen "Überschrift | Text". Deckblatt: title = kurze Überschrift für dieses Projekt, text = Untertitel (z. B. Anlage und Ort). Ablauf: die nächsten Schritte passend zum Projektstand.
 Anlagendaten: nur Werte, die sich aus den Daten ergeben, sonst null. cons = Jahresverbrauch kWh, stor = Speicher kWh, mods = Modulanzahl.
-Antworte nur mit JSON: {"pv":{"kwp":null,"mods":null,"stor":null,"cons":null,"ypk":null},${hasSale?'':'"items":[{"art":"","desc":"","qty":1,"unit":"Stk"}],'}"sections":[{"id":"","title":"","text":"","items":""}],"why":"1 Satz, worauf die Auswertung beruht"}`,{modelTier:'default'});
+${imgs.length?`Bilder: Wähle anhand der Dateinamen/Ordner ein Titelbild für das Deckblatt (cover_img: Anlage, Dach, Gebäude oder Gelände – sonst null) und für die Seite „Ihr Projekt in Bildern“ 2–9 aussagekräftige Bilder in sinnvoller Reihenfolge (Bestand/Aufmaß → Montage → fertige Anlage), je mit kurzer Bildunterschrift für den Kunden aus dem Dateinamen (z. B. "Trafoschrank außen"). ${PIMG_RULE}`:''}
+Antworte nur mit JSON: {"pv":{"kwp":null,"mods":null,"stor":null,"cons":null,"ypk":null},${hasSale?'':'"items":[{"art":"","desc":"","qty":1,"unit":"Stk"}],'}"sections":[{"id":"","title":"","text":"","items":""}],${imgs.length?'"cover_img":null,"gallery":{"title":"Ihr Projekt in Bildern","items":[{"id":"","cap":""}]},':''}"why":"1 Satz, worauf die Auswertung beruht"}`,{modelTier:'default'});
     if(!r) return toast('Die KI hat nichts geliefert.'); const pv={...(m.pv||{})}, cur=s.pv, filled=[];
     Object.entries(r.pv||{}).forEach(([k,v])=>{ if(!PM_PV.some(x=>x[0]===k)||v==null||v===''||!isFinite(+v)||+v<0) return; if(cur[k]===''||cur[k]==null||(k!=='ypk'&&!(m.pv||{})[k]&&String(cur[k])===String(MP_PV_DEF[k]))){ pv[k]=+v; filled.push(k); } });
     const ov={...(m.sec||{})}; let n=0; (Array.isArray(r.sections)?r.sections:[]).forEach(g=>{ const x=secs.find(y=>y.id===g.id); if(!x) return; const o={...(ov[x.id]||{})};
       if(g.title) o.title=String(g.title).slice(0,140); if(g.text!=null&&!['services','refs','promise','sheets'].includes(x.kind)) o.text=String(g.text).slice(0,4000); if(g.items!=null&&g.items!==''&&['process','about'].includes(x.kind)) o.items=(Array.isArray(g.items)?g.items.join('\n'):String(g.items)).slice(0,4000); ov[x.id]=o; n++; });
-    const patch={pv,sec:ov,why:String(r.why||'').slice(0,200),aiAt:TODAY()};
+    // Bilder: nur IDs aus der Liste übernehmen; eigene Bildwahl (gal.own) nicht überschreiben
+    const byId=Object.fromEntries(imgs.map(f=>[f.id,f])); let nImg=0;
+    const cv=r.cover_img&&byId[r.cover_img]; if(cv){ const cs=secs.find(x=>x.kind==='cover'); if(cs){ ov[cs.id]={...(ov[cs.id]||{}),imgs:[cv.asset]}; nImg++; } }
+    const gi=(r.gallery&&Array.isArray(r.gallery.items)?r.gallery.items:[]).filter(x=>x&&byId[x.id]).slice(0,9);
+    const galPatch=gi.length&&!(m.gal&&m.gal.own)?{gal:{on:true,title:String(r.gallery.title||'Ihr Projekt in Bildern').slice(0,80),items:[...new Map(gi.map(x=>[byId[x.id].asset,{a:byId[x.id].asset,id:x.id,cap:String(x.cap||'').slice(0,90)}])).values()]}}:{}; nImg+=gi.length;
+    const patch={pv,sec:ov,why:String(r.why||'').slice(0,200),aiAt:TODAY(),...galPatch};
     if(!hasSale&&!(m.items||[]).length&&Array.isArray(r.items)) patch.items=r.items.filter(i=>i&&i.art).slice(0,30).map(i=>({art:String(i.art).slice(0,120),desc:String(i.desc||'').slice(0,300),qty:+i.qty||1,unit:String(i.unit||'Stk').slice(0,12)}));
-    pmSave(pid,patch,'✨ '+n+' Abschnitt'+(n===1?'':'e')+' geschrieben'+(filled.length?', Anlagendaten ergänzt ('+filled.join(', ')+')':'')+' – bitte prüfen.'); }
+    pmSave(pid,patch,'✨ '+n+' Abschnitt'+(n===1?'':'e')+' geschrieben'+(filled.length?', Anlagendaten ergänzt ('+filled.join(', ')+')':'')+(nImg?', '+nImg+' Bild'+(nImg===1?'':'er')+' eingeplant':'')+' – bitte prüfen.'); }
   catch(e){ toast(SAMPLE_ERR[e&&e.code]||'KI gerade nicht erreichbar.'); } }
-function pmEdit(pid,id){ const x=pmSecs(pid).find(y=>y.id===id); if(!x||!kvEditOk()) return; const hasItems=['about','services','refs','process','promise','sheets'].includes(x.kind), noText=['services','refs','promise','sheets','offer'].includes(x.kind);
+// Bilderseite „Ihr Projekt in Bildern“ bearbeiten: Reihenfolge, Unterschriften, Bilder hinzufügen/entfernen
+function pmGalEdit(pid){ if(!kvEditOk()) return; const g=pmOf(pid).gal||{title:'Ihr Projekt in Bildern',items:[]}; let L=(g.items||[]).map(x=>({...x}));
+  const all=pImgs(pid), nameOf=a=>(all.find(f=>f.asset===a)||{}).name||'';
+  const paint=()=>{ const b=$('#pg_l'); if(!b) return; b.innerHTML=L.map((x,i)=>`<div class="pg-r"><img data-blob="${esc(x.a)}" alt=""><div class="pg-t"><input class="inp sm" data-pgc="${i}" value="${esc(x.cap||'')}" placeholder="Bildunterschrift" aria-label="Bildunterschrift"><div class="small muted">${esc(nameOf(x.a))}</div></div><button type="button" class="icon-btn sm" data-pgm="${i}" data-d="-1" ${i?'':'disabled'} aria-label="Nach vorne">▲</button><button type="button" class="icon-btn sm" data-pgm="${i}" data-d="1" ${i<L.length-1?'':'disabled'} aria-label="Nach hinten">▼</button><button type="button" class="icon-btn sm" data-pgx="${i}" aria-label="Entfernen">${ic('x')}</button></div>`).join('')||'<div class="empty small">Noch keine Bilder.</div>';
+    const a=$('#pg_add'); if(a) a.innerHTML=all.filter(f=>!L.some(x=>x.a===f.asset)).map(f=>`<button type="button" class="pg-add" data-pga="${esc(f.asset)}" title="${esc(f.name)}"><img data-blob="${esc(f.asset)}" alt=""><span>${esc(String(f.name).slice(0,40))}</span></button>`).join('')||'<span class="small muted">Alle Projektbilder sind schon drin.</span>'; };
+  openSheet({title:'Angebotsmappe · Projekt in Bildern (nur dieses Projekt)',wide:1,html:`<div class="fld full"><label for="pg_t">Überschrift</label><input id="pg_t" class="inp" value="${esc(g.title||'')}"></div>
+    <div class="fld full"><label for="pg_x">Text (optional)</label><textarea id="pg_x" class="inp" rows="2">${esc(g.text||'')}</textarea></div>
+    <div class="fld full"><label>Bilder (höchstens 12, je 6 pro Seite)</label><div id="pg_l" class="pg-l"></div></div>
+    <div class="fld full"><details><summary class="small">+ Weitere Bilder aus dem Projekt</summary><div id="pg_add" class="pg-adds"></div></details></div>`,saveLabel:'Speichern',
+    onSave:()=>{ pmSave(pid,{gal:{on:g.on!==false,title:($('#pg_t').value||'').trim()||'Ihr Projekt in Bildern',text:$('#pg_x').value,items:L.slice(0,12),own:true}},'Bilderseite gespeichert.'); }});
+  paint(); $('#pg_l').addEventListener('input',e=>{ const i=e.target.dataset.pgc; if(i!=null) L[+i].cap=e.target.value.slice(0,90); });
+  const onClk=e=>{ const m=e.target.closest('[data-pgm]'), x=e.target.closest('[data-pgx]'), a=e.target.closest('[data-pga]');
+    if(m){ const i=+m.dataset.pgm, j=i+(+m.dataset.d); [L[i],L[j]]=[L[j],L[i]]; paint(); } else if(x){ L.splice(+x.dataset.pgx,1); paint(); } else if(a){ if(L.length>=12) return toast('Höchstens 12 Bilder.'); L.push({a:a.dataset.pga,cap:objNice(nameOf(a.dataset.pga).replace(/\.[a-z0-9]{2,5}$/i,'').replace(/^\d{8}_[^_]*_[^_]*_/,'').replace(/-/g,' '))}); paint(); } }; $('#pg_l').addEventListener('click',onClk); $('#pg_add').addEventListener('click',onClk); }
+function pmEdit(pid,id){ if(id==='pm_gal') return pmGalEdit(pid); const x=pmSecs(pid).find(y=>y.id===id); if(!x||!kvEditOk()) return; const hasItems=['about','services','refs','process','promise','sheets'].includes(x.kind), noText=['services','refs','promise','sheets','offer'].includes(x.kind);
   openSheet({title:'Angebotsmappe · '+MP_KINDS[x.kind]+' (nur dieses Projekt)',wide:1,html:`<div class="fld full"><div class="small muted">${esc(MP_INFO[x.kind]||'')} Änderungen gelten nur für dieses Projekt – die Vorlage bleibt unverändert.</div></div>
     ${SAMPLE?`<div class="fld full mp-ai"><label for="pm_ai">✨ Mit KI für dieses Projekt anpassen</label><div class="mp-ai-row"><input id="pm_ai" class="inp" placeholder="z. B. „auf dieses Projekt zuschneiden“, „kürzer“, „nächste Schritte nach aktuellem Stand“"><button type="button" class="btn sun" data-act="pmAiSec" data-pid="${pid}" data-id="${esc(id)}">✨ Los</button></div></div>`:''}
     <div class="fld full"><label for="mp_t">Überschrift</label><input id="mp_t" class="inp" value="${esc(x.title||'')}"></div>
@@ -10750,13 +10993,15 @@ Antworte nur mit JSON: {"title":"…"${hasText?',"text":"…"':''}${hasItems?',"
   catch(e){ toast(SAMPLE_ERR[e&&e.code]||'KI gerade nicht erreichbar.'); } }
 function pmPrint(pid){ const p=S.projects[pid]; if(!p) return; const m=pmOf(pid), s=pmSale(p), hasSale=!!(m.sale&&S.sales&&S.sales[m.sale]&&canSee('sales'));
   const secs=pmSecs(pid).filter(x=>x.kind!=='offer'||hasSale); if(!secs.some(x=>x.on)) return toast('Bitte mindestens einen Abschnitt auswählen.'); mpPrint(s,secs); }
-queueMicrotask(()=>{ Object.assign(A,{
+queueMicrotask(()=>{ MP_INFO.gallery='Projektbilder mit Bildunterschrift – die KI wählt sie anhand der Dateinamen aus, je 6 pro Seite';
+  Object.assign(A,{
   kvMode:d=>{ UI.kvMode=d.v==='mappe'?'mappe':'3d'; saveUI&&saveUI(); render(); },
   pmAi:d=>pmAi(d.pid), pmPrint:d=>pmPrint(d.pid), pmEdit:d=>pmEdit(d.pid,d.id), pmAiSec:d=>pmAiSec(d.pid,d.id),
-  pmReset:d=>{ const ov={...(pmOf(d.pid).sec||{})}, o={...(ov[d.id]||{})}; delete o.title; delete o.text; delete o.items; if(Object.keys(o).length) ov[d.id]=o; else delete ov[d.id]; pmSave(d.pid,{sec:ov},'Wieder wie in der Vorlage.'); } });
+  pmReset:d=>{ if(d.id==='pm_gal') return confirmSheet('Bilderseite „Projekt in Bildern“ aus der Mappe dieses Projekts entfernen? Die Bilder bleiben in der Ablage.',()=>pmSave(d.pid,{gal:null},'Bilderseite entfernt.'));
+    const ov={...(pmOf(d.pid).sec||{})}, o={...(ov[d.id]||{})}; delete o.title; delete o.text; delete o.items; delete o.imgs; if(Object.keys(o).length) ov[d.id]=o; else delete ov[d.id]; pmSave(d.pid,{sec:ov},'Wieder wie in der Vorlage.'); } });
   Object.assign(CHG,{
     pmPv:(d,el)=>{ const pv={...(pmOf(d.pid).pv||{})}; pv[d.k]=d.k==='contact'?el.value:(el.value===''?'':+el.value); pmSave(d.pid,{pv}); },
-    pmOn:(d,el)=>{ const ov={...(pmOf(d.pid).sec||{})}; ov[d.id]={...(ov[d.id]||{}),on:el.checked}; pmSave(d.pid,{sec:ov}); },
+    pmOn:(d,el)=>{ if(d.id==='pm_gal'){ const g=pmOf(d.pid).gal; if(g) pmSave(d.pid,{gal:{...g,on:el.checked}}); return; } const ov={...(pmOf(d.pid).sec||{})}; ov[d.id]={...(ov[d.id]||{}),on:el.checked}; pmSave(d.pid,{sec:ov}); },
     pmSaleSel:(d,el)=>{ pmSave(d.pid,{sale:el.value||''},el.value?'Angebot verknüpft – Positionen und Preise kommen aus dem Angebot.':'Ohne Angebot.'); },
     pmItems:(d,el)=>{ const items=String(el.value||'').split('\n').map(l=>l.trim()).filter(Boolean).slice(0,40).map(l=>{ const [art,desc,qty,unit]=l.split('|').map(x=>(x||'').trim()); return {art:art||'',desc:desc||'',qty:+String(qty||'').replace(',','.')||1,unit:unit||'Stk'}; }).filter(i=>i.art); pmSave(d.pid,{items}); } }); });
 function kvApproveSheet(pid){ const kv=kvOf(pid), pend=kvPendList(kv); if(!pend.length||!kfreiOk()) return;
@@ -12516,7 +12761,7 @@ function salePrint(id){ const s=S.sales[id]||SALE_CUR; if(!s) return; let el=$('
 
 /* ========== Angebotsmappe: Angebot mit Zahlen vorne, Infomaterial hinten – Aufbau unter „Vorlagen“ (config.offerMappe) ========== */
 // Abschnitte: kind bestimmt das Layout; title/text/items („Titel | Text“ je Zeile)/imgs (Asset-IDs) sind in der Vorlage pflegbar
-const MP_KINDS={cover:'Deckblatt',offer:'Angebot (Positionen & Preise)',facts:'Ihre Anlage in Zahlen',econ:'Wirtschaftlichkeit',comps:'Komponenten',about:'Über uns',services:'Alles aus einer Hand',refs:'Referenzen',process:'So geht es weiter',promise:'Unsere Versprechen',sheets:'Datenblätter & Links',text:'Freie Seite'};
+const MP_KINDS={cover:'Deckblatt',offer:'Angebot (Positionen & Preise)',facts:'Ihre Anlage in Zahlen',econ:'Wirtschaftlichkeit',comps:'Komponenten',about:'Über uns',services:'Alles aus einer Hand',refs:'Referenzen',process:'So geht es weiter',promise:'Unsere Versprechen',sheets:'Datenblätter & Links',text:'Freie Seite',gallery:'Projekt in Bildern'};
 const MP_INFO={cover:'Titelbild, Titel und Untertitel – Kunde, Angebotsnummer und Ansprechpartner kommen automatisch dazu',offer:'Das eigentliche Angebot im Briefpapier – kommt automatisch aus dem Beleg',facts:'Kennzahlen aus den Anlagendaten des Angebots (kWp, Ertrag, Eigenverbrauch, Autarkie, CO₂)',econ:'Amortisation, Gewinn und 25-Jahres-Verlauf – wird aus den Anlagendaten berechnet',comps:'Alle Positionen des Angebots mit Beschreibung',about:'Kurze Vorstellung + Kennzahlen-Kacheln (Zeilen: Zahl | Beschriftung)',services:'Leistungs-Kacheln (Zeilen: Überschrift | Text)',refs:'Referenzen (Zeilen: Titel | Details) – Bilder in derselben Reihenfolge',process:'Nächste Schritte (Zeilen: Schritt | Text)',promise:'Garantien und Versprechen (Zeilen: Überschrift | Text)',sheets:'Datenblätter/Links (Zeilen: Name | Link)',text:'Freier Text mit optionalem Bild'};
 const MP_DEF=[
   {id:'cover',kind:'cover',on:true,title:'Sonnenstrom vom eigenen Dach',text:'Ihr persönliches Angebot für Ihre Photovoltaikanlage'},
@@ -12674,6 +12919,7 @@ async function mpPrint(s,secs){ const L=(secs||mpSections()).filter(x=>x.on), c=
     else if(x.kind==='process') out.push(page(H(x.title)+P(x.text)+`<div class="mp-steps">${it.map(([a,b],k)=>`<div class="mp-step"><span>${k+1}</span><div><b>${esc(a)}</b><p>${esc(b)}</p></div></div>`).join('')}</div>`+(cName?`<div class="mp-contact"><b>Fragen? ${esc(cName)}</b> · ${esc(cTel)} · ${esc(cMail)}</div>`:'')));
     else if(x.kind==='promise') out.push(page(H(x.title)+P(x.text)+`<div class="mp-cards two">${it.map(([a,b])=>`<div class="mp-card"><span class="mp-num">✓</span><b>${esc(a)}</b><p>${esc(b)}</p></div>`).join('')}</div>`));
     else if(x.kind==='sheets'&&it.length) out.push(page(H(x.title)+P(x.text)+`<table class="mp-tb wide">${it.map(([a,b])=>`<tr><td><b>${esc(a)}</b></td><td>${esc(b)}</td></tr>`).join('')}</table>`));
+    else if(x.kind==='gallery'&&(x.imgs||[]).length){ const ims=x.imgs.filter(id=>urls[id]); for(let k=0;k<ims.length;k+=6) out.push(page((k?'':H(x.title)+P(x.text))+`<div class="mp-gal">${ims.slice(k,k+6).map(id=>`<figure>${img(id)}<figcaption>${esc((x.caps||{})[id]||'')}</figcaption></figure>`).join('')}</div>`)); }
     else if(x.kind==='text') out.push(page(H(x.title)+((x.imgs||[])[0]?`<div class="mp-hero">${img(x.imgs[0])}</div>`:'')+P(x.text))); }
   let el=$('#printArea'); if(!el){ el=document.createElement('div'); el.id='printArea'; document.body.appendChild(el); }
   const dz=mpDesign(); el.innerHTML=`<div class="pr-mappe cover-${dz.cover==="hell"?"hell":"dunkel"} tiles-${dz.tiles==="hell"?"hell":"dunkel"}" style="--mp-acc:${esc(dz.acc)};--mp-font:${esc(dz.font)}">${out.join('')}</div>`; document.body.classList.add('printing','print-letter','print-mappe'); const t0=document.title; document.title=('Angebotsmappe '+nr+' '+cust).trim();
