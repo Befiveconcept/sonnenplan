@@ -2892,9 +2892,13 @@ const isTabletAcc=()=>MODE==='cloud'&&!!USER_EMAIL&&tabletEmails().includes(Stri
 /* Sub-Unternehmen (extern): eigene Angaben kommen per Server-Funktion sub_me() – die Konfiguration ist für Sub-Konten serverseitig gesperrt */
 let SUB_SELF=null, SUB_TRIED=0;
 const SUB_PERM=()=>({...rolePerm('sub'),subPids:(SUB_SELF&&SUB_SELF.pids)||[]});
-async function subTry(){ if(SUB_SELF||SUB_TRIED>3||MODE!=='cloud'||!window.SB||!USER_EMAIL) return; SUB_TRIED++;
-  try{ const {data,error}=await window.SB.rpc('sub_me'); if(error||!data||!data.name) return; SUB_SELF={name:String(data.name),pids:Array.isArray(data.pids)?data.pids.map(String):[]}; ME=SUB_SELF.name; UI.view='projects'; scheduleRender(); }catch(e){} }
-const permEff=n=>n===TAB_ME?TAB_PERM:SUB_SELF&&n===SUB_SELF.name?SUB_PERM():permOf(n)||(n&&isMonteurDefault(n)?rolePerm('monteur'):null);
+let SUB_BUSY=false;
+async function subTry(){ if(SUB_SELF||SUB_BUSY||SUB_TRIED>6||MODE!=='cloud'||!window.SB||!USER_EMAIL) return; SUB_TRIED++; SUB_BUSY=true; let ok=false;
+  try{ const {data,error}=await window.SB.rpc('sub_me'); if(!error&&data&&data.name){ ok=true; SUB_SELF={name:String(data.name),pids:Array.isArray(data.pids)?data.pids.map(String):[]}; ME=SUB_SELF.name; UI.view='projects'; UI.ptab='infos'; if(SHEET) closeSheet(); scheduleRender(); } }catch(e){}
+  finally{ SUB_BUSY=false; } if(!ok&&SUB_TRIED<=6&&!(S.config&&(S.config.staff||[]).length)) setTimeout(subTry,2500); }
+/* Team-Rolle „Sub-Unternehmen (extern)“ unter Team & Einstellungen gilt schon als Sub-Unternehmen (sicher von Anfang an), auch ohne Eintrag unter „Rechte“ */
+const subTeamPerm=n=>{ let s=null; try{ s=staff().find(x=>x.name===n); }catch(e){} if(!s||s.role!=='Sub') return null; const p=permOf(n); return p&&p.role==='sub'?p:{...rolePerm('sub',p||{}),subPids:((p||{}).subPids)||[]}; };
+const permEff=n=>n===TAB_ME?TAB_PERM:SUB_SELF&&n===SUB_SELF.name?SUB_PERM():subTeamPerm(n)||permOf(n)||(n&&isMonteurDefault(n)?rolePerm('monteur'):null);
 const viewsOf=n=>{ const p=permEff(n); const l=p&&Array.isArray(p.views)?nfLegacy(p,permV2(n,p,p.views)):defaultViews(n); return limitedDefault(n)?[...new Set([...l,'projects','files'])]:l; }; // Moji/ABou: Vorgabe Projekte + Dateien sehen
 const editsOf=n=>{ const p=permEff(n); return p&&Array.isArray(p.edit)?permV2(n,p,p.edit):viewsOf(n); };
 const canEdit=a=>isAdmin()||(!!ME&&editsOf(ME).includes(a)&&viewsOf(ME).includes(a));
@@ -3130,7 +3134,9 @@ function setMe(name){
 function applyUserMap(){ if(MODE!=='cloud'||!USER_ID) return;
   if(USER_EMAIL&&S.config&&isTabletAcc()){ const base=KWHO&&KIOSK_ON()?KWHO:TAB_ME; if(ME!==base){ ME=base; scheduleRender(); } setTimeout(kioskTabletEnsure,400); return; }
   if(SUB_SELF){ if(ME!==SUB_SELF.name){ ME=SUB_SELF.name; scheduleRender(); } return; }
-  if(USER_EMAIL){ if(!S.config){ subTry(); return; } { const g=staffGoneByEmail(USER_EMAIL); if(g) return exitLock(g); } const n=staffByEmail(USER_EMAIL); if(n!==ME){ ME=n; if(n) lsSet('sonnenplan-me',n); scheduleRender(); }
+  /* Sub-Unternehmen können die Einstellungen nicht lesen (S.config = {staff:[]}) → eigene Angaben per Server-Funktion holen */
+  if(USER_EMAIL&&(!S.config||!(S.config.staff||[]).length)){ subTry(); if(!S.config) return; }
+  if(USER_EMAIL){ { const g=staffGoneByEmail(USER_EMAIL); if(g) return exitLock(g); } const n=staffByEmail(USER_EMAIL); if(n!==ME){ ME=n; if(n) lsSet('sonnenplan-me',n); scheduleRender(); }
     if(!n&&!NOMATCH_SHOWN&&staff().length){ NOMATCH_SHOWN=true; setTimeout(()=>openSheet({title:'Konto keinem Mitarbeiter zugeordnet',html:`<div class="fld full">Die Anmeldung <b>${esc(USER_EMAIL)}</b> passt zu keinem Mitarbeiter: Das Kürzel vor dem @ stimmt mit keinem Kürzel überein.<div class="small muted" style="margin-top:8px">EP oder AvE tragen die E-Mail unter „Team & Einstellungen“ beim Mitarbeiter ein. Bis dahin werden Änderungen ohne Kürzel gespeichert.</div></div>`,saveLabel:'OK',onSave:()=>{}}),600); }
     return; }
   const m=(S.config||{}).userMap||{}; const n=m[USER_ID]||null; if(n!==ME){ ME=n; if(n) lsSet('sonnenplan-me',n); scheduleRender(); } if(!n&&S.config) askMe(); }
