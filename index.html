@@ -100,9 +100,14 @@
     try{ Object.keys(localStorage).filter(k=>/^sb-.*-auth-token/.test(k)).forEach(k=>localStorage.removeItem(k)); localStorage.removeItem('sonnenplan-me'); }catch(e){}
     location.replace(location.pathname); };
   // Live: wer ist gerade wo und tippt (Supabase Presence, nichts wird gespeichert)
+  /* Live-Kanäle privat: nur Mitarbeiter dürfen beitreten (Regel in umzug/12_subunternehmen.sql). Gibt es die Regel noch nicht
+     bzw. lehnt der Server ab, fällt diese Sitzung auf den bisherigen offenen Kanal zurück – Mitarbeiter sind dann nach dem Skript nicht mehr dort. */
+  let RT_PRIV=true;
+  const rtDenied=(st,err)=>RT_PRIV&&st==='CHANNEL_ERROR'&&/unauthori|denied|permission|policy|private|forbidden|not allowed/i.test(String((err&&err.message)||err||''));
   let pres=null, presCb=null, presState={};
-  function presInit(){ if(pres||!session) return; pres=sb.channel('sonnenplan-live',{config:{presence:{key:session.user.id}}});
-    pres.on('presence',{event:'sync'},()=>{ presCb&&presCb(pres.presenceState()); }).subscribe(st=>{ if(st==='SUBSCRIBED') pres.track(presState).catch(()=>{}); }); }
+  function presInit(){ if(pres||!session) return; pres=sb.channel('sonnenplan-live',{config:{private:RT_PRIV,presence:{key:session.user.id}}});
+    pres.on('presence',{event:'sync'},()=>{ presCb&&presCb(pres.presenceState()); }).subscribe((st,err)=>{ if(st==='SUBSCRIBED') pres.track(presState).catch(()=>{});
+      if(rtDenied(st,err)){ RT_PRIV=false; try{ sb.removeChannel(pres); }catch(e){} pres=null; setTimeout(presInit,300); } }); }
   window.SB_PRES = { set(s){ presState=s; presInit(); if(pres&&pres.state==='joined') pres.track(s).catch(()=>{}); }, on(cb){ presCb=cb; presInit(); } };
   window.SB_SETPW = async pw=>{ const {error}=await sb.auth.updateUser({password:pw}); if(error) throw error; };
 
@@ -153,14 +158,14 @@
       const touched=new Set(); data.forEach(r=>{ if(!cache[r.coll]) return; const cur=cache[r.coll].get(r.id); seen(r.updated_at); if(busyDoc(r.coll,r.id)) return; if(cur&&JSON.stringify(cur)===JSON.stringify(r.data)) return; cache[r.coll].set(r.id,r.data); touched.add(r.coll); });
       touched.forEach(emit); }finally{ catching=false; } }
   function live(){ if(channel) return;
-    channel = sb.channel('docs-all',{config:{broadcast:{self:false,ack:false}}})
+    channel = sb.channel('docs-all',{config:{private:RT_PRIV,broadcast:{self:false,ack:false}}})
       .on('broadcast',{event:'chg'},m=>{ const p=m&&m.payload; if(!p||!p.coll||!cache[p.coll]) return; if(p.del){ cache[p.coll].delete(p.id); emit(p.coll); } else queueFetch(p.coll,p.id); })
       .on('postgres_changes',{event:'*',schema:'public',table:'docs'},p=>{
         const row=p.new&&p.new.coll?p.new:p.old; if(!row||!row.coll||!cache[row.coll]) return;
         if(p.eventType==='DELETE'){ cache[row.coll].delete(row.id); emit(row.coll); return; }
         if(!p.new||p.new.data==null||(p.errors&&p.errors.length)) { queueFetch(row.coll,row.id); return; } // zu groß / gekürzt → nachladen
         seen(p.new.updated_at); if(busyDoc(row.coll,row.id)) return; cache[row.coll].set(row.id,p.new.data); emit(row.coll); })
-      .subscribe(st=>{ const was=chReady; chReady=st==='SUBSCRIBED'; if(chReady&&was===false&&lastSync) catchUp(); // nach Neuverbindung Verpasstes holen
+      .subscribe((st,err)=>{ if(rtDenied(st,err)) RT_PRIV=false; const was=chReady; chReady=st==='SUBSCRIBED'; if(chReady&&was===false&&lastSync) catchUp(); // nach Neuverbindung Verpasstes holen
         if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED'){ setTimeout(()=>{ try{ sb.removeChannel(channel); }catch(e){} channel=null; live(); },2000); } }); }
   const ping = (coll,id,del) => { if(channel&&chReady) channel.send({type:'broadcast',event:'chg',payload:{coll,id,del:!!del}}).catch(()=>{}); };
   document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') catchUp(); });
@@ -2856,7 +2861,10 @@ const ROLE_PRESETS={
  monteur:{l:'Monteur',views:['dash','projects','todos','private','notif','week','orders','stock','files','hr'],noEdit:['projects','files'],ownTodos:true,admin:false,fineSet:'limited',info:'Projekte und Dateien ansehen, Dateien hochladen, eigene benennen, To-Do-Updates eintragen, nichts löschen; Terminplan, eigene + allgemeine To-Dos, Material & Lager, eigene Stempeluhr'},
  buero:{l:'Büro',views:['dash','projects','todos','private','chat','notif','week','files','offers','reports','orders','stock','sales','stamm','hr'],ownTodos:false,admin:false,info:'Projekte & Planung, Material & Lager, Verkauf, eigene HR-Seite'},
  buchhaltung:{l:'Buchhaltung',views:AREAS.map(a=>a[0]).filter(v=>!['templates','settings','activity','kfrei'].includes(v)),ownTodos:false,admin:true,info:'alles außer Vorlagen, Team & Einstellungen, Aktivität und Rechte'},
- admin:{l:'Admin',views:AREAS.map(a=>a[0]).filter(v=>v!=='kfrei'),ownTodos:false,admin:true,info:'alles (Freigabe der Kunden-Texte nur per eigenem Häkchen)'}};
+ admin:{l:'Admin',views:AREAS.map(a=>a[0]).filter(v=>v!=='kfrei'),ownTodos:false,admin:true,info:'alles (Freigabe der Kunden-Texte nur per eigenem Häkchen)'},
+ sub:{l:'Sub-Unternehmen',views:['projects','todos','notif'],noEdit:['projects'],ownTodos:true,admin:false,fineSet:'sub',info:'Externe Firma: nur die freigegebenen Projekte (Infos), eigene To-Dos darin und eigene Mitteilungen – sonst nichts. Serverseitig gesperrt mit Skript 12.'}};
+/* Sub-Unternehmen: nur Updates eintragen und eigene To-Dos abhaken – nichts anlegen, ändern oder löschen */
+const FINE_SUB={pin_off:false,p_notes:false,p_edit:false,p_del:false,t_all:false,t_projall:false,t_new:false,t_upd:true,t_done:true,t_edit:false,t_del:false,f_up:false,f_ren_own:false,f_ren_all:false,f_del:false,x_del:false};
 const ROLE_DEFAULT_BY_K={as:'monteur',moji:'monteur',hh:'buero',mk:'buero',js:'buero',pr:'buero',jp:'buchhaltung',ep:'admin',ave:'admin'};
 const ownTodosOnly=()=>!!ME&&!isAdmin()&&!fineOf(ME,'t_all'); // Feinrecht „Alle To-Dos sehen“ (Standard aus „nur eigene To-Dos“ der Rolle)
 /* Monteure: nur eigene To-Dos + noch nicht vergebene allgemeine To-Dos */
@@ -2864,9 +2872,12 @@ const taskOk=t=>!!t&&(!ownTodosOnly()||taskHas(t,ME)||(!!t.pool&&!t.who));
 /* Startseite für Monteure (z. B. Moji, ABou): ohne Projekt-Kacheln und Projekt-Timeline */
 const dashMonteur=()=>!!ME&&!isAdmin()&&(ownTodosOnly()||(permEff(ME)||{}).role==='monteur');
 // Rolle anwenden: Sehen + Bearbeiten wie die Voreinstellung, Admin-Häkchen, „nur eigene To-Dos“
-function rolePerm(role,old){ const R=ROLE_PRESETS[role]; if(!R) return {...(old||{}),role:''};
-  const o={...(old||{}),role,v2:true,v3:true,nfSet:true,views:R.views.slice(),edit:R.views.filter(v=>!['dash','activity','notif',...(R.noEdit||[])].includes(v)),admin:!!R.admin,ownTodos:!!R.ownTodos};
-  delete o.fine; if(R.fineSet==='limited') o.fine={...FINE_LIMITED}; return o; } // Rolle setzt auch die Einzelrechte zurück
+function rolePerm(role,old){ const R=ROLE_PRESETS[role]; if(!R) return {...(old||{}),role:''}; const ov=role==='sub'?null:rolePresetOv(role);
+  const o={...(old||{}),role,v2:true,v3:true,nfSet:true,views:(ov?ov.views:R.views).slice(),edit:ov?ov.edit.slice():R.views.filter(v=>!['dash','activity','notif',...(R.noEdit||[])].includes(v)),admin:ov?!!ov.admin:!!R.admin,ownTodos:ov?!!ov.ownTodos:!!R.ownTodos};
+  delete o.fine; if(ov&&ov.fine) o.fine={...ov.fine}; else if(R.fineSet==='limited') o.fine={...FINE_LIMITED}; else if(R.fineSet==='sub') o.fine={...FINE_SUB};
+  if(role==='sub') o.subPids=((old||{}).subPids||[]).slice(); else delete o.subPids; return o; } // Rolle setzt auch die Einzelrechte zurück
+/* Rollen-Vorlagen aus den aktuell verteilten Rechten (config.rolePresets[rolle] = {views,edit,fine,admin,ownTodos,from,at}) */
+const rolePresetOv=role=>{ const o=((S.config||{}).rolePresets||{})[role]; return o&&Array.isArray(o.views)&&Array.isArray(o.edit)?o:null; };
 queueMicrotask(()=>{ A.permPresetAll=()=>CHG.permPresetAll(); }); /* Knopf „Voreinstellungen übernehmen“ (A wird weiter unten angelegt) */
 /* Mitteilungen: bei früher gespeicherten Rechten (vor dieser Spalte) eingeschaltet, bis jemand das Häkchen setzt/entfernt (nfSet) */
 const nfLegacy=(p,l)=>p.nfSet||l.includes('notif')?l:[...l,'notif'];
@@ -2878,7 +2889,12 @@ const TAB_ME='Lager-Tablet (TAB)';
 const TAB_PERM={views:['stock','orders'],edit:[],admin:false,ownTodos:true,role:'tablet',v2:true,nfSet:true};
 const tabletEmails=()=>((S.config||{}).tabletAccounts||[]).map(e=>String(e||'').trim().toLowerCase()).filter(Boolean);
 const isTabletAcc=()=>MODE==='cloud'&&!!USER_EMAIL&&tabletEmails().includes(String(USER_EMAIL).trim().toLowerCase());
-const permEff=n=>n===TAB_ME?TAB_PERM:permOf(n)||(n&&isMonteurDefault(n)?rolePerm('monteur'):null);
+/* Sub-Unternehmen (extern): eigene Angaben kommen per Server-Funktion sub_me() – die Konfiguration ist für Sub-Konten serverseitig gesperrt */
+let SUB_SELF=null, SUB_TRIED=0;
+const SUB_PERM=()=>({...rolePerm('sub'),subPids:(SUB_SELF&&SUB_SELF.pids)||[]});
+async function subTry(){ if(SUB_SELF||SUB_TRIED>3||MODE!=='cloud'||!window.SB||!USER_EMAIL) return; SUB_TRIED++;
+  try{ const {data,error}=await window.SB.rpc('sub_me'); if(error||!data||!data.name) return; SUB_SELF={name:String(data.name),pids:Array.isArray(data.pids)?data.pids.map(String):[]}; ME=SUB_SELF.name; UI.view='projects'; scheduleRender(); }catch(e){} }
+const permEff=n=>n===TAB_ME?TAB_PERM:SUB_SELF&&n===SUB_SELF.name?SUB_PERM():permOf(n)||(n&&isMonteurDefault(n)?rolePerm('monteur'):null);
 const viewsOf=n=>{ const p=permEff(n); const l=p&&Array.isArray(p.views)?nfLegacy(p,permV2(n,p,p.views)):defaultViews(n); return limitedDefault(n)?[...new Set([...l,'projects','files'])]:l; }; // Moji/ABou: Vorgabe Projekte + Dateien sehen
 const editsOf=n=>{ const p=permEff(n); return p&&Array.isArray(p.edit)?permV2(n,p,p.edit):viewsOf(n); };
 const canEdit=a=>isAdmin()||(!!ME&&editsOf(ME).includes(a)&&viewsOf(ME).includes(a));
@@ -2934,7 +2950,7 @@ function fineGuard(coll,obj){ const prev=S[coll]&&S[coll][obj.id], keys=prev?new
   if(coll==='projects'){ if(!prev) return can('p_edit')?'':'Du darfst keine Projekte anlegen.'; if(can('p_edit')) return ''; if(!can('p_notes')) return 'Du darfst dieses Projekt nicht ändern.';
     for(const k of keys){ if(META0.includes(k)||['now','nowD'].includes(k)||!diff(k)) continue; if(k==='notes'||k==='updates'){ const a=String(prev[k]||'').replace(/\s+$/,''); if(String(obj[k]||'').startsWith(a)) continue; return 'Bestehende Notizen kannst du nicht ändern, nur neue ergänzen.'; } return 'Projektdaten darfst du nicht ändern – nur Notizen ergänzen.'; } return ''; }
   return ''; }
-function canSee(v){ if(v==='rights') return isBaseAdmin(); if(v==='hr') return true; /* Stempeln und Urlaub: für alle */ if(String(v).startsWith('f:')) v='files'; if(String(v).startsWith('st:')) v='stamm'; if(v==='fin'||String(v).startsWith('fi:')) return finOk(); if(String(v).startsWith('vk:')) v='sales'; if(v==='dash') return true; if(!ME) return MODE==='cloud'?false:v!=='activity'; /* online angemeldet, aber keinem Mitarbeiter zugeordnet: nichts außer Übersicht und eigener Stempeluhr */ const vs=viewsOf(ME);
+function canSee(v){ if(ME&&isSubMe()) return ['projects','project','todos','notif'].includes(String(v)); /* Sub-Unternehmen: sonst nichts */ if(v==='rights') return isBaseAdmin(); if(v==='hr') return true; /* Stempeln und Urlaub: für alle */ if(String(v).startsWith('f:')) v='files'; if(String(v).startsWith('st:')) v='stamm'; if(v==='fin'||String(v).startsWith('fi:')) return finOk(); if(String(v).startsWith('vk:')) v='sales'; if(v==='dash') return true; if(!ME) return MODE==='cloud'?false:v!=='activity'; /* online angemeldet, aber keinem Mitarbeiter zugeordnet: nichts außer Übersicht und eigener Stempeluhr */ const vs=viewsOf(ME);
   if(v==='kview') return isAdmin()||vs.includes('kview')||kfreiOk();
   if(v==='keys') return isAdmin()||vs.includes('keys');
   if(v==='project') return vs.includes('projects'); if(v==='pool') return vs.includes('todos'); if(v==='meetings') return vs.includes('meetings'); if(v==='calendar') return vs.includes('week'); return vs.includes(v); }
@@ -3113,7 +3129,8 @@ function setMe(name){
   ME=name; lsSet('sonnenplan-me',name); toast('Angemeldet als '+shortWho(name)+'.'); scheduleRender(); }
 function applyUserMap(){ if(MODE!=='cloud'||!USER_ID) return;
   if(USER_EMAIL&&S.config&&isTabletAcc()){ const base=KWHO&&KIOSK_ON()?KWHO:TAB_ME; if(ME!==base){ ME=base; scheduleRender(); } setTimeout(kioskTabletEnsure,400); return; }
-  if(USER_EMAIL){ if(!S.config) return; { const g=staffGoneByEmail(USER_EMAIL); if(g) return exitLock(g); } const n=staffByEmail(USER_EMAIL); if(n!==ME){ ME=n; if(n) lsSet('sonnenplan-me',n); scheduleRender(); }
+  if(SUB_SELF){ if(ME!==SUB_SELF.name){ ME=SUB_SELF.name; scheduleRender(); } return; }
+  if(USER_EMAIL){ if(!S.config){ subTry(); return; } { const g=staffGoneByEmail(USER_EMAIL); if(g) return exitLock(g); } const n=staffByEmail(USER_EMAIL); if(n!==ME){ ME=n; if(n) lsSet('sonnenplan-me',n); scheduleRender(); }
     if(!n&&!NOMATCH_SHOWN&&staff().length){ NOMATCH_SHOWN=true; setTimeout(()=>openSheet({title:'Konto keinem Mitarbeiter zugeordnet',html:`<div class="fld full">Die Anmeldung <b>${esc(USER_EMAIL)}</b> passt zu keinem Mitarbeiter: Das Kürzel vor dem @ stimmt mit keinem Kürzel überein.<div class="small muted" style="margin-top:8px">EP oder AvE tragen die E-Mail unter „Team & Einstellungen“ beim Mitarbeiter ein. Bis dahin werden Änderungen ohne Kürzel gespeichert.</div></div>`,saveLabel:'OK',onSave:()=>{}}),600); }
     return; }
   const m=(S.config||{}).userMap||{}; const n=m[USER_ID]||null; if(n!==ME){ ME=n; if(n) lsSet('sonnenplan-me',n); scheduleRender(); } if(!n&&S.config) askMe(); }
@@ -3141,7 +3158,7 @@ function liveToast(h){ let box=$('#liveBox'); if(!box){ box=document.createEleme
 // Wo bin ich gerade / tippe ich? (an alle anderen über Supabase Presence)
 let LIVE_TY=0, LIVE_LAST='';
 function liveWhere(){ const t=SHEET&&SHEET.title; if(t) return String(t).slice(0,60); const p=UI.view==='project'&&S.projects[UI.pid]; return p?'Projekt '+p.name:VIEW_T[UI.view]||(NAV.find(n=>n[0]===UI.view)||[])[1]||'Übersicht'; }
-function livePush(){ if(!window.SB_PRES||!ME) return; const s={k:meK(),w:liveWhere(),ty:Date.now()-LIVE_TY<6000?1:0}, sig=JSON.stringify(s); if(sig===LIVE_LAST) return; LIVE_LAST=sig; window.SB_PRES.set({...s,t:Date.now()}); }
+function livePush(){ if(!window.SB_PRES||!ME||isSubMe()) return; const s={k:meK(),w:liveWhere(),ty:Date.now()-LIVE_TY<6000?1:0}, sig=JSON.stringify(s); if(sig===LIVE_LAST) return; LIVE_LAST=sig; window.SB_PRES.set({...s,t:Date.now()}); }
 setInterval(livePush,2500);
 document.addEventListener('input',e=>{ if(!e.target.matches||!e.target.matches('input,textarea,[contenteditable]')) return; const fresh=Date.now()-LIVE_TY>5000; LIVE_TY=Date.now(); if(fresh) livePush(); },true);
 setTimeout(()=>{ if(window.SB_PRES) window.SB_PRES.on(st=>{ const me=meK(); LIVE_PEERS=Object.values(st||{}).map(a=>a[a.length-1]).filter(x=>x&&x.k&&x.k!==me); const el=$('#livePeers'); if(el) el.innerHTML=livePeersHtml(); }); },3000);
@@ -3813,12 +3830,16 @@ function go(view,pid){ UI.view=view; if(pid!==undefined) UI.pid=pid; saveUI(); c
 const projOwner=p=>String(p.privBy||p.by||'');
 // Sichtbarkeit (p.vis): leer/all = alle, me = niemand außer der Person, die es eingeschränkt hat, sel = zusätzlich die angehakten Mitarbeiter (share). Unabhängig von der Kategorie.
 const projRestr=p=>!!p&&(p.vis==='me'||p.vis==='sel'||p.cat==='internp');
-function projVis(p){ if(!projRestr(p)) return true; if(!ME) return false; const k=meK().toLowerCase(); return projOwner(p).toLowerCase()===k||(p.vis!=='me'&&(p.share||[]).some(n=>shortWho(n).toLowerCase()===k)); }
+const isSubN=n=>!!n&&(permEff(n)||{}).role==='sub';
+const isSubMe=()=>isSubN(ME);
+const subPidsOf=n=>((permEff(n)||{}).subPids)||[];
+function projVis(p){ if(ME&&isSubMe()) return !!p&&subPidsOf(ME).includes(p.id); if(!projRestr(p)) return true; if(!ME) return false; const k=meK().toLowerCase(); return projOwner(p).toLowerCase()===k||(p.vis!=='me'&&(p.share||[]).some(n=>shortWho(n).toLowerCase()===k)); }
 // Kleines Schloss neben dem Titel eingeschränkter (interner) Projekte; Tooltip sagt, wer es sieht
 const projLock=p=>{ if(!projRestr(p)) return ''; const o=projOwner(p), sh=p.vis==='me'?[]:(p.share||[]).map(shortWho); return `<span class="p-lock" title="${esc('Internes Projekt – sichtbar nur für '+[o,...sh].filter(Boolean).join(', '))}" aria-label="Internes Projekt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>`; };
 const projVisId=id=>{ const p=id&&S.projects[id]; return !p||projVis(p); };
 const PID_COLLS=new Set(['tasks','orders','events','offers','reports','sales','files','meetings','psum','pms']);
-const arr = c=>{ let v=Object.values(S[c]||{}); if(c==='tasks'&&ownTodosOnly()&&!(UI.view==='project'&&can('t_projall'))) v=v.filter(taskOk); /* Feinrecht „Im Projekt alle To-Dos sehen“ */ if(c==='projects') return v.filter(projVis); if(PID_COLLS.has(c)&&S.projects&&Object.values(S.projects).some(projRestr)) return v.filter(x=>!x||!x.pid||projVisId(x.pid)); return v; };
+const SUB_COLLS=new Set(['projects','tasks']);
+const arr = c=>{ let v=Object.values(S[c]||{}); if(ME&&isSubMe()){ if(!SUB_COLLS.has(c)) return []; if(c==='tasks') return v.filter(t=>t&&subPidsOf(ME).includes(t.pid)&&taskHas(t,ME)); } if(c==='tasks'&&ownTodosOnly()&&!(UI.view==='project'&&can('t_projall'))) v=v.filter(taskOk); /* Feinrecht „Im Projekt alle To-Dos sehen“ */ if(c==='projects') return v.filter(projVis); if(PID_COLLS.has(c)&&S.projects&&Object.values(S.projects).some(projRestr)) return v.filter(x=>!x||!x.pid||projVisId(x.pid)); return v; };
 const INTERN='intern'; // Bestellungen ohne Kundenprojekt (Lager, Büro, Werkstatt)
 const projName = id=>{ if(id===INTERN) return 'Haus intern'; const p=S.projects[id]; return p&&projVis(p)? p.name : '' };
 // Austritt: s.exit = letzter Arbeitstag. Ab dem Tag danach ist die Person aus allen Auswahllisten raus (staff), bleibt aber für Einstellungen und Personalakte erhalten (staffAll).
@@ -4682,7 +4703,7 @@ function vProject(){
   const p=S.projects[UI.pid]&&projVis(S.projects[UI.pid])?S.projects[UI.pid]:null; if(!p) return head('Projekt nicht gefunden','')+'<div class="card"><div class="empty">Dieses Projekt existiert nicht mehr. <button class="btn" data-act="nav" data-v="projects">Zur Liste</button></div></div>';
   const pr=progress(p), tasks=arr('tasks').filter(t=>t.pid===p.id), orders=arr('orders').filter(o=>o.pid===p.id), evs=arr('events').filter(e=>e.pid===p.id), offers=arr('offers').filter(o=>o.pid===p.id), reps=arr('reports').filter(r=>r.pid===p.id);
   const pp=pipe(p), cat=catOf(p);
-  const tabs=[['status','Status',pp.work+'/'+pp.total],['timeline','Timeline',''],['ablauf','Checklisten',pr.done+'/'+pr.tot],...(mscOn(p)?[['msc','MS-Checkliste',mscCount(p)]]:[]),['formulare','Formulare',''],['todos','To-Dos',tasks.filter(t=>!t.done).length],['termine','Termine',projAgenda(p,TODAY(),'9999').filter(i=>i.k!=='todo'&&i.k!=='lief'&&i.k!=='proj').length],['material','Material',orders.length],['rapporte','Tagesrapporte',reps.length],['dateien','Dateien',allFiles().filter(f=>f.pid===p.id).length],...(canSee('kview')&&!isIntern(p)?[['kunde','Kunden-Ansicht',kvPendList(kvOf(p.id)).length?'⏳':'']]:[]),['verlauf','Verlauf',''],['infos','Infos','']];
+  const tabs=[['status','Status',pp.work+'/'+pp.total],['timeline','Timeline',''],['ablauf','Checklisten',pr.done+'/'+pr.tot],...(mscOn(p)?[['msc','MS-Checkliste',mscCount(p)]]:[]),['formulare','Formulare',''],['todos','To-Dos',tasks.filter(t=>!t.done).length],['termine','Termine',projAgenda(p,TODAY(),'9999').filter(i=>i.k!=='todo'&&i.k!=='lief'&&i.k!=='proj').length],['material','Material',orders.length],['rapporte','Tagesrapporte',reps.length],['dateien','Dateien',allFiles().filter(f=>f.pid===p.id).length],...(canSee('kview')&&!isIntern(p)?[['kunde','Kunden-Ansicht',kvPendList(kvOf(p.id)).length?'⏳':'']]:[]),['verlauf','Verlauf',''],['infos','Infos','']].filter(t=>!isSubMe()||['infos','todos'].includes(t[0])); if(isSubMe()&&!['infos','todos'].includes(UI.ptab)) UI.ptab='infos'; /* Sub-Unternehmen: nur Infos und eigene To-Dos */
   let body=''; if(UI.ptab==='angebote') UI.ptab='dateien';
   if(UI.ptab==='status') body=projStatus(p);
   else if(UI.ptab==='ablauf') body=`<div class="row ck-bar"><span class="small muted">Haken setzen und Bemerkungen eintragen wird sofort gespeichert. Drucken öffnet den Druckdialog, dort „Als PDF speichern“ wählen.</span><span class="spacer"></span>${flowId(p)!=='ms'&&mscOk()?`<button class="btn sm" data-act="mscOnTog" data-pid="${p.id}" title="Detaillierte Mittelspannungs-Checkliste mit Steckbrief, Verantwortlichen und Blockern">${(p.msc||{}).on?'MS-Checkliste ausblenden':'⚡ MS-Checkliste aktivieren'}</button>`:''}<button class="btn sun sm" data-act="ckPrint" data-pid="${p.id}">${ic('report')}Alle Checklisten drucken / PDF</button></div>`+projPhaseNav(pr)+projAblauf(p,pr);
@@ -7968,22 +7989,47 @@ const rtOpen=k=>{ if(!UI.rtOpen){ try{ UI.rtOpen=JSON.parse(lsGet('sonnenplan-rt
 function permBase(n){ const perms={...((S.config||{}).perms||{})}, vs=viewsOf(n), es=editsOf(n), fine={}; FINE.forEach(([,k])=>{ fine[k]=fineOf(n,k); });
   const p={...(perms[n]||{}),views:vs,edit:es,v2:true,v3:true,nfSet:true,fine}; return {perms,p}; }
 queueMicrotask(()=>{ Object.assign(A,{ rtOpen:d=>{ rtOpen(d.v); const s=new Set(UI.rtOpen); if(s.has(d.v)) s.delete(d.v); else s.add(d.v); UI.rtOpen=[...s]; lsSet('sonnenplan-rtopen',JSON.stringify(UI.rtOpen)); render(); } });
-  Object.assign(CHG,{ permFine:(d,el)=>{ if(!isBaseAdmin()) return; const {perms,p}=permBase(d.n); p.role=''; p.fine[d.v]=el.checked; perms[d.n]=p; putConfig({...(S.config||{}),perms});
+  Object.assign(CHG,{ permFine:(d,el)=>{ if(!isBaseAdmin()) return; if(isSubN(d.n)){ toast('Sub-Unternehmen haben feste Rechte. Zum Ändern zuerst die Rolle umstellen.'); render(); return; } const {perms,p}=permBase(d.n); p.role=''; p.fine[d.v]=el.checked; perms[d.n]=p; putConfig({...(S.config||{}),perms});
     toast(shortWho(d.n)+': „'+((FINE.find(f=>f[1]===d.v)||[])[2]||d.v)+'“ '+(el.checked?'erlaubt.':'nicht erlaubt.')); } }); });
 function vRights(){
   if(!isBaseAdmin()) return head('Rechte','')+'<div class="card"><div class="empty">Nur EP und AvE können Rechte verteilen.</div></div>';
   const st=staff();
-  return head('Admin: Rechte','Wer sieht welche Rubrik – und wer darf alles bearbeiten und löschen',`<button class="btn sun" data-act="permPresetAll" title="AS (ABou), Moji = Monteur · HH, MK, JS, PR = Büro · JP = Buchhaltung · EP, AvE = Admin">Voreinstellungen übernehmen</button>`)+`<div class="card rt-presets"><div class="card-b">${Object.values(ROLE_PRESETS).map(r=>`<div><b>${esc(r.l)}</b> <span class="small muted">${esc(r.info)}</span></div>`).join('')}<div class="small muted" style="margin-top:6px">Rolle wählen setzt die Häkchen; danach kann man pro Person einzeln anpassen (dann steht dort individuell).</div></div></div>`+
+  const RPO=(S.config||{}).rolePresets||{};
+  return head('Admin: Rechte','Wer sieht welche Rubrik – und wer darf alles bearbeiten und löschen',`<button class="btn" data-act="rolePresetSave" title="Die Rechte, wie sie gerade je Person verteilt sind, als Standard-Vorlage der jeweiligen Rolle speichern">💾 Aktuelle Rechte als Rollen-Vorlagen übernehmen</button><button class="btn sun" data-act="permPresetAll" title="AS (ABou), Moji = Monteur · HH, MK, JS, PR = Büro · JP = Buchhaltung · EP, AvE = Admin">Voreinstellungen übernehmen</button>`)+`<div class="card rt-presets"><div class="card-b">${Object.entries(ROLE_PRESETS).map(([k,r])=>`<div><b>${esc(r.l)}</b> <span class="small muted">${RPO[k]?`eigene Vorlage (von ${esc(shortWho(RPO[k].from||''))}, ${esc(fmtD(String(RPO[k].at||'').slice(0,10)))}): ${RPO[k].views.length} Rubriken sichtbar, ${RPO[k].edit.length} bearbeitbar${RPO[k].admin?', Admin':''}${RPO[k].ownTodos?', nur eigene To-Dos':''} <button type="button" class="lnk small" data-act="rolePresetStd" data-v="${k}">Standard</button>`:esc(r.info)}</span></div>`).join('')}<div class="small muted" style="margin-top:6px">Rolle wählen setzt die Häkchen; danach kann man pro Person einzeln anpassen (dann steht dort individuell).</div></div></div>`+
    (()=>{ const o=$('#rtScroll'); if(o) UI.rtX=o.scrollLeft; const x=UI.rtX||0; if(x) setTimeout(()=>{ const s=$('#rtScroll'); if(s) s.scrollLeft=x; },0); return ''; })()+
    `<div class="card"><div class="tbl-wrap" id="rtScroll"><table class="tbl rights"><thead><tr><th>Mitarbeiter</th><th>Rolle</th><th title="Alles bearbeiten und löschen (wie EP/AvE)">Admin</th>${[...AREAS,['allg','Weitere Rechte']].map(([k,l])=>`<th class="rt-h ${rtOpen(k)?'rt-on':''}"><span>${esc(l)}</span>${FINE_AREAS.includes(k)?`<button type="button" class="rt-x" data-act="rtOpen" data-v="${k}" aria-expanded="${rtOpen(k)}" title="${rtOpen(k)?'Einzelrechte zuklappen':'Einzelrechte aufklappen'}">${rtOpen(k)?'◂':'▸'} Details</button>`:''}</th>${rtOpen(k)?FINE.filter(f=>f[0]===k).map(f=>`<th class="rt-h rt-f"><span>${esc(f[2])}</span></th>`).join(''):''}`).join('')}</tr></thead><tbody>
    ${st.map(s=>{ const base=ADMINS.includes(shortWho(s.name)), p=permEff(s.name)||{}, vs=viewsOf(s.name), es=editsOf(s.name), adm=base||p.admin;
      const fineTds=k=>rtOpen(k)?FINE.filter(f=>f[0]===k).map(([,fk,fl])=>`<td class="c rt-f">${adm?'<span class="pm">✓</span>':`<input type="checkbox" class="ck" data-chg="permFine" data-n="${esc(s.name)}" data-v="${fk}" ${fineOf(s.name,fk)?'checked':''} aria-label="${esc(fl)}: ${esc(s.name)}">`}</td>`).join(''):'';
-     return `<tr><td><b>${esc(s.name)}</b><div class="small muted">${esc(ROLES[s.role]||s.role||'')}</div></td><td>${base?'<span class="pill sun">Admin</span>':`<select class="inp rt-role" data-chg="permRole" data-n="${esc(s.name)}" aria-label="Rolle: ${esc(s.name)}"><option value="">individuell</option>${Object.entries(ROLE_PRESETS).map(([k,r])=>`<option value="${k}" ${p.role===k?'selected':''}>${esc(r.l)}</option>`).join('')}</select>`}</td>
+     return `<tr><td><b>${esc(s.name)}</b><div class="small muted">${esc(ROLES[s.role]||s.role||'')}</div></td><td>${base?'<span class="pill sun">Admin</span>':`<select class="inp rt-role" data-chg="permRole" data-n="${esc(s.name)}" aria-label="Rolle: ${esc(s.name)}"><option value="">individuell</option>${Object.entries(ROLE_PRESETS).map(([k,r])=>`<option value="${k}" ${p.role===k?'selected':''}>${esc(r.l)}</option>`).join('')}</select>${p.role==='sub'?`<button type="button" class="btn sm ${(p.subPids||[]).length?'':'sun'}" style="margin-top:4px" data-act="subPick" data-n="${esc(s.name)}" title="Freigegebene Projekte wählen">📁 ${(p.subPids||[]).length} Projekt${(p.subPids||[]).length===1?'':'e'}</button>${String(s.email||'').trim()?'':'<div class="small warn-t">E-Mail fehlt (Team & Einstellungen)</div>'}`:''}`}</td>
        <td class="c">${base?'<span class="pill sun">immer</span>':`<input type="checkbox" class="ck" data-chg="permAdmin" data-n="${esc(s.name)}" ${p.admin?'checked':''} aria-label="Admin: ${esc(s.name)}">`}</td>
        ${AREAS.map(([k,l])=>k==='dash'?'<td class="c"><span class="pm">👁 ✓</span></td>':k==='kfrei'?(shortWho(s.name)==='AvE'?'<td class="c"><span class="pill sun">immer</span></td>':`<td class="c"><label class="pm" title="darf Kunden-Texte freigeben"><input type="checkbox" class="ck" data-chg="permView" data-n="${esc(s.name)}" data-v="kfrei" ${vs.includes('kfrei')?'checked':''} aria-label="Kunden-Texte freigeben: ${esc(s.name)}">✓</label></td>`):`<td class="c"><label class="pm" title="sehen"><input type="checkbox" class="ck" data-chg="permView" data-n="${esc(s.name)}" data-v="${k}" ${vs.includes(k)?'checked':''} ${base?'disabled':''} aria-label="${esc(l)} sehen: ${esc(s.name)}">👁</label>${['private','activity','dash','notif'].includes(k)?'':`<label class="pm" title="bearbeiten / löschen"><input type="checkbox" class="ck" data-chg="permEdit" data-n="${esc(s.name)}" data-v="${k}" ${adm||es.includes(k)?'checked':''} ${adm||!vs.includes(k)?'disabled':''} aria-label="${esc(l)} bearbeiten: ${esc(s.name)}">✎</label>`}${!adm&&FINE_AREAS.includes(k)&&FINE.some(f=>f[0]===k&&!['t_all','t_projall','pin_off'].includes(f[1])&&!fineOf(s.name,f[1]))&&(es.includes(k)||FINE.some(f=>f[0]===k&&fineOf(s.name,f[1])))?'<span class="rt-part" title="Eingeschränkt – „Details“ aufklappen">◐</span>':''}</td>`+fineTds(k)).join('')}<td class="c small muted">${adm?'alles':''}</td>${fineTds('allg')}</tr>`; }).join('')}
    </tbody></table></div>
    <div class="card-b small muted">👁 = Rubrik sehen · ✎ = in der Rubrik anlegen, ändern und löschen. „▸ Details“ klappt Einzelrechte auf (z. B. nur Updates eintragen, nur eigene Dateien umbenennen, nichts löschen) – ✎ setzt alle Einzelrechte der Rubrik auf einmal. Admin = darf überall alles. Änderungen gelten sofort. Die Rechte-Seite sehen nur EP und AvE. Private To-Dos bleiben immer privat. „Kunden-Ansicht: Texte freigeben“ = darf Texte für die Kundenseite freigeben (AvE immer, weitere nur per Häkchen – auch Admins).</div></div>`;
 }
+/* Sub-Unternehmen: freigegebene Projekte wählen (config.perms[Name].subPids). Die Datenbank liefert dem Konto danach NUR diese Projekte,
+   die ihm darin zugewiesenen To-Dos und seine eigenen Mitteilungen (umzug/12_subunternehmen.sql). */
+function subPick(n){ if(!isBaseAdmin()) return; const p=permEff(n)||{}, have=new Set(p.subPids||[]), L=Object.values(S.projects||{}).filter(x=>x&&x.name).sort((a,b)=>(have.has(b.id)-have.has(a.id))||String(a.name).localeCompare(String(b.name),'de'));
+  openSheet({title:'Projekte für '+n+' freigeben',wide:1,html:`<div class="fld full"><div class="hint">Das Sub-Unternehmen sieht nur diese Projekte (Infos), die ihm darin zugewiesenen To-Dos und seine eigenen Mitteilungen – sonst nichts. Andere To-Dos, Dateien, Kunden, Preise, Team und alle übrigen Bereiche bleiben gesperrt.${String((staff().find(s=>s.name===n)||{}).email||'').trim()?'':' <b>Wichtig:</b> Beim Mitarbeiter unter „Team & Einstellungen“ die Anmelde-E-Mail des Sub-Unternehmens eintragen.'}</div></div>
+    <div class="fld full"><input id="sp_q" class="inp" type="search" placeholder="Projekt suchen"></div><div class="fld full"><div class="kv-pkl">${L.map(x=>`<label class="mt-opt kv-pk" data-q="${esc((x.name+' '+(x.nr||'')+' '+(x.place||'')).toLowerCase())}"><input type="checkbox" class="ck sp-c" value="${esc(x.id)}" ${have.has(x.id)?'checked':''}><span><b>${esc(x.name)}</b> <span class="small muted">${esc([x.nr,String(x.place||'').split('\n')[0]].filter(Boolean).join(' · '))}</span></span></label>`).join('')||'<div class="empty">Keine Projekte.</div>'}</div></div>`,saveLabel:'Freigeben',
+    onSave:()=>{ const ids=[...document.querySelectorAll('.sp-c:checked')].map(c=>c.value), perms={...((S.config||{}).perms||{})}; perms[n]={...rolePerm('sub',perms[n]),subPids:ids}; putConfig({...(S.config||{}),perms});
+      const added=ids.filter(id=>!have.has(id)), k=shortWho(n); added.forEach(id=>{ const pr=S.projects[id]; if(pr&&k) nfSend(k,{type:'sub_proj',c:'projects',rid:id,pid:id,prio:'info',stamp:TODAY()+'|'+id,title:'Projekt freigegeben',text:'Das Projekt „'+pr.name+'“ wurde für dich freigegeben.'}); });
+      toast(shortWho(n)+': '+ids.length+' Projekt'+(ids.length===1?'':'e')+' freigegeben.'+(added.length?' Benachrichtigung verschickt.':'')); }});
+  const q=$('#sp_q'); if(q) q.addEventListener('input',()=>{ const v=q.value.trim().toLowerCase(); document.querySelectorAll('.kv-pk').forEach(l=>{ l.style.display=!v||l.dataset.q.includes(v)?'':'none'; }); }); }
+/* Aktuelle Rechte als Rollen-Vorlagen: je Rolle die Einstellung einer Person übernehmen (Sub-Unternehmen bleibt fest – Sicherheitsrolle) */
+function rolePresetSheet(){ if(!isBaseAdmin()) return; const st=staff().filter(s=>!ADMINS.includes(shortWho(s.name))), roles=Object.entries(ROLE_PRESETS).filter(([k])=>k!=='sub');
+  const cands=k=>{ const r=ROLE_PRESETS[k]; return st.filter(s=>{ const p=permEff(s.name)||{}, sk=String(shortWho(s.name)).toLowerCase(); return p.role===k||(!p.role&&ROLE_DEFAULT_BY_K[sk]===k)||(!p.role&&String(ROLES[s.role]||s.role||'').toLowerCase()===r.l.toLowerCase())||(k==='admin'&&p.admin&&!p.role); }); };
+  const sig=n=>JSON.stringify([viewsOf(n).slice().sort(),editsOf(n).slice().sort(),FINE.map(f=>fineOf(n,f[1])?1:0).join(''),!!(permEff(n)||{}).admin]);
+  const sum=n=>{ const p=permEff(n)||{}; return viewsOf(n).length+' Rubriken sichtbar, '+editsOf(n).filter(v=>viewsOf(n).includes(v)).length+' bearbeitbar'+(p.admin?', Admin':'')+(p.ownTodos?', nur eigene To-Dos':''); };
+  openSheet({title:'Aktuelle Rechte als Rollen-Vorlagen übernehmen',wide:1,html:`<div class="fld full"><div class="small muted">Je Rolle wird die Einstellung der gewählten Person (Sehen, Bearbeiten, Einzelrechte, Admin, nur eigene To-Dos) zur neuen Standard-Vorlage. Wer die Rolle künftig bekommt, erhält genau diese Rechte. Bestehende Personen ändern sich dabei nicht. „Sub-Unternehmen“ bleibt fest eingestellt.</div></div>
+    ${roles.map(([k,r])=>{ const c=cands(k), diff=c.length>1&&new Set(c.map(s=>sig(s.name))).size>1, def=c[0]?c[0].name:'';
+      return `<div class="fld full rp-row"><label for="rp_${k}"><b>${esc(r.l)}</b>${c.length?` <span class="small muted">· in dieser Rolle: ${esc(c.map(s=>shortWho(s.name)).join(', '))}</span>`:''}</label><select id="rp_${k}" class="inp rp-sel" data-k="${k}"><option value="">– nicht ändern –</option>${st.map(s=>`<option value="${esc(s.name)}" ${s.name===def?'selected':''}>${esc(s.name)}${c.some(x=>x.name===s.name)?' ★':''}</option>`).join('')}</select>
+        <div class="small muted rp-sum" id="rp_s_${k}">${def?esc(sum(def)):''}</div>${diff?'<div class="small warn-t">Die Personen in dieser Rolle haben unterschiedliche Rechte – bitte die passende Person wählen.</div>':''}</div>`; }).join('')}`,saveLabel:'Als Vorlagen speichern',
+    onSave:()=>{ const all={...((S.config||{}).rolePresets||{})}, done=[]; document.querySelectorAll('.rp-sel').forEach(sel=>{ const n=sel.value, k=sel.dataset.k; if(!n) return; const p=permEff(n)||{};
+        all[k]={views:viewsOf(n).slice(),edit:editsOf(n).filter(v=>viewsOf(n).includes(v)),fine:Object.fromEntries(FINE.map(f=>[f[1],!!fineOf(n,f[1])])),admin:!!p.admin,ownTodos:!!p.ownTodos,from:n,at:new Date().toISOString()}; done.push(ROLE_PRESETS[k].l+' ← '+shortWho(n)); });
+      if(!done.length){ toast('Nichts ausgewählt.'); return false; } putConfig({...(S.config||{}),rolePresets:all}); toast('Rollen-Vorlagen gespeichert: '+done.join(', ')+'.'); }});
+  document.querySelectorAll('.rp-sel').forEach(sel=>sel.addEventListener('change',()=>{ const o=$('#rp_s_'+sel.dataset.k); if(o) o.textContent=sel.value?sum(sel.value):''; })); }
+queueMicrotask(()=>Object.assign(A,{ subPick:d=>subPick(d.n), rolePresetSave:()=>rolePresetSheet(),
+  rolePresetStd:d=>{ if(!isBaseAdmin()) return; const all={...((S.config||{}).rolePresets||{})}; delete all[d.v]; putConfig({...(S.config||{}),rolePresets:all}); toast(ROLE_PRESETS[d.v].l+': wieder Standard-Vorlage.'); } }));
 
 /* ========== Chat: Team-Raum und Direktnachrichten ========== */
 const chatKey=n=>shortWho(n);
@@ -9128,13 +9174,13 @@ function msAsk(pid,list){ if(SHEET){ setTimeout(()=>msAsk(pid,list),1200); retur
   openSheet({title:'Status abhaken? · '+p.name,html:`<div class="fld full"><div class="small muted" style="margin-bottom:8px">Nach dem letzten Eintrag könnte dieser Schritt erreicht sein. Bitte kurz prüfen:</div>${open.map((s,i)=>`<div class="sug sug-st"><input type="checkbox" class="ck" id="msq_c${i}" checked aria-label="abhaken"><div style="min-width:0"><b>${esc(PIPE[s.n-1])}</b>${s.why?`<div class="small muted">„${esc(s.why)}“</div>`:''}</div><input class="inp" type="date" id="msq_d${i}" value="${esc(s.date)}" aria-label="Datum"></div>`).join('')}</div>`,saveLabel:'Abhaken',
     onSave:()=>{ const c=clone(S.projects[pid]); if(!c) return; let n=0; const msgs=[], no=msNoGet(); open.forEach((s,i)=>{ if($('#msq_c'+i).checked){ const m=applyMs(c,s.n,$('#msq_d'+i).value||TODAY()); if(m) msgs.push(m); n++; } else no[pid+'|'+s.n]=TODAY(); }); lsSet('sonnenplan-msno',JSON.stringify(no)); if(n){ put('projects',c); toast('Status: '+open.filter((s,i)=>$('#msq_c'+i).checked).map(s=>PIPE[s.n-1]).join(', ')+(msgs.length?' · '+msgs.join(' '):'')); } }}); }
 const CHG = {
- permView:(d,el)=>{ if(!isBaseAdmin()) return; const {perms,p}=permBase(d.n); p.role=''; const vs=new Set(p.views); if(el.checked) vs.add(d.v); else vs.delete(d.v); p.views=[...vs]; perms[d.n]=p; putConfig({...(S.config||{}),perms}); },
+ permView:(d,el)=>{ if(!isBaseAdmin()) return; if(isSubN(d.n)){ toast('Sub-Unternehmen haben feste Rechte. Zum Ändern zuerst die Rolle umstellen.'); render(); return; } const {perms,p}=permBase(d.n); p.role=''; const vs=new Set(p.views); if(el.checked) vs.add(d.v); else vs.delete(d.v); p.views=[...vs]; perms[d.n]=p; putConfig({...(S.config||{}),perms}); },
  // ✎ setzt auch alle Einzelrechte dieser Rubrik (Details) auf einmal
- permEdit:(d,el)=>{ if(!isBaseAdmin()) return; const {perms,p}=permBase(d.n); const es=new Set(p.edit); if(el.checked) es.add(d.v); else es.delete(d.v); p.edit=[...es];
+ permEdit:(d,el)=>{ if(!isBaseAdmin()) return; if(isSubN(d.n)){ toast('Sub-Unternehmen haben feste Rechte. Zum Ändern zuerst die Rolle umstellen.'); render(); return; } const {perms,p}=permBase(d.n); const es=new Set(p.edit); if(el.checked) es.add(d.v); else es.delete(d.v); p.edit=[...es];
    FINE.filter(f=>f[0]===d.v&&!['t_all','t_projall','pin_off'].includes(f[1])).forEach(([,k])=>{ p.fine[k]=el.checked; }); perms[d.n]=p; putConfig({...(S.config||{}),perms}); },
  permRole:(d,el)=>{ if(!isBaseAdmin()) return; const perms={...((S.config||{}).perms||{})}; perms[d.n]=rolePerm(el.value,perms[d.n]); putConfig({...(S.config||{}),perms}); toast(shortWho(d.n)+': '+(el.value?ROLE_PRESETS[el.value].l:'individuell')+'.'); },
  permPresetAll:()=>{ if(!isBaseAdmin()) return; const perms={...((S.config||{}).perms||{})}, done=[]; staff().forEach(s=>{ const k=String(shortWho(s.name)).toLowerCase(), r=ROLE_DEFAULT_BY_K[k]; if(!r||ADMINS.includes(shortWho(s.name))) return; perms[s.name]=rolePerm(r,perms[s.name]); done.push(shortWho(s.name)+' = '+ROLE_PRESETS[r].l); }); putConfig({...(S.config||{}),perms}); toast(done.length?'Übernommen: '+done.join(', '):'Keine passenden Kürzel gefunden.'); },
- permAdmin:(d,el)=>{ if(!isBaseAdmin()) return; const perms={...((S.config||{}).perms||{})}; perms[d.n]={...(perms[d.n]||{}),views:viewsOf(d.n),admin:el.checked}; putConfig({...(S.config||{}),perms}); toast(shortWho(d.n)+(el.checked?' ist jetzt Admin.':' ist kein Admin mehr.')); },
+ permAdmin:(d,el)=>{ if(!isBaseAdmin()) return; if(isSubN(d.n)){ toast('Sub-Unternehmen haben feste Rechte. Zum Ändern zuerst die Rolle umstellen.'); render(); return; } const perms={...((S.config||{}).perms||{})}; perms[d.n]={...(perms[d.n]||{}),views:viewsOf(d.n),admin:el.checked}; putConfig({...(S.config||{}),perms}); toast(shortWho(d.n)+(el.checked?' ist jetzt Admin.':' ist kein Admin mehr.')); },
  wvlDate:(d,el)=>{ const p=clone(S.projects[d.id]); if(!p||!el.value) return; p.wvl=el.value; put('projects',p); toast('Neue Wiedervorlage: '+fmtD(el.value)); },
  privToggle:(d,el)=>{ const t=S.priv[d.id]; if(!t) return; privPut({...t,done:el.checked,state:el.checked?'erledigt':'offen',doneAt:el.checked?new Date().toISOString():''}); },
  projFlow:(d,el)=>{ const p=clone(S.projects[d.pid]); if(!p) return; p.flow=el.value; put('projects',p); toast('Ablauf: '+FLOWS[el.value].n+'. Next Step: '+(pipe(p).nextLabel||'–')); },
