@@ -2865,7 +2865,7 @@ const ROLE_PRESETS={
  admin:{l:'Admin',views:AREAS.map(a=>a[0]).filter(v=>v!=='kfrei'),ownTodos:false,admin:true,info:'alles (Freigabe der Kunden-Texte nur per eigenem Häkchen)'},
  sub:{l:'Sub-Unternehmen',views:['projects','todos','notif'],noEdit:['projects'],ownTodos:true,admin:false,fineSet:'sub',info:'Externe Firma: nur die freigegebenen Projekte (Infos), eigene To-Dos darin und eigene Mitteilungen – sonst nichts. Serverseitig gesperrt mit Skript 12.'}};
 /* Sub-Unternehmen: nur Updates eintragen und eigene To-Dos abhaken – nichts anlegen, ändern oder löschen */
-const FINE_SUB={pin_off:false,p_notes:false,p_edit:false,p_del:false,t_all:false,t_projall:false,t_new:false,t_upd:true,t_done:true,t_edit:false,t_del:false,f_up:false,f_ren_own:false,f_ren_all:false,f_del:false,x_del:false};
+const FINE_SUB={pin_off:false,p_notes:false,p_edit:false,p_del:false,t_all:true,t_projall:true,t_new:false,t_upd:true,t_done:true,t_edit:false,t_del:false,f_up:false,f_ren_own:false,f_ren_all:false,f_del:false,x_del:false};
 const ROLE_DEFAULT_BY_K={as:'monteur',moji:'monteur',hh:'buero',mk:'buero',js:'buero',pr:'buero',jp:'buchhaltung',ep:'admin',ave:'admin'};
 const ownTodosOnly=()=>!!ME&&!isAdmin()&&!fineOf(ME,'t_all'); // Feinrecht „Alle To-Dos sehen“ (Standard aus „nur eigene To-Dos“ der Rolle)
 /* Monteure: nur eigene To-Dos + noch nicht vergebene allgemeine To-Dos */
