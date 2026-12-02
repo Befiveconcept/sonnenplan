@@ -8410,7 +8410,7 @@ function thumbPump(){ while(TH_RUN<4&&TH_Q.length){ const id=TH_Q.shift(); if(TH
       if(url) THUMB[id]=url; else TH_BAD.add(id); }catch(e){ TH_BAD.add(id); }
     TH_RUN--; thumbSet(id); thumbPump(); })(); } }
 function thumbSet(id){ document.querySelectorAll(`img[data-thumb="${CSS.escape(id)}"]`).forEach(im=>{ if(THUMB[id]){ if(im.getAttribute('src')!==THUMB[id]) im.src=THUMB[id]; im.dataset.tl=1; } else if(TH_BAD.has(id)) im.remove(); }); }
-function thumbScan(){ if(!TH_OBS&&'IntersectionObserver' in window) TH_OBS=new IntersectionObserver(es=>es.forEach(e=>{ if(!e.isIntersecting) return; TH_OBS.unobserve(e.target); const id=e.target.dataset.thumb; if(!TH_Q.includes(id)) TH_Q.push(id); thumbPump(); }),{rootMargin:'400px'});
+function thumbScan(){ if(typeof kv3rScan==='function') kv3rScan();if(!TH_OBS&&'IntersectionObserver' in window) TH_OBS=new IntersectionObserver(es=>es.forEach(e=>{ if(!e.isIntersecting) return; TH_OBS.unobserve(e.target); const id=e.target.dataset.thumb; if(!TH_Q.includes(id)) TH_Q.push(id); thumbPump(); }),{rootMargin:'400px'});
   document.querySelectorAll('img[data-thumb]:not([data-to])').forEach(im=>{ im.dataset.to=1; const id=im.dataset.thumb; if(THUMB[id]||TH_BAD.has(id)){ thumbSet(id); return; } if(TH_OBS) TH_OBS.observe(im); else { TH_Q.push(id); thumbPump(); } }); }
 let TH_T=0; new MutationObserver(()=>{ if(!TH_T) TH_T=setTimeout(()=>{ TH_T=0; thumbScan(); },40); }).observe(document.documentElement,{childList:true,subtree:true});
 const fIsImg=f=>/^image\//i.test(f.mime||'')||/\.(jpe?g|png|gif|webp|bmp|heic|tiff?)$/i.test(f.orig||f.name||'');
@@ -10292,6 +10292,75 @@ const KV3D=(()=>{
     return `<svg class="kv3d${o.theme==='dark'?' dk':''}" viewBox="${f1(x0)} ${f1(y0)} ${f1(w)} ${f1(h)}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${escX(s.title||TYPES[type].l)}"><style>${CSS}</style>${body}${badges}</svg>`; }
   return {TYPES,svg,st,lab,clickList,defs,objPrep};
 })();
+/* ========== Realistische 3D-Ansicht (WebGL, three.js): texturierte OBJ-Modelle / Foto-Scans, drehbar, Teile anklickbar ==========
+   Gleicher Code in App und Kundenseite. mount(el,{key,src,objUrl,gz,mtlUrl,tex:{dateiname:url},up,rot,lit,parts:[{k,n,label,pos?}],
+   groupKeys:{Gruppenname:k},sel,onPick(k),place:fn(pos)|null,dark}). Teile: OBJ-Gruppen (groupKeys) oder gesetzte Punkte (pos, Modell-Koordinaten). */
+const KV3R=(()=>{
+  const V='0.147.0', B='https://cdn.jsdelivr.net/npm/three@'+V;
+  const ld=src=>new Promise((ok,no)=>{ let s=[...document.scripts].find(x=>x.src===src); if(s&&s.dataset.ok) return ok(); if(!s){ s=document.createElement('script'); s.src=src; s.async=false; document.head.appendChild(s); }
+    s.addEventListener('load',()=>{ s.dataset.ok=1; ok(); }); s.addEventListener('error',()=>no(new Error('3D-Bibliothek konnte nicht geladen werden'))); });
+  let LIB=null; const libs=()=>LIB||(LIB=(async()=>{ if(!window.THREE) await ld(B+'/build/three.min.js'); if(!THREE.OBJLoader) await ld(B+'/examples/js/loaders/OBJLoader.js'); if(!THREE.MTLLoader) await ld(B+'/examples/js/loaders/MTLLoader.js'); if(!THREE.OrbitControls) await ld(B+'/examples/js/controls/OrbitControls.js'); })().catch(e=>{ LIB=null; throw e; }));
+  const CSS=`.kv3r{position:relative;width:100%;border-radius:12px;overflow:hidden;background:#0b0f15}.kv3r-w{position:relative;width:100%;height:min(70vh,62vw,620px);min-height:300px}.kv3r-w canvas{display:block;width:100%!important;height:100%!important;touch-action:none;outline:none}
+.kv3r-msg{display:grid;place-items:center;min-height:300px;color:#9aa4b2;font:14px system-ui,sans-serif;padding:20px;text-align:center}
+.kv3r-b{position:absolute;left:0;top:0;transform:translate(-50%,-100%);width:28px;height:28px;border-radius:50%;background:#0b0f15;border:2px solid #F4DB02;color:#F4DB02;font:700 13px/24px system-ui,sans-serif;text-align:center;cursor:pointer;box-shadow:0 0 14px rgba(244,219,2,.55);user-select:none;padding:0}
+.kv3r-b::after{content:"";position:absolute;left:50%;top:100%;width:2px;height:10px;background:#F4DB02;transform:translateX(-50%)}.kv3r-b.sel,.kv3r-b:hover{background:#F4DB02;color:#111}.kv3r-b.off{display:none}
+.kv3r-hint{position:absolute;left:10px;bottom:10px;background:rgba(11,15,21,.8);color:#cfd6df;border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:5px 9px;font:12px system-ui,sans-serif;pointer-events:none}.kv3r.place .kv3r-w canvas{cursor:crosshair}`;
+  const css=()=>{ if(document.getElementById('kv3r-css')) return; const s=document.createElement('style'); s.id='kv3r-css'; s.textContent=CSS; document.head.appendChild(s); };
+  async function txt(url,gz){ const r=await fetch(url); if(!r.ok) throw new Error('Modell nicht erreichbar ('+r.status+')');
+    if(gz){ if(!('DecompressionStream' in window)) throw new Error('Dieser Browser kann das gepackte Modell nicht öffnen – bitte einen aktuellen Browser nutzen.'); return await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).text(); } return await r.text(); }
+  const VIEW=new Map();
+  async function mount(el,o){ css(); el.classList.add('kv3r'); el.classList.toggle('place',!!o.place);
+    let v=VIEW.get(o.key); if(v&&v.src===o.src){ el.innerHTML=''; el.appendChild(v.wrap); v.set(o); requestAnimationFrame(()=>v.resize()); setTimeout(()=>v.resize(),60); return v; }
+    if(v){ try{ v.dispose(); }catch(e){} VIEW.delete(o.key); }
+    el.innerHTML='<div class="kv3r-msg">3D-Modell wird geladen …</div>';
+    try{ await libs(); }catch(e){ el.innerHTML='<div class="kv3r-msg">'+e.message+'</div>'; return null; }
+    const T=window.THREE, wrap=document.createElement('div'); wrap.className='kv3r-w';
+    let ren; try{ ren=new T.WebGLRenderer({antialias:true,alpha:false,preserveDrawingBuffer:false}); }catch(e){ el.innerHTML='<div class="kv3r-msg">Dieses Gerät kann keine 3D-Ansicht (WebGL) darstellen.</div>'; return null; }
+    ren.setPixelRatio(Math.min(2,window.devicePixelRatio||1)); ren.outputEncoding=T.sRGBEncoding; ren.setClearColor(0x0b0f15); wrap.appendChild(ren.domElement);
+    const scene=new T.Scene(), cam=new T.PerspectiveCamera(38,1,0.01,1e7);
+    scene.add(new T.HemisphereLight(0xffffff,0x3a4452,1.05)); const dl=new T.DirectionalLight(0xffffff,0.55); dl.position.set(1,2,1.3); scene.add(dl);
+    const mgr=new T.LoadingManager(); mgr.setURLModifier(u=>{ const b=decodeURIComponent(String(u).split('?')[0].split(/[\\/]/).pop()).toLowerCase(); return (o.tex||{})[b]||u; });
+    let obj;
+    try{ let mats=null; if(o.mtlUrl){ const mt=await txt(o.mtlUrl,false); mats=new T.MTLLoader(mgr).parse(mt,''); mats.preload(); }
+      const ol=new T.OBJLoader(mgr); if(mats) ol.setMaterials(mats); obj=ol.parse(await txt(o.objUrl,o.gz)); }
+    catch(e){ el.innerHTML='<div class="kv3r-msg">3D-Modell konnte nicht geladen werden: '+String(e.message||e).replace(/</g,'&lt;')+'</div>'; try{ ren.dispose(); }catch(x){} return null; }
+    const aniso=ren.capabilities.getMaxAnisotropy();
+    obj.traverse(m=>{ if(!m.isMesh) return; const conv=x=>{ if(x&&x.map){ x.map.encoding=T.sRGBEncoding; x.map.anisotropy=aniso; return o.lit?x:new T.MeshBasicMaterial({map:x.map,side:T.DoubleSide,transparent:!!x.transparent,opacity:x.opacity==null?1:x.opacity}); }
+        if(x&&x.color) return new T.MeshStandardMaterial({color:x.color,side:T.DoubleSide,roughness:.85,metalness:.05}); return new T.MeshStandardMaterial({color:0xb8bec6,side:T.DoubleSide}); };
+      m.material=Array.isArray(m.material)?m.material.map(conv):conv(m.material); });
+    if(o.up==='z') obj.rotation.x=-Math.PI/2;
+    const holder=new T.Group(); holder.add(obj); holder.rotation.y=(+o.rot||0)*Math.PI/2; const root=new T.Group(); root.add(holder); scene.add(root);
+    root.updateMatrixWorld(true); let box=new T.Box3().setFromObject(root); const c=box.getCenter(new T.Vector3()); root.position.set(-c.x,-box.min.y,-c.z); root.updateMatrixWorld(true);
+    box=new T.Box3().setFromObject(root); const size=box.getSize(new T.Vector3()), mx=Math.max(size.x,size.y,size.z)||1;
+    const grid=new T.GridHelper(mx*4,80,0x18212c,0x111821); grid.position.y=-mx*0.002; scene.add(grid);
+    cam.near=mx/1000; cam.far=mx*100; cam.updateProjectionMatrix(); const d=mx*1.25; cam.position.set(d*.75,d*.85,d*.95);
+    const ctl=new T.OrbitControls(cam,ren.domElement); ctl.target.set(0,size.y*.15,0); ctl.enableDamping=false; ctl.maxPolarAngle=Math.PI*0.495; ctl.minDistance=mx*0.05; ctl.maxDistance=mx*6; ctl.update();
+    // Teile: Gruppen-Meshes und gesetzte Punkte → Ankerpunkte für die Nummern
+    let O=o, badges=[];
+    const meshesOf=k=>{ const out=[]; obj.traverse(m=>{ if(m.isMesh&&(O.groupKeys||{})[m.name]===k) out.push(m); }); return out; };
+    const anchor=p=>{ if(Array.isArray(p.pos)&&p.pos.length===3) return obj.localToWorld(new T.Vector3(+p.pos[0],+p.pos[1],+p.pos[2])); const ms=meshesOf(p.k); if(!ms.length) return null; const b=new T.Box3(); ms.forEach(m=>b.expandByObject(m)); const ce=b.getCenter(new T.Vector3()); ce.y=b.max.y; return ce; };
+    const lay=document.createElement('div'); lay.style.cssText='position:absolute;inset:0;pointer-events:none'; wrap.appendChild(lay);
+    const hint=document.createElement('div'); hint.className='kv3r-hint'; wrap.appendChild(hint);
+    function buildBadges(){ lay.innerHTML=''; badges=(O.parts||[]).map(p=>{ const a=anchor(p); if(!a) return null; const b=document.createElement('button'); b.type='button'; b.className='kv3r-b'+(O.sel===p.k?' sel':''); b.dataset.k=p.k; b.textContent=p.n; b.title=p.label||''; b.setAttribute('aria-label',p.label||('Teil '+p.n)); b.style.pointerEvents='auto';
+      b.addEventListener('click',ev=>{ ev.stopPropagation(); O.onPick&&O.onPick(p.k); }); lay.appendChild(b); return {b,a,k:p.k}; }).filter(Boolean);
+      hint.textContent=O.place?'Auf das Modell klicken, um einen Punkt zu setzen':(badges.length?'Ziehen = drehen · Rad/Pinch = zoomen · Nummer antippen':'Ziehen = drehen · Rad/Pinch = zoomen'); }
+    const W=()=>wrap.clientWidth||600, H=()=>wrap.clientHeight||400, tmp=new T.Vector3();
+    function render(){ ren.render(scene,cam); const w=W(), h=H(); badges.forEach(x=>{ tmp.copy(x.a).project(cam); const vis=tmp.z<1&&tmp.x>-1.1&&tmp.x<1.1&&tmp.y>-1.1&&tmp.y<1.1; x.b.classList.toggle('off',!vis); if(vis) x.b.style.transform=`translate(${((tmp.x+1)/2*w).toFixed(1)}px,${((1-tmp.y)/2*h).toFixed(1)}px) translate(-50%,-100%) translateY(-10px)`; }); }
+    function resize(){ const w=W(), h=H(); ren.setSize(w,h,false); cam.aspect=w/h; cam.updateProjectionMatrix(); render(); }
+    ctl.addEventListener('change',render); mgr.onLoad=()=>render(); mgr.onProgress=()=>render();
+    let ro=null; try{ ro=new ResizeObserver(()=>resize()); ro.observe(wrap); }catch(e){}
+    // Klick (nicht Ziehen): Teil auswählen oder Punkt setzen
+    const rc=new T.Raycaster(), pt=new T.Vector2(); let down=null;
+    ren.domElement.addEventListener('pointerdown',e=>{ down=[e.clientX,e.clientY]; });
+    ren.domElement.addEventListener('pointerup',e=>{ if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6){ down=null; return; } down=null; const r=ren.domElement.getBoundingClientRect(); pt.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1); rc.setFromCamera(pt,cam);
+      const hit=rc.intersectObject(obj,true)[0]; if(!hit) return; if(O.place){ const lp=obj.worldToLocal(hit.point.clone()); O.place([+lp.x.toFixed(4),+lp.y.toFixed(4),+lp.z.toFixed(4)]); return; }
+      const k=(O.groupKeys||{})[hit.object.name]; if(k&&(O.parts||[]).some(p=>p.k===k)&&O.onPick) O.onPick(k); });
+    v={src:o.src,wrap,resize,render,set(n){ O=n; el.classList.toggle('place',!!n.place); buildBadges(); render(); },
+      dispose(){ try{ ro&&ro.disconnect(); ctl.dispose(); obj.traverse(m=>{ if(m.isMesh){ m.geometry&&m.geometry.dispose(); [].concat(m.material||[]).forEach(x=>{ x.map&&x.map.dispose(); x.dispose&&x.dispose(); }); } }); ren.dispose(); }catch(e){} }};
+    VIEW.set(o.key,v); el.innerHTML=''; el.appendChild(wrap); buildBadges(); resize(); setTimeout(resize,80); return v; }
+  return {mount,get:k=>VIEW.get(k),drop:k=>{ const v=VIEW.get(k); if(v){ v.dispose(); VIEW.delete(k); } }};
+})();
+window.KV3R=KV3R;
 /*KV3D-END*/
 /* ========== Kunden-Ansicht je Projekt: Skizzen, Texte, Freigabe, Kundenzugang ==========
    S.kview[pid] = {id,pid,scenes:[{id,type,title,n,photo,comps:{key:{st,label,draft,pend,text,aLabel,tAt,aBy,dBy,dAt}}}],emails:[],pubAt,pubBy}
@@ -10305,11 +10374,12 @@ const kvPendList=kv=>{ const out=[]; ((kv&&kv.scenes)||[]).forEach((s,i)=>Object
 const kvPortalUrl=()=>{ const c=(S.config||{}).portalUrl; if(c) return c; try{ return MODE==='cloud'&&window.SB?new URL('kunde.html',location.href).href:''; }catch(e){ return ''; } };
 function kvSave(kv,msg){ kv.id=kv.pid; put('kview',kv); if(msg) toast(msg); }
 function kvPubData(p,kv,imgs,pics){
-  return {name:p.name,place:String(p.place||'').split('\n')[0].slice(0,120),stand:TODAY(),files:(kv.files||[]).filter(x=>!x.pend&&x.a).map(({a,n,k,d,s,m})=>({a,n,k,d,s,m})),
+  return {name:p.name,place:String(p.place||'').split('\n')[0].slice(0,120),stand:TODAY(),files:(kv.files||[]).filter(x=>!x.pend&&x.a).map(({a,n,k,d,s,m})=>({a,n,k,d,s,m})).concat((kv.scenes||[]).filter(s=>s.type==='obj'&&s.real).flatMap(s=>[s.real.obj,s.real.mtl,...Object.values(s.real.tex||{})].filter(Boolean).map(a=>({a,n:'3d',h:1})))),
     scenes:(kv.scenes||[]).map(s=>({id:s.id,type:s.type,title:s.title||KV3D.TYPES[s.type].l,n:+s.n||0,
       ...(s.type==='foto'?{w:s.w,h:s.h,spots:(s.spots||[]).filter(sp=>KV3D.st(s,sp.id)==='klick').map(({id,x,y,w,h})=>({id,x,y,w,h})),img:(imgs||{})[s.id]||''}:{}),
       ...(s.type==='custom'?{els:s.els||[],parts:(s.parts||[]).map(pt=>({k:pt.k,label:pt.label}))}:{}),
-      ...(s.type==='obj'?{mesh:{v:(s.mesh||{}).v||[],f:(s.mesh||{}).f||[],g:((s.mesh||{}).g||[]).map(g=>({k:g.k}))},rot:+s.rot||0,parts:(s.parts||[]).map(pt=>({k:pt.k,label:pt.label}))}:{}),
+      ...(s.type==='obj'?{mesh:{v:(s.mesh||{}).v||[],f:(s.mesh||{}).f||[],g:((s.mesh||{}).g||[]).map(g=>({k:g.k}))},rot:+s.rot||0,up:s.up||'y',parts:(s.parts||[]).map(pt=>({k:pt.k,label:pt.label,...(Array.isArray(pt.pos)?{pos:pt.pos}:{})})),
+        ...(s.real?{real:{obj:s.real.obj,gz:!!s.real.gz,mtl:s.real.mtl||'',tex:s.real.tex||{},lit:!!s.real.lit,gk:Object.fromEntries(Object.entries(s.real.gk||{}).filter(([n,k])=>(s.parts||[]).some(p=>p.k===k)))}}:{})}:{}),
       comps:Object.fromEntries(KV3D.defs(s).filter(([k])=>KV3D.st(s,k)!=='aus'||s.type==='custom'||s.type==='obj').map(([k,l])=>{ const c=(s.comps||{})[k]||{}, on=KV3D.st(s,k);
         if(on==='aus') return [k,{st:'aus'}];
         return [k,{st:on,label:c.aLabel||l,...(on==='klick'&&String(c.text||'').trim()?{text:String(c.text).trim(),at:c.tAt||''}:{}),...(on==='klick'&&pics&&(pics[s.id+'|'+k]||[]).length?{pics:pics[s.id+'|'+k]}:{})}]; }))}))};
@@ -10437,7 +10507,7 @@ const KV_OBJ_MAXF=5000;
 const KV_OBJ_HOT=/wechselrichter|inverter|\bwr\b|speicher|batter|bess|z(ä|ae)hler|meter|modul|panel|\bpv\b|solar|trafo|transform|wallbox|lades|charger|schalt|switch|verteil|\bems\b|w(ä|ae)rmepumpe|heat.?pump|kabel|cable/i;
 function objParse(txt){ const V=[], F=[], G=[], gi={}; let cur='Modell', mtl='', g=-1;
   const gid=nm=>{ nm=String(nm||'').trim().slice(0,60)||'Modell'; if(gi[nm]==null){ gi[nm]=G.length; G.push({n:nm}); } return gi[nm]; };
-  const lines=String(txt||'').split(/\r?\n/);
+  const lines=String(txt||'').split(/\r\n|\r|\n/);
   for(let i=0;i<lines.length;i++){ const Ln=lines[i].trim(); if(!Ln||Ln[0]==='#') continue; const sp=Ln.split(/\s+/), t=sp[0];
     if(t==='v') V.push([+sp[1]||0,+sp[2]||0,+sp[3]||0]);
     else if(t==='o'||t==='g'){ cur=sp.slice(1).join(' ')||cur; g=-1; }
@@ -10464,44 +10534,100 @@ function objMesh(P,up,M){ const map=up==='z'?(p=>[p[0],-p[1],p[2]]):(p=>[p[0],p[
   const taken=new Set(), g=P.G.map(x=>({n:x.n,k:objKey(x.n,taken),c:0}));
   const f=F.map(x=>{ g[x.g].c++; return [x.g,objMat(x.m,P.G[x.g].n,M),...x.ix.map(i=>used.get(i))]; });
   return {mesh:{v,f,g},cut,faces:F.length}; }
-async function kvObjFiles(pid,files,idx){ if(!kvEditOk()) return; files=[...(files||[])]; const of=files.find(f=>/\.obj$/i.test(f.name));
-  if(!of){ toast('Bitte eine .obj-Datei wählen (optional zusätzlich die passende .mtl-Datei für die Farben).'); return; }
-  if(of.size>80*1024*1024){ toast('Die OBJ-Datei ist zu groß (über 80 MB). Bitte im 3D-Programm vereinfacht exportieren.'); return; }
-  toast('3D-Modell wird gelesen …'); let P, M=null;
-  try{ P=objParse(await of.text()); const mf=files.find(f=>/\.mtl$/i.test(f.name)); if(mf) M=mtlParse(await mf.text()); }catch(e){ toast('Die Datei konnte nicht gelesen werden.'); return; }
-  if(!P.F.length){ toast('In der Datei wurden keine Flächen gefunden – ist es eine OBJ-Datei mit Flächen (f-Zeilen)?'); return; }
-  kvObjSheet(pid,{P,M,name:of.name},idx); }
+async function kvObjFiles(pid,files,idx){ if(!kvEditOk()) return toast('3D-Modelle laden darf nur, wer die Kunden-Ansicht bearbeiten darf (Rechte → Kunden-Ansicht ✎).');
+  try{ files=[...(files||[])];
+    // ZIP aus dem Planungsprogramm: .obj (+ .mtl) daraus holen
+    const zip=files.find(f=>/\.zip$/i.test(f.name)||/zip/.test(f.type||''));
+    if(zip&&!files.some(f=>/\.obj$/i.test(f.name))){ toast('ZIP wird entpackt …'); if(!window.JSZip) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');
+      const z=await window.JSZip.loadAsync(zip), ent=Object.values(z.files).filter(e=>!e.dir&&!/(^|\/)__MACOSX\//.test(e.name)&&/\.(obj|mtl|jpe?g|png|webp|bmp|gif|tga|tiff?)$/i.test(e.name));
+      const objs=ent.filter(e=>/\.obj$/i.test(e.name)).sort((a,b)=>(b._data&&b._data.uncompressedSize||0)-(a._data&&a._data.uncompressedSize||0));
+      if(!objs.length) return toast('In der ZIP-Datei ist keine .obj-Datei.');
+      const pick=[objs[0],...ent.filter(e=>!/\.obj$/i.test(e.name))]; files=await Promise.all(pick.map(async e=>new File([await e.async('blob')],e.name.split('/').pop())));
+      if(objs.length>1) toast('Mehrere Modelle in der ZIP – das größte („'+objs[0].name.split('/').pop()+'“) wird genommen.'); }
+    const of=files.find(f=>/\.obj$/i.test(f.name));
+    if(!of) return toast('Bitte eine .obj-Datei wählen (oder eine ZIP mit .obj), optional dazu die .mtl-Datei für die Farben. Gewählt: '+files.map(f=>f.name).join(', '));
+    if(of.size>120*1024*1024) return toast('Die OBJ-Datei ist zu groß ('+Math.round(of.size/1048576)+' MB, höchstens 120 MB). Bitte im 3D-Programm vereinfacht exportieren.');
+    toast('3D-Modell wird gelesen … ('+Math.max(1,Math.round(of.size/1048576))+' MB)'); let P, M=null, mtlText='';
+    const mf=files.find(f=>/\.mtl$/i.test(f.name));
+    try{ P=objParse(await of.text()); if(mf){ mtlText=await mf.text(); M=mtlParse(mtlText); } }catch(e){ return toast('Die Datei konnte nicht gelesen werden ('+(e&&e.message||e)+').'); }
+    if(!P.F.length) return toast(P.V.length?'Die Datei enthält '+P.V.length+' Punkte, aber keine Flächen (f-Zeilen) – bitte im 3D-Programm als Flächen-/Mesh-Modell exportieren, nicht als Punktwolke.':'In der Datei wurden weder Punkte noch Flächen gefunden – ist es wirklich eine OBJ-Datei?');
+    // Texturen: Bilddateien aus der Auswahl/ZIP, Abgleich mit den Verweisen in der .mtl
+    const tex=files.filter(f=>/\.(jpe?g|png|webp|bmp|gif)$/i.test(f.name)), bad=files.filter(f=>/\.(tga|tiff?)$/i.test(f.name)).map(f=>f.name);
+    const refs=[...new Set(String(mtlText).split(/\r\n|\r|\n/).map(l=>l.trim().match(/^(map_Kd|map_Ka|map_d|map_bump|bump|norm|map_Ks|map_Ke)\s+(.+)$/i)).filter(Boolean).map(m=>m[2].trim().split(/\s+/).pop().split(/[\\/]/).pop().toLowerCase()))];
+    const have=new Set(tex.map(f=>f.name.toLowerCase())), miss=refs.filter(r=>!have.has(r));
+    await new Promise(r=>setTimeout(r,30)); kvObjSheet(pid,{P,M,name:of.name,raw:{obj:of,mtl:mf||null,tex,miss,bad,refs}},idx); }
+  catch(e){ console.error(e); toast('3D-Modell konnte nicht geladen werden: '+(e&&e.message||e)); } }
+// Realistische Modelle im Projekt einhängen (nach jedem Rendern; das geladene Modell wird wiederverwendet)
+async function kv3rScan(){ document.querySelectorAll('[data-kv3r]:not([data-m])').forEach(async el=>{ el.dataset.m=1; const [pid,i0]=el.dataset.kv3r.split('|'), i=+i0, kv=kvOf(pid), s=kv&&kv.scenes&&kv.scenes[i]; if(!s||!s.real) return;
+  const ed=kvEditOk(); let u; try{ u=await kvRealUrls(s.real); }catch(e){ el.innerHTML='<div class="kv3r-msg">Modell-Dateien nicht erreichbar ('+esc(e.message||e)+').</div>'; return; }
+  const sel=UI.kvSel&&KV3D.st(s,UI.kvSel)==='klick'?UI.kvSel:'';
+  KV3R.mount(el,{key:'kv_'+s.id,src:s.real.obj+'|'+(s.up||'y')+'|'+(+s.rot||0)+'|'+(s.real.lit?1:0),...u,up:s.up||'y',rot:+s.rot||0,lit:!!s.real.lit,groupKeys:s.real.gk||{},sel,
+    parts:KV3D.clickList(s).map(x=>({...x,label:((s.comps||{})[x.k]||{}).label||x.label,pos:((s.parts||[]).find(p=>p.k===x.k)||{}).pos})),
+    onPick:k=>{ UI.kvSel=k; kvCompSheet(pid,i,k); }, place:ed&&UI.kv3rPlace?pos=>kvPlace(pid,i,pos):null}); }); }
+function kvPlace(pid,i,pos){ if(!kvEditOk()) return; openSheet({title:'Punkt im Modell benennen',fields:[{k:'l',label:'Bezeichnung für den Kunden',req:1,ph:'z. B. PV-Anlage Halle 2, Trafostation, Wechselrichter, Speicher'},{k:'t',label:'Aktueller Stand (optional, geht in die Freigabe)',type:'textarea'}],saveLabel:'Punkt anlegen',
+  onSave:v=>{ const k2=clone(kvOf(pid)), s=k2.scenes[i]; if(!s) return; const k='h'+uid().slice(0,10), l=String(v.l||'').trim().slice(0,60), t=String(v.t||'').trim().slice(0,800);
+    s.parts=(s.parts||[]).concat([{k,label:l,pos}]).slice(0,40); s.comps=s.comps||{}; s.comps[k]={st:'klick',label:l,...(t?{draft:t,pend:true,dBy:meK(),dAt:new Date().toISOString()}:{})};
+    kvSave(k2,'Punkt „'+l+'“ gesetzt.'+(t?' Text wartet auf Freigabe.':'')); if(t) kvNotify(S.projects[pid],1); render(); }}); }
+queueMicrotask(()=>Object.assign(A,{ kv3rPlace:()=>{ UI.kv3rPlace=!UI.kv3rPlace; render(); if(UI.kv3rPlace) toast('Jetzt auf die Stelle im Modell klicken (drehen und zoomen geht weiter wie gewohnt).'); } }));
 // Import (src = gelesene Datei) oder Bearbeiten einer vorhandenen OBJ-Skizze (src = null): Ausrichtung, Drehung, anklickbare Teile + Namen
+/* ---- Realistische Darstellung: Dateien (Modell gepackt, Material, Texturen) in der Ablage; URLs je Umgebung ---- */
+const KV_AURL={};
+async function kvAssetUrl(id){ if(!id) return ''; if(KV_AURL[id]) return KV_AURL[id]; if(String(id).startsWith('blob:')) return id; const r=await fetch('/_blob/'+id); if(!r.ok) throw new Error('Datei nicht erreichbar'); return (KV_AURL[id]=URL.createObjectURL(await r.blob())); }
+async function kvRealUrls(real){ const tex={}; for(const [n,a] of Object.entries(real.tex||{})) tex[n]=await kvAssetUrl(a); return {objUrl:await kvAssetUrl(real.obj),gz:!!real.gz,mtlUrl:real.mtl?await kvAssetUrl(real.mtl):'',tex,lit:!!real.lit}; }
+function kvRawUrls(raw){ const tex={}; (raw.tex||[]).forEach(f=>{ tex[f.name.toLowerCase()]=URL.createObjectURL(f); }); return {objUrl:URL.createObjectURL(raw.obj),gz:false,mtlUrl:raw.mtl?URL.createObjectURL(raw.mtl):'',tex}; }
+// Texturen über 4096 px verkleinern (Ladezeit auf dem Handy), Format bleibt
+async function kvTexShrink(f){ try{ const bm=await createImageBitmap(f), mx=Math.max(bm.width,bm.height); if(mx<=4096){ bm.close&&bm.close(); return f; } const s=4096/mx, c=document.createElement('canvas'); c.width=Math.round(bm.width*s); c.height=Math.round(bm.height*s); c.getContext('2d').drawImage(bm,0,0,c.width,c.height); bm.close&&bm.close();
+  const png=/\.png$/i.test(f.name), b=await new Promise(r=>c.toBlob(r,png?'image/png':'image/jpeg',.88)); return b?new File([b],f.name,{type:b.type}):f; }catch(e){ return f; } }
+async function kvGzip(f){ if(!('CompressionStream' in window)) return null; return await new Response(f.stream().pipeThrough(new CompressionStream('gzip'))).blob(); }
+async function kvRealUpload(raw,step){ if(!ASSETS) throw new Error('Hochladen geht nur in der Online-App.');
+  step('Modell wird gepackt …'); const gz=await kvGzip(raw.obj); const objUp=gz?await ASSETS.upload(new File([gz],'modell.obj.gz',{type:'application/gzip'}),{type:'application/gzip'}):await ASSETS.upload(new File([raw.obj],'modell.obj',{type:'text/plain'}),{type:'text/plain'});
+  const mtlUp=raw.mtl?await ASSETS.upload(new File([raw.mtl],'modell.mtl',{type:'text/plain'}),{type:'text/plain'}):null; const tex={}; let i=0;
+  for(const f of raw.tex||[]){ i++; step('Textur '+i+' von '+raw.tex.length+' …'); const s=await kvTexShrink(f); const up=await ASSETS.upload(s,{type:s.type||'image/jpeg'}); tex[f.name.toLowerCase()]=up.id; }
+  return {obj:objUp.id,gz:!!gz,mtl:mtlUp?mtlUp.id:'',tex,lit:false,n:raw.obj.name,size:(gz||raw.obj).size}; }
 function kvObjSheet(pid,src,idx){ if(!kvEditOk()) return; const kv=kvOf(pid), cur=idx!=null&&kv&&kv.scenes?kv.scenes[idx]:null; if(!src&&!(cur&&cur.type==='obj')) return;
   let up=(cur&&cur.up)||'y', rot=cur?+cur.rot||0:0, R=null;
+  const raw=src&&src.raw, canReal=!!(raw||(cur&&cur.real)); let real=raw?!!((raw.tex||[]).length||raw.mtl):!!(cur&&cur.real); let RAWURLS=null;
   const build=()=>{ R=src?objMesh(src.P,up,src.M):{mesh:cur.mesh,cut:0,faces:((cur.mesh||{}).f||[]).length}; };
   build(); if(!R){ toast('Das Modell enthält keine verwertbaren Flächen.'); return; }
   const oldP=Object.fromEntries(((cur&&cur.parts)||[]).map(p=>[p.k,p.label]));
   const SEL={}; const G=()=>(R.mesh.g||[]).filter(g=>g.c>0);
   (()=>{ const gs=G(); let any=false; gs.forEach(g=>{ const on=cur&&cur.type==='obj'?g.k in oldP:KV_OBJ_HOT.test(g.n); if(on) any=true; SEL[g.k]={on,label:oldP[g.k]||objNice(g.n)}; });
-    if(!any&&!(cur&&cur.type==='obj')&&gs.length<=12) gs.forEach(g=>SEL[g.k].on=true); })();
+    if(!any&&!(cur&&cur.type==='obj')&&gs.length<=12&&!(gs.length===1&&real)) gs.forEach(g=>SEL[g.k].on=true); })(); /* Foto-Scan (ein Netz): keine Gruppe vorwählen – Punkte setzen */
   const parts=()=>G().filter(g=>SEL[g.k]&&SEL[g.k].on).slice(0,30).map(g=>({k:g.k,label:(SEL[g.k].label||objNice(g.n)).slice(0,60)}));
-  const paint=()=>{ const pv=$('#kvo_pv'); if(!pv) return; pv.innerHTML=KV3D.svg({type:'obj',mesh:R.mesh,rot,parts:parts(),title:'Vorschau'},{});
+  const groupKeys=()=>Object.fromEntries((R.mesh.g||[]).map(g=>[g.n,g.k]));
+  const paint=()=>{ const pv=$('#kvo_pv'); if(!pv) return;
+    if(real){ pv.classList.remove('kvbox'); const ps=parts().concat(((cur&&cur.parts)||[]).filter(p=>Array.isArray(p.pos))).map((p,j)=>({...p,n:j+1}));
+      (async()=>{ let u; try{ u=raw?(RAWURLS||(RAWURLS=kvRawUrls(raw))):await kvRealUrls(cur.real); }catch(e){ pv.innerHTML='<div class="kv3r-msg">'+esc(e.message||e)+'</div>'; return; }
+        KV3R.mount(pv,{key:'kvo_prev',src:(raw?raw.obj.name+raw.obj.size:cur.real.obj)+'|'+up+'|'+rot,...u,up,rot,parts:ps,groupKeys:groupKeys(),onPick:null}); })(); }
+    else { pv.classList.add('kvbox'); pv.innerHTML=KV3D.svg({type:'obj',mesh:R.mesh,rot,parts:parts(),title:'Vorschau'},{}); }
     const n=parts().length, gs=G(); $('#kvo_inf').textContent=R.faces+' Flächen'+(R.cut?' (vereinfacht: '+R.cut+' kleine Flächen weggelassen)':'')+' · '+gs.length+' Gruppe'+(gs.length===1?'':'n')+' · '+n+' anklickbar'+(gs.filter(g=>SEL[g.k].on).length>30?' (höchstens 30)':''); };
   const rows=()=>G().map(g=>`<div class="kvo-r ${SEL[g.k].on?'':'off'}"><input type="checkbox" class="ck" data-kvg="${esc(g.k)}" ${SEL[g.k].on?'checked':''} aria-label="${esc(g.n)} anklickbar"><input class="inp sm" data-kvl="${esc(g.k)}" value="${esc(SEL[g.k].label)}" aria-label="Name für den Kunden"><span class="small muted" title="${esc(g.n)}">${esc(g.n)} · ${g.c}</span></div>`).join('')||'<div class="empty">Die Datei hat keine Gruppen – das ganze Modell ist ein Teil.</div>';
   openSheet({title:src?'3D-Modell (OBJ) übernehmen':'3D-Modell: Teile & Ansicht',wide:1,html:`<div class="fld full"><div class="kvbox kv-prev" id="kvo_pv"></div>
       <div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center"><button type="button" class="btn sm" id="kvo_rot">↻ 90° drehen</button>${src?`<label class="small row" style="gap:6px;align-items:center">Oben ist <select id="kvo_up" class="inp sm"><option value="y" ${up==='y'?'selected':''}>Y-Achse (Blender u. a.)</option><option value="z" ${up==='z'?'selected':''}>Z-Achse (SketchUp, CAD)</option></select></label>`:''}<span class="small muted" id="kvo_inf"></span></div>
-      ${src?`<div class="small muted" style="margin-top:6px">Datei: ${esc(src.name)}${src.M?' (mit Farben aus .mtl)':''}. Steht das Modell auf dem Kopf oder liegt auf der Seite, „Oben ist“ umstellen.</div>`:''}</div>
+      ${src?`<div class="small muted" style="margin-top:6px">Datei: ${esc(src.name)}${src.M?' (mit Farben aus .mtl)':''}. Steht das Modell auf dem Kopf oder liegt auf der Seite, „Oben ist“ umstellen.</div>`:''}
+      ${canReal?`<div class="row" style="gap:14px;margin-top:8px;flex-wrap:wrap"><label class="small"><input type="radio" name="kvo_mode" value="real" ${real?'checked':''}> <b>Realistisch</b> – mit Texturen, frei drehbar (wie im Original)</label><label class="small"><input type="radio" name="kvo_mode" value="skizze" ${real?'':'checked'}> Skizze – vereinfacht, gelb/schwarz</label></div>`:''}
+      ${raw?`<div class="small ${raw.miss.length?'warn-t':'muted'}" style="margin-top:4px">Texturen: ${raw.tex.length} Bilddatei${raw.tex.length===1?'':'en'}${raw.refs.length?' · in der .mtl verlangt: '+raw.refs.length:''}${raw.miss.length?' · <b>fehlen: '+esc(raw.miss.slice(0,6).join(', '))+(raw.miss.length>6?' …':'')+'</b> – bitte OBJ, MTL und alle Bilder zusammen wählen oder als ZIP':''}${raw.bad.length?' · nicht darstellbar (bitte als JPG/PNG exportieren): '+esc(raw.bad.join(', ')):''}${!raw.mtl&&raw.tex.length?' · <b>.mtl fehlt</b> – ohne sie weiß das Modell nicht, welches Bild wohin gehört':''}</div>`:''}</div>
     <div class="fld full"><label for="kvo_t">Überschrift für den Kunden</label><input id="kvo_t" class="inp" value="${esc(cur?cur.title||'':'')}" placeholder="z. B. Ihre Anlage, Ihr Technikraum, Trafostation"></div>
     <div class="fld full"><div class="row" style="gap:8px;align-items:center;margin-bottom:4px"><label style="margin:0">Teile, die der Kunde anklicken kann (gelb) – Namen gleich hier anpassen</label><span class="spacer"></span><button type="button" class="lnk small" id="kvo_all">alle</button><button type="button" class="lnk small" id="kvo_none">keine</button></div><div class="kvo-g" id="kvo_g">${rows()}</div>
-      <div class="small muted" style="margin-top:4px">Die Teile kommen aus den Gruppen/Objekten der Datei. Nicht gewählte Teile bleiben grau sichtbar.</div></div>`,saveLabel:src?'Als Skizze übernehmen':'Speichern',
+      <div class="small muted" style="margin-top:4px">Die Teile kommen aus den Gruppen/Objekten der Datei. Nicht gewählte Teile bleiben grau sichtbar.</div></div>`,saveLabel:src?'Übernehmen':'Speichern',
     onSave:()=>{ const ps=parts(), title=($('#kvo_t').value||'').trim().slice(0,60);
       const size=JSON.stringify(R.mesh).length; if(size>3e6){ toast('Das Modell ist auch vereinfacht zu groß ('+Math.round(size/1e6)+' MB). Bitte im 3D-Programm mit weniger Details exportieren.'); return false; }
-      const k2=kvOf(pid)?clone(kvOf(pid)):{pid,scenes:[],emails:[]}, old=cur?k2.scenes[idx]:null;
-      const sc={id:old?old.id:uid(),type:'obj',title:title||(src?objNice(src.name.replace(/\.obj$/i,'')):'3D-Modell'),mesh:R.mesh,rot,up,parts:ps,src:src?src.name:(old&&old.src)||'',comps:{}};
-      if(old) Object.entries(old.comps||{}).forEach(([k,c])=>{ if(ps.some(p=>p.k===k)) sc.comps[k]=c; });
-      if(old){ k2.scenes[idx]=sc; UI.kvScene=idx; } else { k2.scenes.push(sc); UI.kvScene=k2.scenes.length-1; }
-      kvSave(k2,(src?'3D-Modell übernommen':'Gespeichert')+' – '+ps.length+' Teil'+(ps.length===1?'':'e')+' anklickbar. Teile anklicken, um den Stand einzutragen.'); render(); }});
+      const store=realObj=>{ const k2=kvOf(pid)?clone(kvOf(pid)):{pid,scenes:[],emails:[]}, old=cur?k2.scenes[idx]:null;
+        const keepPts=((old&&old.parts)||[]).filter(p=>Array.isArray(p.pos)&&!src); // gesetzte Punkte bleiben (gleiches Modell)
+        const sc={id:old?old.id:uid(),type:'obj',title:title||(src?objNice(src.name.replace(/\.obj$/i,'')):'3D-Modell'),mesh:R.mesh,rot,up,parts:ps.concat(keepPts).slice(0,40),src:src?src.name:(old&&old.src)||'',comps:{}};
+        if(realObj) sc.real={...realObj,gk:groupKeys()};
+        if(old) Object.entries(old.comps||{}).forEach(([k,c])=>{ if(sc.parts.some(p=>p.k===k)) sc.comps[k]=c; });
+        if(old){ k2.scenes[idx]=sc; UI.kvScene=idx; } else { k2.scenes.push(sc); UI.kvScene=k2.scenes.length-1; }
+        kvSave(k2,(src?'3D-Modell übernommen':'Gespeichert')+(realObj?' (realistisch)':'')+' – '+sc.parts.length+' Teil'+(sc.parts.length===1?'':'e')+' anklickbar.'+(realObj&&!sc.parts.length?' Mit „📍 Punkt setzen“ Stellen im Modell markieren, die der Kunde anklicken kann.':'')); render(); };
+      if(!real) return store(null);
+      if(!raw) return store(cur.real); // nur Teile/Ansicht geändert
+      (async()=>{ busy(1,'kv3r'); try{ const r=await kvRealUpload(raw,m=>toast(m)); store(r); }catch(e){ toast('Realistisches Modell konnte nicht gespeichert werden: '+(e.message||e)+' – es wird als Skizze übernommen.'); store(null); } finally{ busy(0,'kv3r'); } })(); }});
   paint();
   const box=$('#kvo_g');
   box.addEventListener('change',e=>{ const k=e.target.dataset.kvg; if(k==null) return; SEL[k].on=e.target.checked; e.target.closest('.kvo-r').classList.toggle('off',!e.target.checked); paint(); });
   box.addEventListener('input',e=>{ const k=e.target.dataset.kvl; if(k!=null) SEL[k].label=e.target.value; });
   $('#kvo_rot').onclick=()=>{ rot=(rot+1)%4; paint(); };
+  document.querySelectorAll('input[name=kvo_mode]').forEach(r=>r.addEventListener('change',()=>{ real=r.value==='real'&&r.checked?true:r.value==='skizze'&&r.checked?false:real; paint(); }));
   $('#kvo_all').onclick=()=>{ G().forEach(g=>SEL[g.k].on=true); box.innerHTML=rows(); paint(); };
   $('#kvo_none').onclick=()=>{ G().forEach(g=>SEL[g.k].on=false); box.innerHTML=rows(); paint(); };
   const us=$('#kvo_up'); if(us) us.onchange=()=>{ up=us.value; build(); paint(); }; }
@@ -10667,7 +10793,8 @@ function kvCompSheet(pid,i,k){ const kv=kvOf(pid); if(!kv) return; const s=kv.sc
     saveLabel:ed?'Speichern':'Schließen',
     extraBtn:fr?`<button type="button" class="btn sun" data-act="kvSaveApprove" data-pid="${pid}" data-i="${i}" data-k="${k}">✓ Speichern & freigeben</button>`:'',
     onSave:()=>{ if(!ed&&!fr) return; kvCompStore(pid,i,k,false); },
-    ...(s.type==='foto'&&ed?{deleteLabel:'Bereich löschen',onDelete:()=>{ closeSheet(); kvSpotDel(pid,i,k); }}:{})});
+    ...(s.type==='foto'&&ed?{deleteLabel:'Bereich löschen',onDelete:()=>{ closeSheet(); kvSpotDel(pid,i,k); }}:{}),
+    ...(s.type==='obj'&&ed&&(s.parts||[]).some(p=>p.k===k&&Array.isArray(p.pos))?{deleteLabel:'Punkt löschen',onDelete:()=>confirmSheet('Punkt „'+(c.label||d[1])+'“ aus dem Modell löschen? Der Text dazu geht verloren.',()=>{ const k2=clone(kvOf(pid)), s2=k2.scenes[i]; s2.parts=(s2.parts||[]).filter(p=>p.k!==k); if(s2.comps) delete s2.comps[k]; kvSave(k2,'Punkt gelöscht.'+(k2.pubAt?' Bitte erneut veröffentlichen.':'')); render(); })}:{})});
   // Bilder je Komponente: Auswahl in KV_PICS, gespeichert als Entwurf (dPics) bis zur Freigabe
   KV_PICS=(c.dPics!==undefined?c.dPics:c.pics||[]).slice(); const all=pImgs(pid), nm=a=>(all.find(f=>f.asset===a)||{}).name||'';
   const paint=()=>{ const b=$('#kv_pics'); if(!b) return; const isNew=JSON.stringify(KV_PICS)!==JSON.stringify(c.pics||[]);
@@ -10766,7 +10893,7 @@ function kvOverviewOpen(){ const rows=[]; arr('kview').forEach(kv=>{ const p=S.p
 function projKview(p){ const kv=kvOf(p.id), ed=kvEditOk(), fr=kfreiOk(), url=kvPortalUrl(); kvLoadAcc();
   const intro=`Eine 3-D-Skizze der Anlage, auf der der Kunde einzelne Teile anklickt und die freigegebenen Infos dazu sieht – auf einer eigenen Webseite mit eigenem Zugang, auf der er nur sein Projekt sieht.`;
   if(!kv||!(kv.scenes||[]).length) return `<div class="card"><div class="card-h"><h3>Kunden-Ansicht</h3></div><div class="card-b"><p style="margin:0 0 12px">${intro}</p>
-    ${ed?`<div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn sun" data-act="kvSuggest" data-pid="${p.id}">✨ Skizzen aus dem Projekt erstellen</button><button class="btn" data-act="kvPhoto" data-pid="${p.id}">📷 Aus Foto erstellen</button><button class="btn" data-act="kvAddScene" data-pid="${p.id}">${ic('plus')}Skizze von Hand wählen</button><button class="btn" data-act="kvObj" data-pid="${p.id}">🧊 3D-Modell (OBJ) laden</button><button class="btn" data-act="kvJson" data-pid="${p.id}">{ } JSON importieren</button></div>`:'<div class="small muted">Noch keine Kunden-Ansicht angelegt.</div>'}<div style="margin-top:12px"><button type="button" class="lnk small" data-act="kvOverview">📋 Alle Kundenfreigaben ansehen</button></div></div></div><input type="file" id="kvPhotoIn" accept="image/*" hidden><input type="file" id="kvObjIn" accept=".obj,.mtl" multiple hidden><input type="file" id="kvJsonIn" accept=".json,application/json" hidden>`;
+    ${ed?`<div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn sun" data-act="kvSuggest" data-pid="${p.id}">✨ Skizzen aus dem Projekt erstellen</button><button class="btn" data-act="kvPhoto" data-pid="${p.id}">📷 Aus Foto erstellen</button><button class="btn" data-act="kvAddScene" data-pid="${p.id}">${ic('plus')}Skizze von Hand wählen</button><button class="btn" data-act="kvObj" data-pid="${p.id}">🧊 3D-Modell (OBJ) laden</button><button class="btn" data-act="kvJson" data-pid="${p.id}">{ } JSON importieren</button></div>`:'<div class="small muted">Noch keine Kunden-Ansicht angelegt.</div>'}<div style="margin-top:12px"><button type="button" class="lnk small" data-act="kvOverview">📋 Alle Kundenfreigaben ansehen</button></div></div></div><input type="file" id="kvPhotoIn" accept="image/*" hidden><input type="file" id="kvObjIn" multiple hidden><input type="file" id="kvJsonIn" accept=".json,application/json" hidden>`;
   const sc=kv.scenes, i=Math.max(0,Math.min(UI.kvScene||0,sc.length-1)), s=sc[i], isFoto=s.type==='foto', pend=kvPendList(kv), sel=UI.kvSel&&KV3D.st(s,UI.kvSel)==='klick'?UI.kvSel:'';
   const em=kv.emails||[], status=`${em.length?`<span class="pill ok">👤 ${em.length} ${em.length>1?'Kundenzugänge':'Kundenzugang'}</span>`:'<span class="pill">kein Kundenzugang</span>'} ${kv.pubAt?`<span class="small muted">veröffentlicht ${esc(fmtD(kv.pubAt.slice(0,10)))} (${esc(kv.pubBy||'')})</span>`:'<span class="small muted">noch nicht veröffentlicht</span>'} ${pend.length?`<span class="pill warn">⏳ ${pend.length} Text${pend.length>1?'e':''} warten auf Freigabe</span>`:''}`;
   const rows=KV3D.defs(s).map(([k,l])=>{ const c=(s.comps||{})[k]||{}, on=KV3D.st(s,k), num=(KV3D.clickList(s).find(x=>x.k===k)||{}).n;
@@ -10775,11 +10902,11 @@ function projKview(p){ const kv=kvOf(p.id), ed=kvEditOk(), fr=kfreiOk(), url=kvP
   return `<div class="card"><div class="card-h" style="flex-wrap:wrap;gap:8px"><h3>Kunden-Ansicht</h3><div class="row" style="gap:6px;flex-wrap:wrap">${status}</div><span class="spacer"></span>
       <div class="row" style="gap:6px;flex-wrap:wrap">${fr&&pend.length?`<button class="btn sun sm" data-act="kvApproveAll" data-pid="${p.id}">✓ Texte prüfen & freigeben (${pend.length})</button>`:''}<button class="btn sm" data-act="kvPreview" data-pid="${p.id}">👁 Vorschau wie Kunde</button>${ed?`<button class="btn sm" data-act="kvAccess" data-pid="${p.id}">👤 Kundenzugang</button><button class="btn sm pri" data-act="kvPublish" data-pid="${p.id}">⤴ Veröffentlichen</button>`:''}</div></div>
     <div class="card-b">${em.length?`<div class="kv-accs"><div class="row" style="gap:8px;margin-bottom:4px"><b class="small">Kundenzugänge</b><span class="spacer"></span><button type="button" class="lnk small" data-act="kvRefresh">↻ Status aktualisieren</button><button type="button" class="lnk small" data-act="kvOverview">📋 Alle Kundenfreigaben</button></div>${kvAccRows(p.id,em)}</div>`:`<div class="row" style="justify-content:flex-end;margin-bottom:6px"><button type="button" class="lnk small" data-act="kvOverview">📋 Alle Kundenfreigaben</button></div>`}${ed&&kv.sumAt!==TODAY()&&sc.some(x=>KV3D.clickList(x).length)?`<div class="kv-stale"><span>📰 ${kv.sumAt?'Stand zuletzt zusammengefasst am <b>'+esc(fmtD(kv.sumAt))+'</b>.':'Der Stand für den Kunden wurde noch nicht zusammengefasst.'} Notizen, To-Dos und Updates seitdem sind noch nicht drin.</span><button type="button" class="btn sun sm" data-act="kvTexts" data-pid="${p.id}">✨ Stand von heute erstellen</button></div>`:''}<div class="kv-tabs">${sc.map((x,j)=>`<button class="chip ${j===i?'on':''}" data-act="kvScene" data-i="${j}">${esc(x.title||KV3D.TYPES[x.type].l)}</button>`).join('')}${ed?`<button class="chip" data-act="kvAddScene" data-pid="${p.id}">+ Skizze</button><button class="chip" data-act="kvManage" data-pid="${p.id}" title="Skizzen umbenennen, sortieren oder löschen">⚙ Skizzen verwalten</button>`:''}</div>
-      <div class="kv-grid"><div>${isFoto&&ed&&UI.kvDraw?'<div class="hint" style="margin-bottom:8px">✏️ <b>Markieren:</b> Rahmen um ein Teil ziehen (oder antippen) und benennen. Vorhandene Bereiche anklicken zum Bearbeiten oder Löschen.</div>':''}<div class="kvbox" data-pid="${p.id}" data-i="${i}">${KV3D.svg(s,{sel,blob:s.img,img:s.imgData,draw:isFoto&&ed&&UI.kvDraw})}</div>
-        ${ed?`<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">${isFoto?`<button class="btn sm ${UI.kvDraw?'sun':''}" data-act="kvDrawTog">✏️ ${UI.kvDraw?'Markieren beenden':'Bereiche markieren'}</button><button class="btn sm" data-act="kvPhoto" data-pid="${p.id}" data-i="${i}">📷 Foto ersetzen</button>`:''}${s.type==='custom'?`${s.photo?`<button class="btn sm" data-act="kvRedraw" data-pid="${p.id}" data-i="${i}" title="Gleiches Foto, mit geändertem Hinweis neu zeichnen lassen">✨ Neu zeichnen</button>`:''}<button class="btn sm" data-act="kvPhoto" data-pid="${p.id}" data-i="${i}">📷 Anderes Foto</button>`:''}${s.type==='obj'?`<button class="btn sm" data-act="kvObjEdit" data-pid="${p.id}" data-i="${i}" title="Anklickbare Teile, Namen und Ansicht">🧊 Teile & Ansicht</button><button class="btn sm" data-act="kvObjRot" data-pid="${p.id}" data-i="${i}" title="Um 90° drehen">↻ Drehen</button><button class="btn sm" data-act="kvObj" data-pid="${p.id}" data-i="${i}" title="Neue Version des Modells laden – Texte zu gleich benannten Teilen bleiben">🧊 Anderes Modell</button>`:''}<button class="btn sm" data-act="kvEditScene" data-pid="${p.id}" data-i="${i}">${ic('edit')}Skizze</button><button class="btn sm" data-act="kvPhoto" data-pid="${p.id}">📷 Neue 3D-Skizze aus Foto</button><button class="btn sm" data-act="kvTexts" data-pid="${p.id}" data-i="${i}">✨ Tagesaktuellen Stand erstellen (alle Skizzen)</button><button class="btn sm ghost" data-act="kvSuggest" data-pid="${p.id}">✨ weitere Skizzen vorschlagen</button><button class="btn sm ghost" data-act="kvObj" data-pid="${p.id}" title="3D-Modell als OBJ-Datei (optional mit .mtl) laden">🧊 OBJ-Modell laden</button><button class="btn sm ghost" data-act="kvJson" data-pid="${p.id}">{ } JSON importieren</button><button class="btn sm ghost" data-act="kvJsonExp" data-pid="${p.id}">⤓ JSON exportieren</button></div>`:''}
+      <div class="kv-grid"><div>${isFoto&&ed&&UI.kvDraw?'<div class="hint" style="margin-bottom:8px">✏️ <b>Markieren:</b> Rahmen um ein Teil ziehen (oder antippen) und benennen. Vorhandene Bereiche anklicken zum Bearbeiten oder Löschen.</div>':''}${s.type==='obj'&&s.real?`<div class="kv3r-host" data-kv3r="${p.id}|${i}|${esc(s.id)}"></div>`:`<div class="kvbox" data-pid="${p.id}" data-i="${i}">${KV3D.svg(s,{sel,blob:s.img,img:s.imgData,draw:isFoto&&ed&&UI.kvDraw})}</div>`}
+        ${ed?`<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">${isFoto?`<button class="btn sm ${UI.kvDraw?'sun':''}" data-act="kvDrawTog">✏️ ${UI.kvDraw?'Markieren beenden':'Bereiche markieren'}</button><button class="btn sm" data-act="kvPhoto" data-pid="${p.id}" data-i="${i}">📷 Foto ersetzen</button>`:''}${s.type==='custom'?`${s.photo?`<button class="btn sm" data-act="kvRedraw" data-pid="${p.id}" data-i="${i}" title="Gleiches Foto, mit geändertem Hinweis neu zeichnen lassen">✨ Neu zeichnen</button>`:''}<button class="btn sm" data-act="kvPhoto" data-pid="${p.id}" data-i="${i}">📷 Anderes Foto</button>`:''}${s.type==='obj'&&s.real?`<button class="btn sm ${UI.kv3rPlace?'sun':''}" data-act="kv3rPlace" title="Auf das Modell klicken, um eine Stelle zu markieren, die der Kunde anklicken kann">📍 ${UI.kv3rPlace?'Punkte setzen beenden':'Punkt setzen'}</button>`:''}${s.type==='obj'?`<button class="btn sm" data-act="kvObjEdit" data-pid="${p.id}" data-i="${i}" title="Anklickbare Teile, Namen und Ansicht">🧊 Teile & Ansicht</button><button class="btn sm" data-act="kvObjRot" data-pid="${p.id}" data-i="${i}" title="Um 90° drehen">↻ Drehen</button><button class="btn sm" data-act="kvObj" data-pid="${p.id}" data-i="${i}" title="Neue Version des Modells laden – Texte zu gleich benannten Teilen bleiben">🧊 Anderes Modell</button>`:''}<button class="btn sm" data-act="kvEditScene" data-pid="${p.id}" data-i="${i}">${ic('edit')}Skizze</button><button class="btn sm" data-act="kvPhoto" data-pid="${p.id}">📷 Neue 3D-Skizze aus Foto</button><button class="btn sm" data-act="kvTexts" data-pid="${p.id}" data-i="${i}">✨ Tagesaktuellen Stand erstellen (alle Skizzen)</button><button class="btn sm ghost" data-act="kvSuggest" data-pid="${p.id}">✨ weitere Skizzen vorschlagen</button><button class="btn sm ghost" data-act="kvObj" data-pid="${p.id}" title="3D-Modell als OBJ-Datei (optional mit .mtl) laden">🧊 OBJ-Modell laden</button><button class="btn sm ghost" data-act="kvJson" data-pid="${p.id}">{ } JSON importieren</button><button class="btn sm ghost" data-act="kvJsonExp" data-pid="${p.id}">⤓ JSON exportieren</button></div>`:''}
         ${s.photo?`<div class="small muted" style="margin-top:6px">Vorlage-Foto (nur intern): <a href="/_blob/${esc(s.photo)}" target="_blank" rel="noopener">ansehen</a></div>`:''}</div>
         <div class="kv-list"><div class="small muted" style="margin-bottom:6px">Gelbe Teile mit Nummer kann der Kunde anklicken. Anklicken zum Bearbeiten.</div>${rows}</div></div>
-      <div class="small muted" style="margin-top:10px">Texte und Bezeichnungen sieht der Kunde erst nach Freigabe${fr?'':' durch AvE'} und nach „Veröffentlichen“ (danach werden Freigaben automatisch übernommen).${url?` Kundenseite: <a href="${esc(url)}" target="_blank" rel="noopener">${esc(url)}</a>`:''}</div></div></div><input type="file" id="kvPhotoIn" accept="image/*" hidden><input type="file" id="kvObjIn" accept=".obj,.mtl" multiple hidden><input type="file" id="kvJsonIn" accept=".json,application/json" hidden>`; }
+      <div class="small muted" style="margin-top:10px">Texte und Bezeichnungen sieht der Kunde erst nach Freigabe${fr?'':' durch AvE'} und nach „Veröffentlichen“ (danach werden Freigaben automatisch übernommen).${url?` Kundenseite: <a href="${esc(url)}" target="_blank" rel="noopener">${esc(url)}</a>`:''}</div></div></div><input type="file" id="kvPhotoIn" accept="image/*" hidden><input type="file" id="kvObjIn" multiple hidden><input type="file" id="kvJsonIn" accept=".json,application/json" hidden>`; }
 /* ========== MS-Checkliste (Projektart „Mittelspannungsnetz“, Wunsch EP 01.12.2026) ==========
    p.msc = {on, b:{Steckbrief}, r:{zeilenId:{rel,st,who,ext,ms,due,blk,res,docs:[dateiId],tpl,d,by}}, own:[{id,a,t,ms}], msd:{meilensteinId:datum}}.
    Relevanz (erf · entf · klaer), Bearbeitung (offen · arbeit · dritte · erledigt) und Freigabe/Meilenstein werden getrennt geführt.
