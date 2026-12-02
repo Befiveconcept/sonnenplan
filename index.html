@@ -3859,7 +3859,8 @@ const PID_COLLS=new Set(['tasks','orders','events','offers','reports','sales','f
 const SUB_COLLS=new Set(['projects','tasks','orders','events','reports','files','meetings','psum','pms','picks','log']);
 /* Sub-Unternehmen: Angebote, Rechnungen, Auftragsbestätigungen sowie Ordner 03 Kostenplanung und 04 ERP-Dokumente sind gesperrt (zusätzlich serverseitig, Skript 15) */
 const SUB_HIDE_KINDS=new Set(['angebot','rechnung','ab']), SUB_HIDE_FOLD=new Set(['std:03','std:04']);
-const subFileOk=f=>{ if(!f||SUB_HIDE_KINDS.has(f.kind)) return false; let r=''; try{ r=f.folder&&f.pid&&pfFolderOk(f)?pfRoot(f.folder,f.pid):String(f.folder||''); }catch(e){} return !SUB_HIDE_FOLD.has(r); };
+const SUB_HIDE_NAME=/angebot|rechnung|auftragsbest(ä|ae)tigung|kostenplan|kalkulation|\berp\b|gutschrift|schlussrechnung/i;
+const subFileOk=f=>{ if(!f||SUB_HIDE_KINDS.has(f.kind)) return false; if(SUB_HIDE_NAME.test(String(f.name||''))||SUB_HIDE_NAME.test(String(f.orig||''))) return false; let r=''; try{ r=f.folder&&f.pid&&pfFolderOk(f)?pfRoot(f.folder,f.pid):String(f.folder||''); }catch(e){} return !SUB_HIDE_FOLD.has(r); };
 const arr = c=>{ let v=Object.values(S[c]||{}); if(ME&&isSubMe()){ if(!SUB_COLLS.has(c)) return []; const sp=subPidsOf(ME); if(c==='projects') return v.filter(p=>p&&sp.includes(p.id)); if(c==='files') return v.filter(x=>x&&sp.includes(x.pid)&&subFileOk(x)); return v.filter(x=>x&&sp.includes(x.pid)); } if(c==='tasks'&&ownTodosOnly()&&!(UI.view==='project'&&can('t_projall'))) v=v.filter(taskOk); /* Feinrecht „Im Projekt alle To-Dos sehen“ */ if(c==='projects') return v.filter(projVis); if(PID_COLLS.has(c)&&S.projects&&Object.values(S.projects).some(projRestr)) return v.filter(x=>!x||!x.pid||projVisId(x.pid)); return v; };
 const INTERN='intern'; // Bestellungen ohne Kundenprojekt (Lager, Büro, Werkstatt)
 const projName = id=>{ if(id===INTERN) return 'Haus intern'; const p=S.projects[id]; return p&&projVis(p)? p.name : '' };
