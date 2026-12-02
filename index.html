@@ -2523,19 +2523,22 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13px}
 
 <script>
 /* ========== Stammdaten aus den Vorlagen ========== */
-const BASE_PATH = 'IONOS HiDrive\\public\\Nutz Die Sonne GmbH\\IT\\Claude\\Vorlagen\\';
+/* Vorlagen liegen seit 12/2026 auf OneDrive (vorher HiDrive): Projektvorlage „PRO\Vorlage PV“ */
+const BASE_PATH = 'OneDrive - ndsonne\\PRO\\Vorlage PV\\';
 const TPL = {
   fragebogen:{n:'Fragebogen neuer Interessent',f:'00-Checklisten & Vorlagen\\Fragebogen neuer Interessent.docx',g:'Akquise'},
   planung:{n:'Checkliste Planung PV-Anlage (Aufmaß)',f:'00-Checklisten & Vorlagen\\Checkliste Planung PV-Anlage_Privat.docx',g:'Aufmaß'},
   fortschritt:{n:'Checkliste Projektfortschritt v1.2',f:'00-Checklisten & Vorlagen\\checkliste projektfortschritt v1.2.docx',g:'Projektsteuerung'},
   lastgang:{n:'PV-Lastganganalyse 15/60 min',f:'02 - Planung, PV Sol & Berichte\\261021_PV_Lastganganalyse_Projektneutral_15_60min.html',g:'Planung'},
-  kosten:{n:'Dach-PV Kostenplanung',f:'03 - Kostenplanung\\261021 Dach_PV_Kostenplanung_.xlsx',g:'Kalkulation'},
-  kosten2:{n:'Kostenplanung mit Marge',f:'03 - Kostenplanung\\261007 Kostenplanung_neu_mit Marge .xlsx',g:'Kalkulation'},
+  kosten:{n:'Kostenplanung größere Dächer',f:'03 - Kostenplanung\\261112 Größere Dach_PV_Kostenplanung_.xlsx',g:'Kalkulation'},
+  kosten2:{n:'Kostenplanung kleine Dächer',f:'03 - Kostenplanung\\261112 Kleine Dächer  .xlsx',g:'Kalkulation'},
   kosten3:{n:'Kostenkalkulation 2.0',f:'03 - Kostenplanung\\Kostenkalkulation 2.0.xlsx',g:'Kalkulation'},
+  kosten4:{n:'Kalkulation Freiflächen-PV',f:'03 - Kostenplanung\\261112 Kalkulation_Freiflaechen_PV_V1 .xlsx',g:'Kalkulation'},
   agb:{n:'AGB Stand 06/2025',f:'00-Checklisten & Vorlagen\\AGB_Stand 06_2025.pdf',g:'Angebot & Auftrag'},
-  vollmacht:{n:'Vollmacht Netzverträglichkeitsprüfung (blanko)',f:'07 - EVU, ASA, IBN\\Vollmacht für Netzverträglichkeitsprüfung beim Energieversorger blanko .docx',g:'EVU & Netz'},
+  vollmacht:{n:'Vollmacht Netzverträglichkeitsprüfung (blanko)',f:'00-Checklisten & Vorlagen\\Vollmacht für Netzverträglichkeitsprüfung beim Energieversorger blanko .docx',g:'EVU & Netz'},
+  einbau:{n:'Einbaubeleg',f:'00-Checklisten & Vorlagen\\Nutz Die Sonne Einbaubeleg.docx',g:'Baustelle'},
   checkdc:{n:'Checkliste DC (Elektriker)',f:'00-Checklisten & Vorlagen\\Checkliste DC.docx',g:'Ausführung'},
-  checkac:{n:'Checkliste für AC (Elektriker)',f:'00-Checklisten & Vorlagen\\CheckListe für AC.doc',g:'Ausführung'},
+  checkac:{n:'Checkliste für AC (Elektriker)',f:'00-Checklisten & Vorlagen\\CheckListe für AC.doc',g:'Ausführung'}, /* in der App als .docx hinterlegt (umgewandelt) */
   fue:{n:'Fachunternehmererklärung',f:'00-Checklisten & Vorlagen\\Fachunternehmererklärung.docx',g:'EVU & Netz'},
   fuetm:{n:'Fachunternehmererklärung mit TM – Gewerbe',f:'00-Checklisten & Vorlagen\\Fachunternehmererklärung mit TM- Gewerbe.docx',g:'EVU & Netz'},
   fuelade:{n:'Fachunternehmererklärung Gewerbe Ladesäulen',f:'00-Checklisten & Vorlagen\\Fachunternehmererklärung VORLAGE - Gewerbe_Ladesäulen.docx',g:'EVU & Netz'},
@@ -2961,7 +2964,7 @@ function fineGuard(coll,obj){ const prev=S[coll]&&S[coll][obj.id], keys=prev?new
     for(const k of keys){ if(META0.includes(k)||['now','nowD'].includes(k)||!diff(k)) continue; if(k==='notes'||k==='updates'){ const a=String(prev[k]||'').replace(/\s+$/,''); if(String(obj[k]||'').startsWith(a)) continue; return 'Bestehende Notizen kannst du nicht ändern, nur neue ergänzen.'; } return 'Projektdaten darfst du nicht ändern – nur Notizen ergänzen.'; } return ''; }
   return ''; }
 /* Sub-Unternehmen: Menü nur Projekte, To-Dos, Mitteilungen; innerhalb der freigegebenen Projekte alle Inhalte (nur lesend) */
-const SUB_NAV=new Set(['projects','todos','notif']), SUB_INPROJ=new Set(['projects','project','todos','notif','files','orders','offers','reports','week','events','stock','kview','sales','meetings']);
+const SUB_NAV=new Set(['projects','todos','notif']), SUB_INPROJ=new Set(['projects','project','todos','notif','files','orders','reports','week','events','stock','meetings']); /* ohne Angebote, Verkauf und Kunden-Ansicht (Preise, Rechnungen, Kundenzugänge) */
 const navOk=v=>canSee(v)&&!(ME&&isSubMe()&&!SUB_NAV.has(String(v)));
 function canSee(v){ if(ME&&isSubMe()) return SUB_INPROJ.has(String(v)); if(v==='rights') return isBaseAdmin(); if(v==='hr') return true; /* Stempeln und Urlaub: für alle */ if(String(v).startsWith('f:')) v='files'; if(String(v).startsWith('st:')) v='stamm'; if(v==='fin'||String(v).startsWith('fi:')) return finOk(); if(String(v).startsWith('vk:')) v='sales'; if(v==='dash') return true; if(!ME) return MODE==='cloud'?false:v!=='activity'; /* online angemeldet, aber keinem Mitarbeiter zugeordnet: nichts außer Übersicht und eigener Stempeluhr */ const vs=viewsOf(ME);
   if(v==='kview') return isAdmin()||vs.includes('kview')||kfreiOk();
@@ -3853,8 +3856,11 @@ function projVis(p){ if(ME&&isSubMe()) return !!p&&subPidsOf(ME).includes(p.id);
 const projLock=p=>{ if(!projRestr(p)) return ''; const o=projOwner(p), sh=p.vis==='me'?[]:(p.share||[]).map(shortWho); return `<span class="p-lock" title="${esc('Internes Projekt – sichtbar nur für '+[o,...sh].filter(Boolean).join(', '))}" aria-label="Internes Projekt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>`; };
 const projVisId=id=>{ const p=id&&S.projects[id]; return !p||projVis(p); };
 const PID_COLLS=new Set(['tasks','orders','events','offers','reports','sales','files','meetings','psum','pms']);
-const SUB_COLLS=new Set(['projects','tasks','orders','events','offers','reports','sales','files','meetings','psum','pms','picks','kview','log']);
-const arr = c=>{ let v=Object.values(S[c]||{}); if(ME&&isSubMe()){ if(!SUB_COLLS.has(c)) return []; const sp=subPidsOf(ME); if(c==='projects') return v.filter(p=>p&&sp.includes(p.id)); if(c==='kview') return v.filter(x=>x&&sp.includes(x.pid||x.id)); return v.filter(x=>x&&sp.includes(x.pid)); } if(c==='tasks'&&ownTodosOnly()&&!(UI.view==='project'&&can('t_projall'))) v=v.filter(taskOk); /* Feinrecht „Im Projekt alle To-Dos sehen“ */ if(c==='projects') return v.filter(projVis); if(PID_COLLS.has(c)&&S.projects&&Object.values(S.projects).some(projRestr)) return v.filter(x=>!x||!x.pid||projVisId(x.pid)); return v; };
+const SUB_COLLS=new Set(['projects','tasks','orders','events','reports','files','meetings','psum','pms','picks','log']);
+/* Sub-Unternehmen: Angebote, Rechnungen, Auftragsbestätigungen sowie Ordner 03 Kostenplanung und 04 ERP-Dokumente sind gesperrt (zusätzlich serverseitig, Skript 15) */
+const SUB_HIDE_KINDS=new Set(['angebot','rechnung','ab']), SUB_HIDE_FOLD=new Set(['std:03','std:04']);
+const subFileOk=f=>{ if(!f||SUB_HIDE_KINDS.has(f.kind)) return false; let r=''; try{ r=f.folder&&f.pid&&pfFolderOk(f)?pfRoot(f.folder,f.pid):String(f.folder||''); }catch(e){} return !SUB_HIDE_FOLD.has(r); };
+const arr = c=>{ let v=Object.values(S[c]||{}); if(ME&&isSubMe()){ if(!SUB_COLLS.has(c)) return []; const sp=subPidsOf(ME); if(c==='projects') return v.filter(p=>p&&sp.includes(p.id)); if(c==='files') return v.filter(x=>x&&sp.includes(x.pid)&&subFileOk(x)); return v.filter(x=>x&&sp.includes(x.pid)); } if(c==='tasks'&&ownTodosOnly()&&!(UI.view==='project'&&can('t_projall'))) v=v.filter(taskOk); /* Feinrecht „Im Projekt alle To-Dos sehen“ */ if(c==='projects') return v.filter(projVis); if(PID_COLLS.has(c)&&S.projects&&Object.values(S.projects).some(projRestr)) return v.filter(x=>!x||!x.pid||projVisId(x.pid)); return v; };
 const INTERN='intern'; // Bestellungen ohne Kundenprojekt (Lager, Büro, Werkstatt)
 const projName = id=>{ if(id===INTERN) return 'Haus intern'; const p=S.projects[id]; return p&&projVis(p)? p.name : '' };
 // Austritt: s.exit = letzter Arbeitstag. Ab dem Tag danach ist die Person aus allen Auswahllisten raus (staff), bleibt aber für Einstellungen und Personalakte erhalten (staffAll).
@@ -5332,15 +5338,15 @@ function vTemplates(){
   if(tab==='folders') return head('Vorlagen','Ordnerstruktur in den Projekten – je Projektart, mit Unterordnern')+sw+tplFolders();
   if(tab==='flows'||tab==='checks') return head('Vorlagen','Per Drag & Drop festlegen, was je Projektart gilt – rechts alle Möglichkeiten, links die Auswahl')+sw+(tab==='flows'?tplFlows():tplChecks());
   const groups={}; Object.entries(TPL).forEach(([k,t])=>{ (groups[t.g]=groups[t.g]||[]).push([k,t]); });
-  const nOn=Object.keys(TPL).filter(k=>tplDocKey(k)||(formDocInfo(k)||{}).blob).length;
+  const nOn=Object.keys(TPL).filter(k=>tplDocKey(k)||(formDocInfo(k)||{}).blob||TPL_BUNDLE[k]).length;
   return head('Vorlagen','Checklisten-Vorlagen in der App hinterlegen – dann öffnen sie sich im Projekt direkt zum Ausfüllen, Speichern und Drucken')+sw+
-  `<div class="card"><div class="card-b row" style="gap:10px;flex-wrap:wrap;align-items:center"><b>${nOn} von ${Object.keys(TPL).length} Vorlagen in der App hinterlegt</b><span class="small muted">Alle Dateien aus dem HiDrive-Ordner „00-Checklisten & Vorlagen“ auf einmal auswählen – die App ordnet sie über den Dateinamen zu. Word bitte als .docx.</span><span class="spacer"></span>${tplOk()?`<button class="btn sun" data-act="tplDocBulk">⤒ Word-/PDF-Dateien hinterlegen</button>`:''}</div></div>`+
+  `<div class="card"><div class="card-b row" style="gap:10px;flex-wrap:wrap;align-items:center"><b>${nOn} von ${Object.keys(TPL).length} Vorlagen in der App hinterlegt</b><span class="small muted">Word-/PDF-Vorlagen werden mit der App ausgeliefert (Stand OneDrive „PRO › Vorlage PV › 00-Checklisten & Vorlagen“). Eigene Versionen: hier Dateien auswählen – die App ordnet sie über den Dateinamen zu. Word bitte als .docx.</span><span class="spacer"></span>${tplOk()?`<button class="btn sun" data-act="tplDocBulk">⤒ Word-/PDF-Dateien hinterlegen</button>`:''}</div></div>`+
   `<div class="card"><div class="card-h"><h3>Standard-Projektordner</h3><span class="small muted">Für jedes Projekt gleich anlegen</span></div><div class="card-b"><div class="folders">${FOLDERS.map(([n,l])=>`<div class="folder"><b>${n}</b>${l}</div>`).join('')}</div>
    <div class="eyebrow" style="margin:14px 0 6px">Anlagendoku größer als EFH (Ordner 08)</div><div class="folders">${DOKU_GR.map(d=>`<div class="folder">${esc(d)}</div>`).join('')}</div></div></div>
   <div class="card"><div class="card-h"><h3>Digitale Formulare</h3><span class="small muted">In jedem Projekt unter „Formulare“ ausfüllbar</span></div><div class="card-b"><div class="chips">${formKeys().map(k=>{ const f=formDef(k); return `<button type="button" class="chip fe-chip" data-act="formTplEdit" data-k="${esc(k)}" title="${tplOk()?'Öffnen und bearbeiten':'Ansehen'}">${tplOk()?ic('edit','style="width:13px;height:13px"'):''}${esc(f.n)} <span class="mono small">${formItems(f).length}</span>${f.changed&&!f.custom?' <span class="small muted">(angepasst)</span>':''}</button>`; }).join('')}${tplOk()?`<button type="button" class="chip" data-act="formTplNew">${ic('plus','style="width:13px;height:13px"')}Neues Formular</button>`:''}</div></div></div>
   ${Object.entries(groups).map(([g,list])=>`<div><div class="eyebrow" style="margin:4px 0 8px">${g}</div><div class="tpl-grid">${list.map(([k,t])=>{ const ext=(t.f.match(/\.(\w+)$/)||[,'Ordner'])[1].toLowerCase();
-    const inf=formDocInfo(k), dk=tplDocKey(k), on=!!(dk||(inf&&inf.blob));
-    return `<div class="tcard ${on?'tc-on':''}"><span class="ext ${ext}">${ext}</span><div style="min-width:0;flex:1"><div class="nm">${esc(t.n)}</div><div class="pt">${esc(t.f)}</div><div class="small ${on?'ok-t':'muted'}">${on?'✓ in der App hinterlegt'+(inf&&inf.blob?' · '+esc(inf.name||'')+(inf.pdf?' (PDF, ansehen & drucken)':''):' (digitales Formular)'):'nur in HiDrive'}</div></div>
+    const inf=formDocInfo(k), dk=tplDocKey(k), on=!!(dk||(inf&&inf.blob)||TPL_BUNDLE[k]);
+    return `<div class="tcard ${on?'tc-on':''}"><span class="ext ${ext}">${ext}</span><div style="min-width:0;flex:1"><div class="nm">${esc(t.n)}</div><div class="pt">${esc(t.f)}</div><div class="small ${on?'ok-t':'muted'}">${on?'✓ in der App hinterlegt'+(inf&&inf.blob?' · '+esc(inf.name||'')+(inf.pdf?' (PDF, ansehen & drucken)':''):TPL_BUNDLE[k]?(TPL_BUNDLE[k]==='pdf'?' · PDF, ansehen & drucken':' · Word, ausfüllen, speichern, drucken'):' (digitales Formular)'):'nur auf OneDrive (Excel/HTML – Pfad kopieren)'}</div></div>
       ${on?`<button class="btn sm" data-act="tplDocOpen" data-k="${k}" title="In der App öffnen">Öffnen</button>`:''}${tplOk()?`<button class="icon-btn" title="${on?'Neue Version hinterlegen':'Datei hinterlegen (.docx oder PDF)'}" data-act="tplDocUp" data-k="${k}">⤒</button>${inf&&inf.blob&&!FORM_DOC_STD[k]?`<button class="icon-btn" title="Hinterlegte Datei entfernen" data-act="tplDocDel" data-k="${k}">${ic('x')}</button>`:''}`:''}<button class="icon-btn" title="Pfad kopieren" data-act="copyPath" data-k="${k}">${ic('copy')}</button></div>`; }).join('')}</div></div>`).join('')}`;
 }
 function flowPicker(){ const fid=UI.tplFlow&&FLOWS[UI.tplFlow]?UI.tplFlow:Object.keys(FLOWS)[0]; UI.tplFlow=fid;
@@ -6058,7 +6064,9 @@ queueMicrotask(()=>Object.assign(A,{
 // Vorlagen: Standard liegen neben der App unter vorlagen/<k>.docx; eine neue Word-Version oder eigene Word-Formulare liegen in der Ablage (S.config.formDocs[k]).
 const FORM_DOC_STD={aufmass:1,dcbest:1,acbest:1,dcpr:1,acpr:1,wartung:1};
 const formDocInfo=k=>((S.config||{}).formDocs||{})[k]||null;
-const formDocUrl=k=>{ const c=formDocInfo(k); if(c&&c.blob) return '/_blob/'+c.blob; return FORM_DOC_STD[k]?'vorlagen/'+k+'.docx':''; };
+/* Mit der App ausgelieferte Vorlagen (quelle/vorlagen → web/vorlagen, Stand OneDrive „PRO\Vorlage PV“ 12/2026): Schlüssel → Dateityp */
+const TPL_BUNDLE={fragebogen:'docx',planung:'docx',fortschritt:'docx',agb:'pdf',vollmacht:'docx',checkdc:'docx',checkac:'docx',fue:'docx',fuetm:'docx',fuelade:'docx',entnahme:'pdf',matdc:'docx',matac:'docx',abnahme:'pdf',inhalt:'docx',inhaltgr:'docx',posting:'docx',wv:'docx',wvnds:'docx',wvanl:'docx',wp:'docx',einbau:'docx',dcbest:'docx',acbest:'docx',dcpr:'docx',acpr:'docx'};
+const formDocUrl=k=>{ const c=formDocInfo(k); if(c&&c.blob) return '/_blob/'+c.blob; if(FORM_DOC_STD[k]) return 'vorlagen/'+k+'.docx'; return TPL_BUNDLE[k]==='docx'?'vorlagen/'+k+'.docx':''; };
 const formDocVer=k=>{ const c=formDocInfo(k); return c&&c.blob?c.blob:'std1'; };
 const FX_CK=/[☐☒☑]/;
 async function docxLibs(){ if(!window.JSZip) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'); if(!window.docx||!window.docx.renderAsync) await loadScript('https://cdn.jsdelivr.net/npm/docx-preview@0.3.5/dist/docx-preview.min.js'); }
@@ -6090,20 +6098,21 @@ async function formDocSheet(pid,k){ const p=S.projects[pid], f=formDefX(k); if(!
   catch(e){ if(box) box.innerHTML=`<div class="empty">Die Word-Vorlage konnte nicht geladen werden (${esc(e.message)}). ${FORM_DOC_STD[k]&&!formDocInfo(k)?'Der Ordner „vorlagen“ muss einmal neben die App hochgeladen werden – oder unter Vorlagen → Dateivorlagen die Word-Datei hinterlegen.':''} <button type="button" class="btn sm" data-act="formList" data-pid="${pid}" data-k="${k}">Als Checkliste ausfüllen</button></div>`; } }
 var FX_CUR=null;
 /* ---------- Checklisten-Vorlagen direkt in der App (Wunsch EP 01.12.2026) ----------
-   Die Original-Dateien liegen in HiDrive (für die Online-App nicht erreichbar). Unter Vorlagen → Dateivorlagen werden sie einmal hinterlegt
+   Die Original-Dateien liegen auf OneDrive (PRO\Vorlage PV; für die Online-App nicht erreichbar). Unter Vorlagen → Dateivorlagen werden sie einmal hinterlegt
    (S.config.formDocs[TPL-Schlüssel] = {blob,name,size,at,by,pdf}). Word (.docx) öffnet im vorhandenen Word-Editor: ausfüllen, je Projekt speichern, drucken/PDF.
    PDF-Vorlagen öffnen zum Ansehen/Drucken. Hat eine Checklisten-Vorlage ein digitales Formular (FORMS[x].tpl), wird dieses genommen. */
 const formDefX=k=>formDef(k)||(TPL[k]?{n:TPL[k].n,tplDoc:true}:null);
 const tplFormKey=t=>{ const fk=Object.keys(FORMS).find(k=>FORMS[k]&&FORMS[k].tpl===t); return fk&&formDef(fk)&&formDocUrl(fk)?fk:''; };
-const tplDocKey=t=>{ const fk=tplFormKey(t); if(fk) return fk; const i=formDocInfo(t); return i&&i.blob&&!i.pdf?t:''; };
+const tplDocKey=t=>{ const fk=tplFormKey(t); if(fk) return fk; const i=formDocInfo(t); if(i&&i.blob) return i.pdf?'':t; return TPL_BUNDLE[t]==='docx'?t:''; };
 function blobOpen(id){ const a=document.createElement('a'); a.href='/_blob/'+id; a.target='_blank'; a.rel='noopener'; document.body.appendChild(a); a.click(); a.remove(); }
 function tplShow(k,pid){ const t=TPL[k]; if(!t) return; const dk=tplDocKey(k), info=formDocInfo(k);
   if(dk&&pid&&S.projects[pid]) return formDocSheet(pid,dk);
   if(dk) return formTplView(dk);
   if(info&&info.blob&&info.pdf) return blobOpen(info.blob);
+  if(!(info&&info.blob)&&TPL_BUNDLE[k]==='pdf') return window.open('vorlagen/'+k+'.pdf','_blank','noopener');
   const ed=tplOk(), doc=/\.docx?$/i.test(t.f), old=/\.doc$/i.test(t.f);
   openSheet({title:t.n,html:`<div class="fld full"><div class="hint">${ed?`Diese Vorlage ist noch nicht in der App hinterlegt. Einmal hochladen – danach öffnet sie sich hier direkt${doc?' zum Ausfüllen, Speichern und Drucken':' zum Ansehen und Drucken'}.${old?' Hinweis: Die Datei ist im alten Word-Format (.doc) – bitte in Word „Speichern unter“ → .docx und dann hochladen.':''}`:'Diese Vorlage ist noch nicht in der App hinterlegt. Bitte EP/AvE bitten, sie unter Vorlagen → Dateivorlagen hochzuladen.'}</div>
-    <div class="eyebrow" style="margin-top:10px">Ablage (HiDrive)</div><div class="mono small" style="word-break:break-all">${esc(BASE_PATH+t.f)}</div></div>`,saveLabel:'Pfad kopieren',onSave:()=>{ copyText(BASE_PATH+t.f,'Pfad kopiert.'); },
+    <div class="eyebrow" style="margin-top:10px">Ablage (OneDrive)</div><div class="mono small" style="word-break:break-all">${esc(BASE_PATH+t.f)}</div></div>`,saveLabel:'Pfad kopieren',onSave:()=>{ copyText(BASE_PATH+t.f,'Pfad kopiert.'); },
     extraBtn:ed?`<button type="button" class="btn sun" data-act="tplDocUp" data-k="${esc(k)}">⤒ ${doc?'Word-Datei':'Datei'} hinterlegen</button>`:''}); }
 const TPL_DOC_TYPES='.docx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 async function tplDocStore(list){ const docs={...((S.config||{}).formDocs||{})}; let n=0;
@@ -8399,7 +8408,8 @@ function allFiles(){
   arr('sales').filter(s=>s.pid&&(s.nr||s.status!=='entwurf')).forEach(s=>{ const k=s.type==='angebot'?'angebot':s.type==='auftrag'?'ab':s.type==='lieferschein'?'lieferschein':'rechnung', m=saleSums(s); od.push({id:'sa_'+s.id,name:stdName(s.date,k,(s.cust||{}).name||projName(s.pid),'',s.firm||FIRMS()[0],[['Rechnung','Angebot'].includes(SALE_T[s.type][0])?'':SALE_T[s.type][0],s.nr].filter(Boolean).join(' ')),kind:k,pid:s.pid,date:s.date,at:s.upd,virtual:true,src:'Verkauf · '+(SALE_ST[s.status]||[s.status])[0]+(s.type==='lieferschein'?'':' · '+euro(isInv(s.type)?m.pay:m.gross)),vact:'saleEdit',vid:s.id}); });
   arr('picks').forEach(k=>od.push({id:'pk_'+k.id,name:stdName(k.date,'kommi',projName(k.pid)||'Liste','',FIRMS()[0]),kind:'kommi',pid:k.pid,date:k.date,at:k.upd,virtual:true,src:(PICK_ST[k.status]||k.status)+' · '+(k.items||[]).length+' Artikel'+(k.who?' · '+shortWho(k.who):''),vact:'openPick',vid:k.id}));
   arr('reports').forEach(r=>od.push({id:'rp_'+r.id,name:stdName(r.date,'rapport',projName(r.pid)||'Baustelle','',FIRMS()[0]),kind:'rapport',pid:r.pid,date:r.date,at:r.upd,virtual:true,src:r.status==='vorbereitet'?'vorbereitet':'ausgefüllt',vact:'editReport',vid:r.id}));
-  return own.concat(od).sort((a,b)=>(b.at||b.date||'').localeCompare(a.at||a.date||''));
+  const all=own.concat(od).sort((a,b)=>(b.at||b.date||'').localeCompare(a.at||a.date||''));
+  return ME&&isSubMe()?all.filter(subFileOk):all;
 }
 function fileProjOpts(cur){ return `<option value="">– nicht zugeordnet –</option><option value="${INTERN}" ${cur===INTERN?'selected':''}>Haus intern</option>`+arr('projects').filter(p=>!isIntern(p)).filter(p=>catOf(p)!=='abgesagt'||p.id===cur).sort((a,b)=>(catOf(a)==='laufend'?0:1)-(catOf(b)==='laufend'?0:1)||a.name.localeCompare(b.name)).map(p=>`<option value="${p.id}" ${p.id===cur?'selected':''}>${esc(p.name)}${catOf(p)==='laufend'?'':' ('+CATS[catOf(p)]+')'}</option>`).join(''); }
 /* 🖼 Kachel-Ansicht wie im Explorer (Wunsch EP, 01.12.2026): Vorschaubilder, Klick = auswählen (Umschalt = Bereich, Strg = einzeln dazu),
@@ -9958,7 +9968,7 @@ function projFilesHtml(p){
     return `<details class="card pf pf-own ${o.std?'pf-std':''} ${d?'pf-sub':''}" ${open?'open':''} data-pf="${p.id+k}"><summary class="card-h" data-ffold-drop="${o.id}"${o.std?'':` draggable="true" data-pfdrag="${o.id}" title="Ziehen, um den Ordner zu verschieben"`}><h3>📂 ${esc(o.name)}</h3><span class="cnt-b" title="${g.length} direkt darin${kids.length?', '+kids.length+' Unterordner':''}">${tot}</span>${kids.length?`<span class="small muted">${kids.length} Unterordner</span>`:''}<span class="spacer"></span><button type="button" class="icon-btn sm" data-act="pfNew" data-pid="${p.id}" data-parent="${o.id}" title="Unterordner anlegen" aria-label="Unterordner anlegen">＋📂</button>${o.std?'':`<button type="button" class="icon-btn sm" data-act="pfRename" data-id="${o.id}" title="Umbenennen" aria-label="Ordner umbenennen">${ic('edit')}</button><button type="button" class="icon-btn sm" data-act="pfDel" data-id="${o.id}" title="Ordner löschen (Dateien bleiben erhalten)" aria-label="Ordner löschen">${ic('x')}</button>`}</summary>${kids.map(x=>box(x,d+1)).join('')}${g.length?filesTable(g,true):kids.length?'':'<div class="empty small" style="padding:14px">Leer – Dateien hierher ziehen.</div>'}</details>`; };
   // Ordner, die aus der Vorlage entfernt wurden, bleiben sichtbar, solange darin noch etwas liegt
   const inTpl=new Set(pfStdAll(p.id).map(x=>x.id)), orph=[...new Set(fl.filter(f=>pfFolderOk(f)).map(f=>pfRoot(f.folder,p.id)).concat(arr('pfold').filter(x=>x.pid===p.id&&x.parent).map(x=>pfRoot(x.id,p.id))))].filter(id=>String(id).startsWith('std:')&&!inTpl.has(id)).map(id=>pfById(id,p.id)).filter(Boolean);
-  const own=pfStd(p.id).concat(orph,pfKids(p.id,'')).map(o=>box(o,0)).join('');
+  const own=pfStd(p.id).concat(orph,pfKids(p.id,'')).filter(o=>!(ME&&isSubMe()&&SUB_HIDE_FOLD.has(o.id))).map(o=>box(o,0)).join('');
   const rest=fl.filter(f=>!pfFolderOk(f));
   return bar+own+(rest.length?'<div class="pf-sep">Bisherige Ablage – automatisch nach Art sortiert</div>':'')+PFOLDERS.map(([k,l])=>{ const g=rest.filter(f=>(FILE_KINDS[f.kind]?f.kind:'sonst')===k); if(!g.length) return ''; const open=UI.pfOpen&&UI.pfOpen[p.id+k]!==undefined?UI.pfOpen[p.id+k]:k==='mail';
     return `<details class="card pf" ${open?'open':''} data-pf="${p.id+k}"><summary class="card-h" data-fkind-drop="${k}"><h3>📁 ${l}</h3><span class="cnt-b">${g.length}</span></summary>${filesTable(g,true)}</details>`; }).join('');
