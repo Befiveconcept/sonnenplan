@@ -2742,9 +2742,15 @@ function phasesFor(p){
     items = items.concat(ex.map(i=>({id:i[0],t:i[1],r:i[2],tpl:i[3]}))); }
     if(ph.id==='p5') items = items.concat(kwpItems(p).map(i=>({id:i[0],t:i[1],r:i[2],kwp:true})));
     (p.custom||[]).filter(c=>c.ph===ph.id).forEach(c=>items.push({id:c.id,t:c.t,r:c.r||'PL',custom:true}));
+    if(typeof mscOn==='function'&&mscOn(p)) items=items.filter(i=>!MSC_DUP[i.id]); /* MS-Checkliste aktiv: doppelte Punkte werden dort geführt */
     return {id:ph.id,n:ph.n,fd:ph.fd,items};
   });
 }
+/* Punkte der normalen Checkliste, die bei aktiver MS-Checkliste dort geführt werden (normaler Punkt → MS-Zeile).
+   Ein Haken in der MS-Zeile setzt auch den normalen Punkt (inkl. verknüpftem Statusschritt). */
+const MSC_DUP={a3:'p3',e2:'n1',e3:'n2',g3:'e5',j4:'b6',k3:'b8',x_ffa5:'m1',x_ffa7:'s8',x_b4:'s8',x_d2:'s2',x_d3:'s3',x_b1:'s3',x_b5:'n2',x_b6:'s7',k_wandler:'e3',k_fw:'c6',k_dv:'e8',k_ms:'v3'};
+const mscDupHidden=p=>{ if(!(typeof mscOn==='function'&&mscOn(p))) return []; const cfg=((S.config||{}).checks||{})[flowId(p)], sel=Array.isArray(cfg)?new Set(cfg):null, all=allCheckItems(), kw=kwpItems(p).map(i=>i[0]);
+  return Object.keys(MSC_DUP).filter(id=>kw.includes(id)||(sel?sel.has(id):all.some(i=>i.id===id&&(!i.types||i.types.includes(p.type))))); };
 function progress(p){
   const phases = phasesFor(p);
   let tot=0,done=0,cur=null,next=null;
@@ -4718,7 +4724,7 @@ function vProject(){
   const tabs=[['status','Status',pp.work+'/'+pp.total],['timeline','Timeline',''],['ablauf','Checklisten',pr.done+'/'+pr.tot],...(mscOn(p)?[['msc','MS-Checkliste',mscCount(p)]]:[]),['formulare','Formulare',''],['todos','To-Dos',tasks.filter(t=>!t.done).length],['termine','Termine',projAgenda(p,TODAY(),'9999').filter(i=>i.k!=='todo'&&i.k!=='lief'&&i.k!=='proj').length],['material','Material',orders.length],['rapporte','Tagesrapporte',reps.length],['dateien','Dateien',allFiles().filter(f=>f.pid===p.id).length],...(canSee('kview')&&!isIntern(p)?[['kunde','Kunden-Ansicht',kvPendList(kvOf(p.id)).length?'⏳':'']]:[]),['verlauf','Verlauf',''],['infos','Infos','']];
   let body=''; if(UI.ptab==='angebote') UI.ptab='dateien';
   if(UI.ptab==='status') body=projStatus(p);
-  else if(UI.ptab==='ablauf') body=`<div class="row ck-bar"><span class="small muted">Haken setzen und Bemerkungen eintragen wird sofort gespeichert. Drucken öffnet den Druckdialog, dort „Als PDF speichern“ wählen.</span><span class="spacer"></span>${flowId(p)!=='ms'&&mscOk()?`<button class="btn sm" data-act="mscOnTog" data-pid="${p.id}" title="Detaillierte Mittelspannungs-Checkliste mit Steckbrief, Verantwortlichen und Blockern">${(p.msc||{}).on?'MS-Checkliste ausblenden':'⚡ MS-Checkliste aktivieren'}</button>`:''}<button class="btn sun sm" data-act="ckPrint" data-pid="${p.id}">${ic('report')}Alle Checklisten drucken / PDF</button></div>`+projPhaseNav(pr)+projAblauf(p,pr);
+  else if(UI.ptab==='ablauf') body=(()=>{ const h=mscDupHidden(p); return h.length?`<div class="hint" style="margin-bottom:10px">⚡ MS-Checkliste aktiv: ${h.length} Punkt${h.length===1?'':'e'} dieser Checkliste ${h.length===1?'wird':'werden'} dort geführt und hier ausgeblendet (z. B. ${esc(allCheckItems().concat(kwpItems(p).map(i=>({id:i[0],t:i[1]}))).filter(i=>h.includes(i.id)).slice(0,3).map(i=>'„'+i.t+'“').join(', '))}). Ein Haken in der MS-Checkliste hakt sie hier mit ab. <button type="button" class="lnk small" data-act="ptab" data-v="msc">Zur MS-Checkliste</button></div>`:''; })()+`<div class="row ck-bar"><span class="small muted">Haken setzen und Bemerkungen eintragen wird sofort gespeichert. Drucken öffnet den Druckdialog, dort „Als PDF speichern“ wählen.</span><span class="spacer"></span>${flowId(p)!=='ms'&&mscOk()?`<button class="btn sm" data-act="mscOnTog" data-pid="${p.id}" title="Detaillierte Mittelspannungs-Checkliste mit Steckbrief, Verantwortlichen und Blockern">${(p.msc||{}).on?'MS-Checkliste ausblenden':'⚡ MS-Checkliste aktivieren'}</button>`:''}<button class="btn sun sm" data-act="ckPrint" data-pid="${p.id}">${ic('report')}Alle Checklisten drucken / PDF</button></div>`+projPhaseNav(pr)+projAblauf(p,pr);
   else if(UI.ptab==='msc'&&mscOn(p)) body=projMsc(p);
   else if(UI.ptab==='formulare') body=projForms(p);
   else if(UI.ptab==='todos') body=`<div class="card"><div class="card-h"><h3>To-Dos</h3><span class="spacer"></span>${tasks.length>1?ptSortSel():''}<button class="btn sm" data-act="newTask" data-pid="${p.id}">${ic('plus')}To-Do</button></div>${(()=>{ const op=tasks.filter(t=>!t.done), dn=tasks.filter(t=>t.done); return ptListHtml(op,dn.length?'':'<div class="empty">Keine To-Dos. Aus jedem Checklistenpunkt lässt sich eins zuweisen.</div>')+(dn.length?`<div class="grp-h">Erledigt · ${dn.length}</div><div class="list done-list">${ptSorted(dn).map(taskLi).join('')}</div>`:''); })()}</div>`;
@@ -10957,10 +10963,16 @@ const mscOk=()=>mayWrite('projects');
 function mscSugg(b,tags){ if(!tags) return 'erf'; let unk=false; for(const tg of tags.split(' ')){ const [q,v]=MSC_TAG[tg]||[]; const a=(b||{})[q]; if(!a||a==='?'){ unk=true; continue; } if(a===v) return 'erf'; } return unk?'klaer':'entf'; }
 function mscRows(p){ const m=p.msc||{}, R=m.r||{}, b=m.b||{};
   return MSC_CAT.map(([id,a,t,ms,tg])=>({id,a,t,ms,tg})).concat((m.own||[]).map(x=>({id:x.id,a:x.a||'bau',t:x.t,ms:x.ms||'zuschalt',tg:'',own:true}))).map(x=>{ const r=R[x.id]||{}, sug=x.own?'erf':mscSugg(b,x.tg);
-    return {...x,r,sug,rel:r.rel||sug,conf:!!r.rel,st:r.st||'offen',ms:r.ms||x.ms,blk:r.blk!==false}; }); }
+    const pre=!r.st&&Object.entries(MSC_DUP).some(([rid,mid])=>mid===x.id&&isChecked(p,rid)); /* schon in der normalen Checkliste abgehakt */
+    return {...x,r:pre?{...r,d:r.d||(checkInfo(p,Object.keys(MSC_DUP).find(rid=>MSC_DUP[rid]===x.id&&isChecked(p,rid)))||{}).d||''}:r,sug,rel:r.rel||sug,conf:!!r.rel,st:r.st||(pre?'erledigt':'offen'),ms:r.ms||x.ms,blk:r.blk!==false}; }); }
 const mscNext=p=>{ const d=((p.msc||{}).msd)||{}; return (MSC_MS.find(([k])=>!d[k])||[])[0]||''; };
 const mscCount=p=>{ const L=mscRows(p).filter(x=>x.rel!=='entf'); return L.filter(x=>x.st==='erledigt').length+'/'+L.length; };
-function mscSave(pid,fn,msg){ if(!mscOk()) return toast('Zum Bearbeiten fehlt das Recht „Projekte bearbeiten“.'); const p=clone(S.projects[pid]); if(!p) return; p.msc=p.msc||{}; p.msc.r=p.msc.r||{}; fn(p.msc,p); put('projects',p); if(msg) toast(msg); render(); }
+function mscSave(pid,fn,msg){ if(!mscOk()) return toast('Zum Bearbeiten fehlt das Recht „Projekte bearbeiten“.'); const p=clone(S.projects[pid]); if(!p) return; p.msc=p.msc||{}; p.msc.r=p.msc.r||{}; fn(p.msc,p); mscSyncChecks(p); put('projects',p); if(msg) toast(msg); render(); }
+/* Haken aus der MS-Checkliste auf die dort geführten Punkte der normalen Checkliste übertragen (inkl. Statusschritt) */
+function mscSyncChecks(p){ if(!mscOn(p)) return; p.checks={...(p.checks||{})}; const hid=new Set(mscDupHidden(p));
+  Object.entries(MSC_DUP).forEach(([rid,mid])=>{ if(!hid.has(rid)) return; const r=(p.msc.r||{})[mid]||{}, done=r.st==='erledigt';
+    if(done&&!isChecked(p,rid)){ p.checks[rid]={d:r.d||TODAY(),by:r.by||meK(),src:'msc'}; const n=ITEM_MS[rid]; if(n&&!(p.ms||{})['m'+n]) applyMs(p,n,r.d||TODAY()); }
+    else if(!done&&p.checks[rid]&&p.checks[rid].src==='msc') delete p.checks[rid]; }); }
 const mscRow=(m,id)=>(m.r[id]=m.r[id]||{});
 function projMsc(p){ const m=p.msc||{}, ed=mscOk(), rows=mscRows(p), next=mscNext(p), v=UI.mscV||'arbeit', me=UI.mscMe, b=m.b||{};
   const nAns=MSC_Q.filter(q=>b[q.k]&&b[q.k]!=='?').length, nSug=rows.filter(x=>!x.conf&&!x.own).length;
