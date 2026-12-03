@@ -4674,13 +4674,13 @@ function filterProjects(cat){
   return arr('projects').filter(p=>{
     const c=catOf(p);
     if(cat==='wartung'){ if(!p.wartung) return false; }
-    else if(cat==='aktiv'){ if(!['planung','laufend'].includes(c)) return false; }
+    else if(cat==='aktiv'){ if(p.id!==INTERN&&!['planung','laufend'].includes(c)) return false; } // „Haus intern“ gehört immer zu „Alle laufenden“ (Wunsch EP 03.12.2026)
     else if(cat==='intern'){ if(!projRestr(p)) return false; }
     else if(cat&&CATS[cat]&&c!==cat) return false;
     if(cat==='alle'||cat==='aktiv'||!cat){ if(UI.hide.erledigt&&c==='erledigt'&&!(p.wartung&&!UI.hide.wartung)) return false; if(UI.hide.abgesagt&&c==='abgesagt') return false; if(UI.hide.wartung&&p.wartung) return false; }
     if(UI.projType&&p.type!==UI.projType) return false;
     // „Interne Projekte ausblenden“ gilt in jeder Ansicht – außer man filtert ausdrücklich auf den Typ „Internes Projekt“
-    if(UI.hide&&UI.hide.intern&&UI.projType!=='intern'&&(isIntern(p)||p.type==='intern')) return false;
+    if(UI.hide&&UI.hide.intern&&UI.projType!=='intern'&&(isIntern(p)||p.type==='intern')&&!(cat==='aktiv'&&p.id===INTERN)) return false;
     if(q&&![p.name,p.nr,p.pl,p.place,p.customer,p.scope].join(' ').toLowerCase().includes(q)) return false;
     return true; }).sort((SORTS[UI.sort]||SORTS.status)[1]);
 }
@@ -8707,6 +8707,10 @@ function deliverySheet(){
 let WVL_ASKED=false;
 function checkWvl(){
   if(WVL_ASKED||MODE==='init'||SHEET) return; const due=arr('projects').filter(p=>catOf(p)==='onhold'&&p.wvl&&p.wvl<=TODAY()); if(!due.length) return; WVL_ASKED=true;
+  // Pro Person und Gerät höchstens einmal am Tag (auch nach Neuladen); nur ein Projekt, das heute neu fällig wird, holt das Fenster noch einmal
+  const wk='sp_wvl_seen_'+(ME||''); let seen={}; try{ seen=JSON.parse(localStorage.getItem(wk)||'{}')||{}; }catch(e){}
+  const was=seen.d===TODAY()?(seen.ids||[]):[]; if(due.every(p=>was.includes(p.id))) return;
+  try{ localStorage.setItem(wk,JSON.stringify({d:TODAY(),ids:[...new Set([...was,...due.map(p=>p.id)])]})); }catch(e){}
   openSheet({title:'Wiedervorlage: Onhold-Projekte',wide:1,html:`<div class="fld full"><div class="small muted" style="margin-bottom:8px">Diese Projekte sollten heute wieder angeschaut werden.</div>${due.map(p=>`<div class="dlv"><div style="min-width:0"><b>${esc(p.name)}</b><div class="small muted">Wiedervorlage ${fmtD(p.wvl)} · ${esc((nowOf(p)||{}).t||'')}</div></div>
     <div class="dlv-a"><button type="button" class="btn sun sm" data-act="wvlActivate" data-id="${p.id}">Wieder laufend</button><label class="small muted">Neues Datum <input type="date" class="inp" data-chg="wvlDate" data-id="${p.id}" value="${addDays(TODAY(),14)}"></label><button type="button" class="btn sm" data-act="openProject" data-id="${p.id}">Öffnen</button></div></div>`).join('')}</div>`,saveLabel:'Fertig',onSave:()=>{}});
 }
