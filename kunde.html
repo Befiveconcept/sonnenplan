@@ -525,7 +525,10 @@ function qaShow(pid){ const el=$('#qa'); if(!el) return; const L=QA[pid]||[]; el
     const x=c.querySelector('.qa-x'); if(x) x.onclick=()=>{ delete QA_ED[id]; qaShow(pid); };
     const s=c.querySelector('.qa-s'); if(s) s.onclick=async()=>{ const t=c.querySelector('.qa-t').value.trim(), m=c.querySelector('.qa-m'); if(!t){ m.textContent='Bitte eine Antwort eingeben.'; return; }
       s.disabled=true; m.textContent='Wird gesendet …'; const {data,error}=await SB.rpc('portal_answer',{qid:id,answer:t});
-      if(error){ s.disabled=false; m.textContent='Das hat leider nicht geklappt. Bitte später noch einmal versuchen oder melden Sie sich bei uns.'; return; }
+      if(error){ s.disabled=false; const em=((await SB.auth.getSession()).data.session||{user:{}}).user.email||'';
+        m.textContent=/nicht gefunden/i.test(error.message||'')?'Diese Frage ist für die angemeldete E-Mail-Adresse'+(em?' ('+em+')':'')+' nicht freigeschaltet. Bitte mit der Adresse anmelden, die wir für Ihr Projekt eingetragen haben, oder melden Sie sich bei uns.'
+          :/nicht bestätigt|nicht angemeldet/i.test(error.message||'')?'Bitte melden Sie sich neu an (E-Mail-Adresse bestätigt?).'
+          :'Das hat leider nicht geklappt. Bitte später noch einmal versuchen oder melden Sie sich bei uns. (Technischer Hinweis: '+(error.code||'')+' '+String(error.message||'').slice(0,120)+')'; return; }
       q.ans=t; q.ans_at=data||new Date().toISOString(); delete QA_ED[id]; qaShow(pid); }; }); }
 // Listeneintrag ↔ Teil in der Skizze hervorheben
 function hi(k,on){ document.querySelectorAll('#pic svg .kc[data-c="'+k+'"], #pic svg .bd[data-c="'+k+'"], #pic .kv3r-b[data-k="'+k+'"]').forEach(g=>g.classList.toggle('sel',on)); }

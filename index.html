@@ -4578,6 +4578,15 @@ function projRow(p){
     <div class="next">${nw?`<span class="stand">${nw.d?`<b>${esc(fmtD(nw.d).slice(3))}</b> `:''}${esc(nw.t)}</span>`:'<span class="muted small">Noch kein Stand notiert</span>'}${active?`<span class="tasks-line">${whoChips(p.id)}</span>`:''}</div>
     <div class="pct"><span class="pill ${CAT_CLS[cat]}">${CATS[cat]}</span>${(()=>{ const ot=openTasks(p.id); return ot.length?`<div class="nx-lbl" title="Aktuelles To-Do">→ ${esc(ot[0].title)} · ${esc(ot[0].ext||(ot[0].who?shortWho(ot[0].who):'offen'))}${ot.length>1?' (+'+(ot.length-1)+')':''}</div>`:active&&pp.next?`<div class="nx-lbl muted" title="Keine offenes To-Do – Standard-Next-Step">→ ${esc(pp.nextLabel)}</div>`:''; })()}${p.wartung?'<div class="small muted" style="margin-top:3px">Wartung</div>':''}</div></div>`;
 }
+// Speicherkapazität eines Projekts als Zahl (Feld kWh; auch "10,24" oder "1.024,5" als Text)
+function kwhVal(p){ const r=p.kwh; if(typeof r==='number') return r||0; const s=String(r||'').trim(); return (/,/.test(s)?parseFloat(s.replace(/\./g,'').replace(',','.')):parseFloat(s))||0; }
+// Projekte in Planung oder laufend mit Speicher, größte zuerst – Grundlage der Kachel „kWh Speicher“
+function kwhList(){ return arr('projects').filter(p=>!isIntern(p)&&['planung','laufend'].includes(catOf(p))).map(p=>({p,v:kwhVal(p)})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v); }
+function kwhInfo(){ const l=kwhList(), sum=l.reduce((a,x)=>a+x.v,0);
+  const byT={}; l.forEach(x=>{ const t=TYPES[x.p.type]||'Sonstige'; byT[t]=(byT[t]||0)+x.v; });
+  openSheet({title:'🔋 '+nf(sum,0)+' kWh Speicher – Zusammensetzung',wide:1,saveLabel:'Schließen',onSave:()=>{},html:`<div class="fld full"><div class="hint">Summe des Feldes „Speicher (kWh)“ aller Projekte in Planung oder laufend (${l.length} Projekte).</div>
+    <div style="margin:8px 0;display:flex;flex-wrap:wrap;gap:6px">${Object.entries(byT).sort((a,b)=>b[1]-a[1]).map(([t,v])=>`<span class="who-chip">${esc(t)}: ${nf(v,0)} kWh</span>`).join('')}</div>
+    <table style="width:100%;border-collapse:collapse">${l.map(x=>`<tr style="border-top:1px solid var(--line,#ddd)"><td style="padding:6px 4px"><a href="#" data-act="kwhGo" data-id="${esc(x.p.id)}">${esc(x.p.name||'(ohne Name)')}</a><div class="hint">${esc(TYPES[x.p.type]||'')} · ${esc(CATS[catOf(x.p)]||'')}</div></td><td style="padding:6px 4px;text-align:right;white-space:nowrap"><b>${nf(x.v,x.v%1?1:0)} kWh</b></td><td style="padding:6px 4px;text-align:right;color:var(--muted,#888)">${sum?Math.round(x.v/sum*100):0} %</td></tr>`).join('')}</table></div>`}); }
 function sizeLbl(p){ const a=[]; if(+p.kwp) a.push(nf(p.kwp)+' kWp'); if(+p.kwh) a.push(nf(p.kwh)+' kWh'); if(+p.lp) a.push(p.lp+' LP'); return a.join(' / '); }
 // Alles mit Datum zu einem Projekt: Termine, Einsätze, Lieferungen, To-Do-Fristen. Mehrtägiges nur einmal, am ersten Tag im Zeitraum.
 function projAgenda(p,from,to){ const seen=new Set(); return calItems(from,to).filter(i=>i.ref&&((i.act==='editEvent'&&S.events[i.id]?.pid===p.id)||(i.e&&i.e.pid===p.id)||(i.act==='receive'&&S.orders[i.id]?.pid===p.id)||(i.act==='editTask'&&S.tasks[i.id]?.pid===p.id)||(i.act==='openProject'&&i.id===p.id))).sort((a,b)=>a.d.localeCompare(b.d)).filter(i=>{ if(seen.has(i.ref)) return false; seen.add(i.ref); return true; }); }
@@ -4741,11 +4750,11 @@ function vProjects(){
   const all=arr('projects').filter(p=>!isIntern(p)), cc=k=>all.filter(p=>catOf(p)===k).length, openT=arr('tasks').filter(t=>!t.done).length;
   const mwp=all.filter(p=>['planung','laufend'].includes(catOf(p))&&PV.includes(p.type)).reduce((a,p)=>a+(+p.kwp||0),0)/1000;
   // Batteriespeicher: Summe der Kapazität (Projektfeld kWh) aller Projekte in Planung oder laufend – egal welcher Projekttyp
-  const kwh=all.filter(p=>['planung','laufend'].includes(catOf(p))).reduce((a,p)=>a+((typeof p.kwh==='number'?p.kwh:/,/.test(String(p.kwh||''))?parseFloat(String(p.kwh).replace(/\./g,'').replace(',','.')):parseFloat(p.kwh))||0),0);
+  const kwh=kwhList().reduce((a,x)=>a+x.v,0);
   const kpi=(v,l,k,hi)=>`<button class="hk ${hi?'hi':''}" ${k?`data-act="projFilter" data-v="${k}"`:''}><span class="hv">${v}</span><span class="hl">${l}</span></button>`;
   const hero=`<section class="hero proj-hero"><div class="hero-in">
      <div class="hero-t"><div class="hero-ey">Projektübersicht · ${esc(fmtDL(TODAY()))}</div><h1>Die Sonne arbeitet.<br><span>Wir auch.</span></h1></div>
-     <div class="hero-k">${kpi(cc('laufend'),'Laufend','laufend',1)}${kpi(cc('planung'),'In Planung','planung')}${kpi(cc('onhold'),'Onhold','onhold')}${kpi(openT,'Offene To-Dos','')}${mwp?kpi(nf(mwp,1),'MWp in Arbeit',''):kpi(cc('erledigt'),'Erledigt','erledigt')}${kwh?kpi(nf(kwh,0),'kWh Speicher',''):''}</div>
+     <div class="hero-k">${kpi(cc('laufend'),'Laufend','laufend',1)}${kpi(cc('planung'),'In Planung','planung')}${kpi(cc('onhold'),'Onhold','onhold')}${kpi(openT,'Offene To-Dos','')}${mwp?kpi(nf(mwp,1),'MWp in Arbeit',''):kpi(cc('erledigt'),'Erledigt','erledigt')}${kwh?`<button class="hk" data-act="kwhInfo" title="Zeigt, aus welchen Projekten sich die Summe zusammensetzt"><span class="hv">${nf(kwh,0)}</span><span class="hl">kWh Speicher</span></button>`:''}</div>
      <div class="hero-a"><button class="btn sun" data-act="newProject">${ic('plus')}Neues Projekt</button><div class="seg-mode">${[['karten','Karten'],['liste','Liste'],['board','Board']].map(([k,l])=>`<button class="${UI.projMode===k?'on':''}" data-act="projMode" data-v="${k}">${l}</button>`).join('')}</div></div>
    </div></section>`;
   return hero+gsearchBox()+
@@ -9044,6 +9053,7 @@ const A = {
    ...navGroups().flatMap(([g,l,items])=>{ const rows=items.flatMap(n=>[n,...NAV.filter(k=>k[3]===n[0]&&navOk(k[0]))]).filter(n=>!['dash','projects','week'].includes(n[0])).map(([v,lb,i,parent])=>['nav',(parent?'– ':'')+lb,i,`data-v="${v}"`]); return rows.length?[...(l?[['_h',l]]:[]),...rows]:[]; }),
    ...(window.SB_LOGOUT?[['sbLogout','Abmelden','lock']]:[])]),
  newProject:()=>projectForm(), editProject:d=>projectForm(S.projects[d.id]),
+ kwhInfo:()=>kwhInfo(), kwhGo:d=>{ closeSheet(); if(S.projects[d.id]){ UI.ptab='status'; go('project',d.id); } },
  openProject:d=>{ if(!d.id) return; if(UI.pid!==d.id&&!d.keep) UI.ptab='status'; go('project',d.id); },
  newTask:d=>taskForm(null,{pid:d.pid||'',...(d.g?{grp:d.g}:{})}), editTask:d=>{ const t=S.tasks[d.id]; if(!t) return; if(!taskOk(t)) return toast('Dieses To-Do gehört einer anderen Person.'); taskForm(t); },
  newEvent:d=>eventForm(null,{pid:d.pid||'',date:d.date||TODAY()}), editEvent:d=>S.events[d.id]&&eventForm(S.events[d.id]),
