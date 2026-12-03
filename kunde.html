@@ -62,6 +62,16 @@ main{max-width:1120px;margin:0 auto;padding:26px 16px 40px}
 .doc .ext{flex:none;min-width:44px;height:44px;padding:0 6px;border-radius:10px;display:grid;place-items:center;font:700 11px/1 'JetBrains Mono',monospace;letter-spacing:.06em;color:#000;background:var(--sun);box-shadow:0 0 14px rgba(244,219,2,.35)}
 .doc .t{flex:1;min-width:0}.doc b{display:block;overflow-wrap:anywhere;font-weight:600}.doc small{display:block;margin-top:3px;font:500 11px/1.4 'JetBrains Mono',monospace;letter-spacing:.06em;color:var(--mu);text-transform:uppercase}
 .doc .ar{color:var(--mu)}.doc:hover .ar{color:var(--sun)}.dl-msg{min-height:1.3em;margin-top:10px;font-size:14px;color:var(--bad)}
+/* Fragen an den Kunden */
+.qa{margin:28px 0 6px}.qa>.ey{margin-bottom:10px}
+.qa-c{background:var(--panel);border:1px solid var(--line2);border-radius:16px;padding:16px 18px;margin-bottom:12px;box-shadow:0 0 0 1px rgba(244,219,2,.08),0 10px 30px rgba(0,0,0,.35);animation:up .6s cubic-bezier(.2,.8,.2,1) both}
+.qa-c.done{border-color:var(--line);box-shadow:none}.qa-h{display:flex;gap:12px;align-items:flex-start}.qa-h b{font-weight:600;white-space:pre-line;overflow-wrap:anywhere}
+.qa-i{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:700 14px/1 'Space Grotesk',sans-serif;background:var(--sun);color:#000;box-shadow:0 0 14px var(--sun-g)}.qa-c.done .qa-i{background:var(--ok);box-shadow:0 0 12px rgba(61,220,132,.5)}
+.qa-d{display:block;margin:4px 0 0 40px;font:500 11px/1.4 'JetBrains Mono',monospace;letter-spacing:.06em;color:var(--mu);text-transform:uppercase}
+.qa-t{display:block;width:100%;margin-top:12px;font:16px/1.5 Inter,sans-serif;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.03);color:var(--tx);resize:vertical}.qa-t:focus{outline:none;border-color:var(--sun);box-shadow:0 0 0 3px rgba(244,219,2,.15)}
+.qa-f{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}.qa-m{font-size:14px;color:var(--mu)}
+.qa-a{margin:12px 0 4px 40px;padding:10px 12px;border-radius:10px;background:rgba(61,220,132,.07);border:1px solid rgba(61,220,132,.25);white-space:pre-line;overflow-wrap:anywhere}.qa-a small{display:block;margin-bottom:4px;font:500 11px/1.4 'JetBrains Mono',monospace;letter-spacing:.06em;color:var(--ok);text-transform:uppercase}
+.qa-e{margin-left:34px}
 /* Info-Fenster */
 dialog{border:1px solid var(--line2);border-radius:20px;padding:0;max-width:min(540px,calc(100vw - 32px));width:100%;background:rgba(12,14,18,.92);color:var(--tx);box-shadow:0 0 0 1px rgba(244,219,2,.1),0 0 60px rgba(244,219,2,.18),0 40px 100px rgba(0,0,0,.7);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
 dialog[open]{animation:pop .45s cubic-bezier(.2,1.2,.3,1)}dialog::backdrop{background:rgba(0,0,0,.6);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
@@ -432,7 +442,7 @@ const DSGVO='Wenn Sie sich ein Konto bei uns anlegen und Ihr Projekt online live
 const $=s=>document.querySelector(s), app=$('#app'), esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmt=d=>{ const m=String(d||'').match(/^(\d{4})-(\d{2})-(\d{2})/); return m?m[3]+'.'+m[2]+'.'+m[1]:''; };
 const here=()=>location.origin+location.pathname, RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let ROWS=[], P=0, SC=0, TYPE_T=0;
+let ROWS=[], P=0, SC=0, TYPE_T=0, QA={}, QA_ED={};
 // schwebende Lichtpunkte im Hintergrund
 (()=>{ const bg=$('#bg'); for(let i=0;i<18;i++){ const p=document.createElement('i'); p.style.left=(Math.random()*100)+'%'; p.style.top=(60+Math.random()*45)+'%'; p.style.animationDelay=(-Math.random()*12)+'s'; p.style.animationDuration=(9+Math.random()*9)+'s'; bg.appendChild(p); } })();
 function auth(mode,note){ $('#live').hidden=true;
@@ -466,7 +476,9 @@ async function load(){
   $('#out').hidden=false; app.innerHTML='<div class="empty"><div class="loader"></div>Ihre Anlage wird geladen …</div>';
   const {data,error}=await SB.from('portal').select('id,data,updated_at').order('updated_at',{ascending:false});
   if(error){ app.innerHTML=`<div class="empty">Die Projektseite ist gerade nicht erreichbar. Bitte später noch einmal versuchen.</div>`; return; }
-  ROWS=(data||[]).filter(r=>r.data&&((Array.isArray(r.data.scenes)&&r.data.scenes.length)||(Array.isArray(r.data.files)&&r.data.files.some(f=>f&&!f.h)))); ROWS.forEach(r=>{ if(!Array.isArray(r.data.scenes)) r.data.scenes=[]; if(!Array.isArray(r.data.files)) r.data.files=[]; });
+  // Fragen von uns an den Kunden (Tabelle portal_qa, 16_kundenportal_fragen.sql) – fehlt sie noch, geht die Seite ohne Fragen
+  QA={}; try{ const q=await SB.from('portal_qa').select('id,pid,q,created_at,ans,ans_at').order('created_at',{ascending:true}); if(!q.error) (q.data||[]).forEach(x=>{ (QA[x.pid]=QA[x.pid]||[]).push(x); }); }catch(e){}
+  ROWS=(data||[]).filter(r=>r.data&&((Array.isArray(r.data.scenes)&&r.data.scenes.length)||(Array.isArray(r.data.files)&&r.data.files.some(f=>f&&!f.h))||(QA[r.id]||[]).length)); ROWS.forEach(r=>{ if(!Array.isArray(r.data.scenes)) r.data.scenes=[]; if(!Array.isArray(r.data.files)) r.data.files=[]; });
   if(!ROWS.length){ app.innerHTML=`<div class="empty"><h2>Noch kein Projekt freigegeben</h2>Für ${esc(session.user.email)} ist noch keine Projektseite freigeschaltet. Bitte melden Sie sich bei uns – wir schalten Sie frei.</div>`; return; }
   $('#live').hidden=false; P=0; SC=0; show();
 }
@@ -478,7 +490,8 @@ function show(){ const r=ROWS[P], d=r.data, hasS=d.scenes.length>0, s=hasS?d.sce
   const KIND={angebot:'Angebot',rechnung:'Rechnung',ab:'Auftragsbestätigung',plan:'Plan',foto:'Foto',vertrag:'Vertrag',mail:'Schreiben',lieferschein:'Lieferschein',bestellung:'Bestellung',rapport:'Bericht',sonst:'Dokument'};
   app.innerHTML=`${ROWS.length>1?`<div class="tabs" aria-label="Ihre Projekte">${ROWS.map((x,i)=>`<button data-p="${i}" class="${i===P?'on':''}">${esc(x.data.name)}</button>`).join('')}</div>`:''}
     <section class="hero"><div class="ey">// Ihr Projekt</div><h1>${esc(d.name)}</h1><div class="meta">${esc(d.place||'')}</div>
-      <div class="hud">${hasS?`<div><small>Bereiche</small><b data-to="${d.scenes.length}">0</b></div><div><small>Komponenten</small><b data-to="${allK}">0</b></div>`:''}${files.length?`<div><small>Unterlagen</small><b data-to="${files.length}">0</b></div>`:''}<div><small>Stand</small><b><em>${esc(fmt(r.updated_at||d.stand))}</em></b></div></div></section>
+      <div class="hud">${hasS?`<div><small>Bereiche</small><b data-to="${d.scenes.length}">0</b></div><div><small>Komponenten</small><b data-to="${allK}">0</b></div>`:''}${files.length?`<div><small>Unterlagen</small><b data-to="${files.length}">0</b></div>`:''}${(QA[r.id]||[]).some(q=>!q.ans)?`<div><small>Offene Fragen</small><b><em id="qaN" data-to="${(QA[r.id]||[]).filter(q=>!q.ans).length}">0</em></b></div>`:''}<div><small>Stand</small><b><em>${esc(fmt(r.updated_at||d.stand))}</em></b></div></div></section>
+    <section class="qa" id="qa"${(QA[r.id]||[]).length?'':' hidden'}></section>
     ${hasS?`${d.scenes.length>1?`<div class="tabs" role="tablist">${d.scenes.map((x,i)=>`<button role="tab" aria-selected="${i===SC}" data-s="${i}" class="${i===SC?'on':''}">${esc(x.title)}</button>`).join('')}</div>`:'<div style="height:22px"></div>'}
     <div class="grid"><div class="stage" id="pic">${s.type==='obj'&&s.real?'<div id="pic3r" class="kv3r-host"></div>':KV3D.svg(s,{theme:'dark',img:s.img})}${s.type==='obj'&&s.real?'':'<div class="scan"></div>'}<div class="cap">${esc(s.title)} · 3D</div></div>
       <div><p class="hint">Tippen Sie auf ein leuchtendes Teil oder eine Nummer – dann sehen Sie den aktuellen Stand dazu.</p>
@@ -493,12 +506,27 @@ function show(){ const r=ROWS[P], d=r.data, hasS=d.scenes.length>0, s=hasS?d.sce
   app.querySelectorAll('.doc[data-a]').forEach(b=>b.onclick=async()=>{ const w=window.open('about:blank','_blank'), m=$('#dlMsg'); if(m) m.textContent='Wird geöffnet …';
     try{ const {data,error}=await SB.storage.from('files').createSignedUrl(b.dataset.a,300,{download:b.dataset.n}); if(error||!data) throw error||new Error('x'); if(w) w.location=data.signedUrl; else location.href=data.signedUrl; if(m) m.textContent=''; }
     catch(e){ if(w) w.close(); if(m) m.textContent='Diese Unterlage ist gerade nicht abrufbar. Bitte versuchen Sie es später noch einmal oder melden Sie sich bei uns.'; } });
-  app.querySelectorAll('.hud b[data-to]').forEach(count);
+  qaShow(r.id);
+  app.querySelectorAll('.hud b[data-to], .hud em[data-to]').forEach(count);
   app.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{ P=+b.dataset.p; SC=0; show(); });
   app.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{ SC=+b.dataset.s; show(); });
   app.querySelectorAll('[data-c]').forEach(b=>{ b.addEventListener('click',()=>open(s,b.dataset.c,list)); if(b.closest('svg')) b.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); open(s,b.dataset.c,list); } });
     if(b.classList.contains('item')){ const k=b.dataset.c; b.addEventListener('mouseenter',()=>hi(k,true)); b.addEventListener('mouseleave',()=>hi(k,false)); } });
 }
+// Fragen von uns: der Kunde antwortet direkt (Funktion portal_answer prüft auf dem Server, dass es sein Projekt ist)
+function qaShow(pid){ const el=$('#qa'); if(!el) return; const L=QA[pid]||[]; el.hidden=!L.length; if(!L.length) return;
+  const open=L.filter(q=>!q.ans).length, hn=$('#qaN'); if(hn&&hn.dataset.to!=String(open)){ hn.dataset.to=open; hn.textContent=open; if(!open) hn.closest('div').hidden=true; }
+  el.innerHTML=`<div class="ey">// ${open?'Offene Fragen an Sie':'Ihre Antworten'}</div><p class="hint">${open?'Damit es bei Ihrem Projekt weitergeht, brauchen wir noch ein paar Infos von Ihnen. Antworten Sie einfach direkt hier – Ihre Antwort kommt sofort bei uns an.':'Vielen Dank – alle Fragen sind beantwortet. Sie können Ihre Antworten hier noch ändern.'}</p>
+    ${L.map(q=>{ const ed=!q.ans||QA_ED[q.id]; return `<div class="qa-c ${q.ans?'done':''}" data-q="${esc(q.id)}"><div class="qa-h"><span class="qa-i">${q.ans?'✓':'?'}</span><b>${esc(q.q)}</b></div><small class="qa-d">Frage vom ${esc(fmt(q.created_at))}</small>
+      ${ed?`<textarea class="qa-t" rows="3" maxlength="4000" placeholder="Ihre Antwort …" aria-label="Ihre Antwort">${esc(q.ans||'')}</textarea><div class="qa-f"><button type="button" class="btn qa-s">Antwort senden</button>${q.ans?'<button type="button" class="btn ghost qa-x">Abbrechen</button>':''}<span class="qa-m" role="status"></span></div>`
+        :`<div class="qa-a"><small>Ihre Antwort · ${esc(fmt(q.ans_at))}</small>${esc(q.ans)}</div><button type="button" class="btn ghost qa-e">Antwort ändern</button>`}</div>`; }).join('')}`;
+  el.querySelectorAll('.qa-c').forEach(c=>{ const id=c.dataset.q, q=L.find(x=>x.id===id);
+    const e=c.querySelector('.qa-e'); if(e) e.onclick=()=>{ QA_ED[id]=1; qaShow(pid); };
+    const x=c.querySelector('.qa-x'); if(x) x.onclick=()=>{ delete QA_ED[id]; qaShow(pid); };
+    const s=c.querySelector('.qa-s'); if(s) s.onclick=async()=>{ const t=c.querySelector('.qa-t').value.trim(), m=c.querySelector('.qa-m'); if(!t){ m.textContent='Bitte eine Antwort eingeben.'; return; }
+      s.disabled=true; m.textContent='Wird gesendet …'; const {data,error}=await SB.rpc('portal_answer',{qid:id,answer:t});
+      if(error){ s.disabled=false; m.textContent='Das hat leider nicht geklappt. Bitte später noch einmal versuchen oder melden Sie sich bei uns.'; return; }
+      q.ans=t; q.ans_at=data||new Date().toISOString(); delete QA_ED[id]; qaShow(pid); }; }); }
 // Listeneintrag ↔ Teil in der Skizze hervorheben
 function hi(k,on){ document.querySelectorAll('#pic svg .kc[data-c="'+k+'"], #pic svg .bd[data-c="'+k+'"], #pic .kv3r-b[data-k="'+k+'"]').forEach(g=>g.classList.toggle('sel',on)); }
 function open(s,k,list){ const c=s.comps[k]||{}, x=list.find(y=>y.k===k); if(!x) return;
