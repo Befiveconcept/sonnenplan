@@ -84,6 +84,22 @@ main{max-width:1120px;margin:0 auto;padding:26px 16px 40px}
 /* Sprungleiste */
 .jump{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0 4px}.jump button{display:flex;align-items:center;gap:8px;font:500 14px/1 Inter,sans-serif;border:1px solid var(--line);background:var(--panel2);color:var(--tx);border-radius:999px;padding:8px 14px 8px 8px;cursor:pointer;transition:.2s}.jump button:hover{border-color:var(--sun)}.jump b{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--sun);color:#000;font:700 12px/1 'Space Grotesk',sans-serif}
 .anlage{margin-top:34px}
+/* Vorschaufenster rechts (halber Bildschirm), Seite rückt nach links */
+.pv{position:fixed;top:0;right:0;bottom:0;width:50vw;z-index:40;display:flex;flex-direction:column;background:rgba(10,12,16,.97);border-left:1px solid var(--line2);box-shadow:-30px 0 80px rgba(0,0,0,.55);animation:pvIn .35s cubic-bezier(.2,.8,.2,1)}
+@keyframes pvIn{from{transform:translateX(40px);opacity:0}to{transform:none;opacity:1}}
+body.pv-on{padding-right:50vw}body.pv-on .top{margin-right:0}body.pv-full .pv{width:100vw}
+.pv-h{display:flex;gap:12px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}.pv-t{flex:1;min-width:160px}.pv-t b{display:block;font:700 17px/1.25 'Space Grotesk',sans-serif;overflow-wrap:anywhere}.pv-t small{font:500 11px/1 'JetBrains Mono',monospace;letter-spacing:.08em;color:var(--mu)}
+.pv-a{display:flex;gap:6px;flex-wrap:wrap}.pv-a button{display:flex;align-items:center;gap:6px;height:36px;padding:0 11px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--tx);font:500 13px/1 Inter,sans-serif;cursor:pointer;transition:.2s}.pv-a button:hover{border-color:var(--sun);color:var(--sun)}.pv-a button.hi{background:var(--sun);color:#000;border-color:var(--sun)}.pv-a button.hi:hover{color:#000;box-shadow:0 0 16px var(--sun-g)}
+.pv-b{flex:1;min-height:0;display:flex;background:#0b0d11}.pv-b iframe,.pv-b video{flex:1;width:100%;height:100%;border:0;background:#fff}.pv-b img{max-width:100%;max-height:100%;margin:auto;object-fit:contain}
+.pv-msg{margin:auto;text-align:center;color:var(--mu);padding:30px;line-height:1.7}.pv-msg .btn{margin-top:12px}
+.pv-c{border-top:1px solid var(--line);padding:12px 14px 16px;background:rgba(244,219,2,.04)}.pv-c label{font:500 11px/1 'JetBrains Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--sun)}.pv-c .qa-t{margin-top:8px}.pv-ok{color:var(--ok);font-weight:600}
+@media(max-width:900px){.pv{width:100vw}body.pv-on{padding-right:0;overflow:hidden}.pv-a button span{display:none}.pv-a button.hi span{display:inline}}
+/* Datei-Bezug und Nachrichten in der Konversation */
+.fchip{display:inline-flex;align-items:center;gap:6px;margin:8px 0 0 40px;padding:6px 10px;border-radius:999px;border:1px solid var(--line2);background:rgba(244,219,2,.06);color:var(--tx);font:500 13px/1.2 Inter,sans-serif;cursor:pointer;max-width:calc(100% - 40px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fchip:hover{border-color:var(--sun);color:var(--sun)}
+.fsel{margin:6px 0 0 40px;font-size:14px;color:var(--mu);display:flex;align-items:center;gap:6px;flex-wrap:wrap}.fsel .fchip{margin:0}
+.qa-c.msg{border-color:rgba(120,170,255,.35)}.qa-c.msg .qa-i{background:#7aa7ff;box-shadow:0 0 14px rgba(122,167,255,.5)}.qa-c.msg.done{border-color:var(--line)}.qa-a.us{background:rgba(244,219,2,.06);border-color:rgba(244,219,2,.25)}.qa-a.us small{color:var(--sun)}
+.qa-c.compose{border-style:dashed}.qa-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.qa-top .qa-sh{flex:1}
+.btn.ghost-b{background:none;border:1px solid var(--line2);color:var(--tx);padding:9px 14px;font-weight:500;box-shadow:none}.btn.ghost-b:hover{border-color:var(--sun);color:var(--sun)}
 /* Aufklappbare Hauptbereiche */
 .sec{border:1px solid var(--line);border-radius:18px;background:rgba(255,255,255,.015);padding:4px 16px 10px}.sec[open]{padding-bottom:16px}
 .sec-h{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;padding:12px 0;user-select:none}.sec-h::-webkit-details-marker{display:none}.sec-h .ey{font-size:13px}.sec-h small{margin-left:auto;font:500 11px/1 'JetBrains Mono',monospace;letter-spacing:.08em;color:var(--mu);text-transform:uppercase}
@@ -509,8 +525,7 @@ async function load(){
   const me=String(session.user.email||'').trim().toLowerCase(), mine=r=>!!me&&Array.isArray(r.emails)&&r.emails.some(e=>String(e||'').trim().toLowerCase()===me);
   const own=(data||[]).filter(mine), ownIds=new Set(own.map(r=>r.id));
   // Fragen von uns an den Kunden (Tabelle portal_qa, 16_kundenportal_fragen.sql) – fehlt sie noch, geht die Seite ohne Fragen
-  QA={}; try{ let q=await SB.from('portal_qa').select('id,pid,q,created_at,ans,ans_at,closed').order('created_at',{ascending:true}); if(q.error) q=await SB.from('portal_qa').select('id,pid,q,created_at,ans,ans_at').order('created_at',{ascending:true});
-    if(!q.error) (q.data||[]).filter(x=>ownIds.has(x.pid)).forEach(x=>{ (QA[x.pid]=QA[x.pid]||[]).push(x); }); }catch(e){}
+  QA={}; await qaFetch(ownIds);
   ROWS=own.filter(r=>r.data&&((Array.isArray(r.data.scenes)&&r.data.scenes.length)||(Array.isArray(r.data.files)&&r.data.files.some(f=>f&&!f.h))||(QA[r.id]||[]).length)); ROWS.forEach(r=>{ if(!Array.isArray(r.data.scenes)) r.data.scenes=[]; if(!Array.isArray(r.data.files)) r.data.files=[]; });
   if(!ROWS.length){ app.innerHTML=`<div class="empty"><h2>Noch kein Projekt freigegeben</h2>Für ${esc(session.user.email)} ist noch keine Projektseite freigeschaltet. Bitte melden Sie sich bei uns – wir schalten Sie frei.</div>`; return; }
   $('#live').hidden=false; P=0; SC=0; show();
@@ -529,13 +544,13 @@ function show(){ const r=ROWS[P], d=r.data, hasS=d.scenes.length>0, s=hasS?d.sce
   const fsort=files.slice().sort((a,b)=>String(b.d||'').localeCompare(String(a.d||''))||String(a.n).localeCompare(String(b.n),'de'));
   const groups=[...FOLD.map(x=>x[1]),'Weitere Unterlagen'].map(n=>[n,fsort.filter(f=>foldOf(f)===n)]).filter(g=>g[1].length);
   const docsHtml=files.length>1&&groups.length>1?groups.map(([n,fl])=>`<details class="fold" open><summary><span class="fi" aria-hidden="true">▸</span>${esc(n)}<small>${fl.length} Datei${fl.length>1?'en':''}</small></summary><div class="dl">${fl.map(docBtn).join('')}</div></details>`).join(''):`<div class="dl">${fsort.map(docBtn).join('')}</div>`;
-  const nav=[L.length?['qa','Konversation'+(openN?' ('+openN+' offen)':'')]:null,files.length?['docs','Dateien']:null,hasS?['anlage','Ihre Anlage in 3D']:null].filter(Boolean);
+  const nav=[['qa','Konversation'+(openN?' ('+openN+' offen)':'')],files.length?['docs','Dateien']:null,hasS?['anlage','Ihre Anlage in 3D']:null].filter(Boolean);
   app.innerHTML=`${ROWS.length>1?`<div class="tabs" aria-label="Ihre Projekte">${ROWS.map((x,i)=>`<button data-p="${i}" class="${i===P?'on':''}">${esc(x.data.name)}</button>`).join('')}</div>`:''}
     <section class="hero"><div class="ey">// Ihr Projekt</div><h1>${esc(d.name)}</h1><div class="meta">${esc(d.place||'')}</div>
       <div class="hud">${openN?`<div><small>Offene Fragen</small><b><em id="qaN" data-to="${openN}">0</em></b></div>`:''}${files.length?`<div><small>Unterlagen</small><b data-to="${files.length}">0</b></div>`:''}${hasS?`<div><small>Komponenten</small><b data-to="${allK}">0</b></div>`:''}<div><small>Stand</small><b><em>${esc(fmt(r.updated_at||d.stand))}</em></b></div></div></section>
     ${nav.length>1?`<nav class="jump" aria-label="Bereiche dieser Seite">${nav.map(([id,l],i)=>`<button type="button" data-j="${id}"><b>${i+1}</b>${esc(l)}</button>`).join('')}</nav>`:''}
-    <section class="qa" id="qa"${L.length?'':' hidden'}></section>
-    ${files.length?`<section class="docs" id="docs"><details class="sec" data-sec="docs"${secOpen('docs')?' open':''}>${secHead('docs','// '+(L.length?'2':'1')+' · Dateien',files.length+' Datei'+(files.length>1?'en':''))}${docsHtml}<div class="dl-msg" id="dlMsg" role="status"></div></details></section>`:''}
+    <section class="qa" id="qa"></section>
+    ${files.length?`<section class="docs" id="docs"><details class="sec" data-sec="docs"${secOpen('docs')?' open':''}>${secHead('docs','// 2 · Dateien',files.length+' Datei'+(files.length>1?'en':''))}${docsHtml}<div class="dl-msg" id="dlMsg" role="status"></div></details></section>`:''}
     ${hasS?`<section class="anlage" id="anlage"><details class="sec" data-sec="anlage"${secOpen('anlage')?' open':''}>${secHead('anlage','// '+(nav.findIndex(x=>x[0]==='anlage')+1)+' · Ihre Anlage in 3D',allK+' Komponente'+(allK===1?'':'n'))}${d.scenes.length>1?`<div class="tabs" role="tablist">${d.scenes.map((x,i)=>`<button role="tab" aria-selected="${i===SC}" data-s="${i}" class="${i===SC?'on':''}">${esc(x.title)}</button>`).join('')}</div>`:'<div style="height:14px"></div>'}
     <div class="grid"><div class="stage" id="pic">${s.type==='obj'&&s.real?'<div id="pic3r" class="kv3r-host"></div>':KV3D.svg(s,{theme:'dark',img:s.img})}${s.type==='obj'&&s.real?'':'<div class="scan"></div>'}<div class="cap">${esc(s.title)} · 3D</div>
       <div class="ctl"><button type="button" data-z="out" aria-label="Verkleinern" title="Verkleinern">−</button><button type="button" data-z="in" aria-label="Vergrößern" title="Vergrößern">+</button><button type="button" data-z="home" aria-label="Gesamtansicht" title="Gesamtansicht">⟲</button><button type="button" data-z="fs" aria-label="Vollbild" title="Vollbild">⛶</button></div>
@@ -550,30 +565,52 @@ function show(){ const r=ROWS[P], d=r.data, hasS=d.scenes.length>0, s=hasS?d.sce
       await KV3R.mount(el,{key:'k_'+s.id,src:s.real.obj+'|'+(s.up||'y')+'|'+(+s.rot||0),objUrl:await su(s.real.obj),gz:!!s.real.gz,mtlUrl:s.real.mtl?await su(s.real.mtl):'',tex,up:s.up||'y',rot:+s.rot||0,lit:!!s.real.lit,groupKeys:s.real.gk||{},dark:true,
         parts:list.map(x=>({...x,label:(s.comps[x.k]||{}).label||x.label,pos:((s.parts||[]).find(p=>p.k===x.k)||{}).pos})),onPick:k=>pick(s,k,list)}); }
     catch(e){ el.innerHTML='<div class="kv3r-msg">Das 3D-Modell ist gerade nicht abrufbar. Bitte später noch einmal versuchen.</div>'; } })(); }
-  app.querySelectorAll('.doc[data-a]').forEach(b=>b.onclick=async()=>{ const w=window.open('about:blank','_blank'), m=$('#dlMsg'); if(m) m.textContent='Wird geöffnet …';
-    try{ const {data,error}=await SB.storage.from('files').createSignedUrl(b.dataset.a,300,{download:b.dataset.n}); if(error||!data) throw error||new Error('x'); if(w) w.location=data.signedUrl; else location.href=data.signedUrl; if(m) m.textContent=''; }
-    catch(e){ if(w) w.close(); if(m) m.textContent='Diese Unterlage ist gerade nicht abrufbar. Bitte versuchen Sie es später noch einmal oder melden Sie sich bei uns.'; } });
+  app.querySelectorAll('.doc[data-a]').forEach(b=>b.onclick=()=>pvOpen(r.id,files.find(f=>f.a===b.dataset.a)));
   qaShow(r.id);
   app.querySelectorAll('.hud b[data-to], .hud em[data-to]').forEach(count);
-  app.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{ P=+b.dataset.p; SC=0; show(); });
+  app.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{ P=+b.dataset.p; SC=0; MSG={open:false,file:null,txt:''}; pvClose(); show(); });
   app.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{ SC=+b.dataset.s; show(); });
   if(hasS) stageSetup(s);
   app.querySelectorAll('[data-c]').forEach(b=>{ b.addEventListener('click',()=>pick(s,b.dataset.c,list)); if(b.closest('svg')) b.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); pick(s,b.dataset.c,list); } });
     if(b.classList.contains('item')){ const k=b.dataset.c; b.addEventListener('mouseenter',()=>hi(k,true)); b.addEventListener('mouseleave',()=>hi(k,false)); } });
 }
-// Fragen von uns: der Kunde antwortet direkt (Funktion portal_answer prüft auf dem Server, dass es sein Projekt ist)
-function qaShow(pid){ const el=$('#qa'); if(!el) return; const L=QA[pid]||[]; el.hidden=!L.length; if(!L.length) return;
-  // Aktuell = noch offen; Erledigt = beantwortet oder von uns geschlossen (neueste zuerst)
-  const cur=L.filter(q=>!q.ans&&!q.closed), done=L.filter(q=>q.ans||q.closed).slice().sort((a,b)=>String(b.ans_at||b.created_at).localeCompare(String(a.ans_at||a.created_at))), open=cur.length;
+// Konversation: unsere Fragen (kind 'q', der Kunde antwortet über portal_answer) und Nachrichten des Kunden (kind 'm', über portal_message,
+// optional mit Bezug auf eine freigegebene Datei). Der Server prüft bei beiden, dass es das Projekt des angemeldeten Kunden ist.
+async function qaFetch(ids){ try{ const cols=['id,pid,q,created_at,ans,ans_at,closed,kind,file_a,file_n','id,pid,q,created_at,ans,ans_at,closed','id,pid,q,created_at,ans,ans_at']; let q=null;
+    for(const c of cols){ q=await SB.from('portal_qa').select(c).order('created_at',{ascending:true}); if(!q.error) break; }
+    if(q&&!q.error){ [...ids].forEach(id=>{ QA[id]=[]; }); (q.data||[]).filter(x=>ids.has(x.pid)).forEach(x=>{ (QA[x.pid]=QA[x.pid]||[]).push(x); }); } }catch(e){} }
+let MSG={open:false,file:null,txt:''};
+const isMsg=q=>q.kind==='m';
+const fileOf=(pid,a)=>{ const r=ROWS.find(x=>x.id===pid); return r&&(r.data.files||[]).find(f=>f&&f.a===a&&!f.h)||null; };
+const niceName=n=>String(n||'').replace(/\.[a-z0-9]{2,5}$/i,'').replace(/^\d{8}[_ ]+/,'').replace(/_/g,' ');
+function qaShow(pid){ const el=$('#qa'); if(!el) return; const L=QA[pid]||[]; el.hidden=false;
+  // Aktuell = unsere offenen Fragen + Nachrichten des Kunden ohne Antwort; Erledigt = beantwortet oder von uns geschlossen (neueste zuerst)
+  const isDone=q=>isMsg(q)?!!q.ans||q.closed:!!q.ans||q.closed;
+  const cur=L.filter(q=>!isDone(q)), done=L.filter(isDone).slice().sort((a,b)=>String(b.ans_at||b.created_at).localeCompare(String(a.ans_at||a.created_at)));
+  const open=cur.filter(q=>!isMsg(q)).length, wait=cur.filter(isMsg).length;
   const hn=$('#qaN'); if(hn&&hn.dataset.to!=String(open)){ hn.dataset.to=open; hn.textContent=open; if(!open) hn.closest('div').hidden=true; }
-  const card=q=>{ const ed=!q.closed&&(!q.ans||QA_ED[q.id]); return `<div class="qa-c ${q.ans||q.closed?'done':''}" data-q="${esc(q.id)}"><div class="qa-h"><span class="qa-i">${q.ans||q.closed?'✓':'?'}</span><b>${esc(q.q)}</b></div><small class="qa-d">Frage vom ${esc(fmt(q.created_at))}${q.closed&&!q.ans?' · erledigt':''}</small>
+  const chip=q=>q.file_a?`<button type="button" class="fchip" data-pf="${esc(q.file_a)}" title="Datei ansehen">📎 ${esc(niceName(q.file_n||(fileOf(pid,q.file_a)||{}).n||'Datei'))}</button>`:'';
+  const card=q=>{ if(isMsg(q)) return `<div class="qa-c msg ${q.ans||q.closed?'done':''}" data-q="${esc(q.id)}"><div class="qa-h"><span class="qa-i">✉</span><b>${esc(q.q)}</b></div><small class="qa-d">Ihre Nachricht vom ${esc(fmt(q.created_at))}${q.ans?'':' · wartet auf unsere Antwort'}</small>${chip(q)}
+      ${q.ans?`<div class="qa-a us"><small>Antwort von nutz die Sonne · ${esc(fmt(q.ans_at))}</small>${esc(q.ans)}</div>`:''}</div>`;
+    const ed=!q.closed&&(!q.ans||QA_ED[q.id]); return `<div class="qa-c ${q.ans||q.closed?'done':''}" data-q="${esc(q.id)}"><div class="qa-h"><span class="qa-i">${q.ans||q.closed?'✓':'?'}</span><b>${esc(q.q)}</b></div><small class="qa-d">Frage vom ${esc(fmt(q.created_at))}${q.closed&&!q.ans?' · erledigt':''}</small>
       ${ed?`<textarea class="qa-t" rows="3" maxlength="4000" placeholder="Ihre Antwort …" aria-label="Ihre Antwort">${esc(q.ans||'')}</textarea><div class="qa-f"><button type="button" class="btn qa-s">Antwort senden</button>${q.ans?'<button type="button" class="btn ghost qa-x">Abbrechen</button>':''}<span class="qa-m" role="status"></span></div>`
         :q.ans?`<div class="qa-a"><small>Ihre Antwort · ${esc(fmt(q.ans_at))}</small>${esc(q.ans)}</div>${q.closed?'':'<button type="button" class="btn ghost qa-e">Antwort ändern</button>'}`:''}</div>`; };
-  el.innerHTML=`<details class="sec" data-sec="qa"${secOpen('qa')||open?' open':''}>${secHead('qa','// 1 · Konversation',open?open+' offen':done.length+' erledigt')}
-    <h3 class="qa-sh">Aktuell <small>${open?open+' offen':'nichts offen'}</small></h3>
-    ${open?`<p class="hint">Damit es bei Ihrem Projekt weitergeht, brauchen wir noch ein paar Infos von Ihnen. Antworten Sie einfach direkt hier – Ihre Antwort kommt sofort bei uns an.</p>${cur.map(card).join('')}`:'<p class="hint">Zurzeit gibt es keine offenen Fragen an Sie. Vielen Dank!</p>'}
-    ${done.length?`<details class="qa-done"${open?'':' open'}><summary><span class="fi" aria-hidden="true">▸</span>Erledigt <small>${done.length}</small></summary>${done.map(card).join('')}</details>`:''}</details>`; secWire(el);
-  el.querySelectorAll('.qa-c').forEach(c=>{ const id=c.dataset.q, q=L.find(x=>x.id===id);
+  const comp=MSG.open&&MSG.pid===pid?`<div class="qa-c compose"><div class="qa-h"><span class="qa-i">✉</span><b>Nachricht an nutz die Sonne</b></div>
+      ${MSG.file?`<div class="fsel">Zur Datei: <button type="button" class="fchip" data-pf="${esc(MSG.file.a)}">📎 ${esc(niceName(MSG.file.n))}</button><button type="button" class="btn ghost qa-fx" title="Dateibezug entfernen">entfernen</button></div>`:''}
+      <textarea class="qa-t" id="msgT" rows="3" maxlength="1000" placeholder="${MSG.file?'Ihre Frage oder Anmerkung zu dieser Datei …':'Ihre Nachricht …'}" aria-label="Ihre Nachricht">${esc(MSG.txt||'')}</textarea>
+      <div class="qa-f"><button type="button" class="btn" id="msgS">Nachricht senden</button><button type="button" class="btn ghost" id="msgX">Abbrechen</button><span class="qa-m" id="msgM" role="status"></span></div></div>`:'';
+  el.innerHTML=`<details class="sec" data-sec="qa"${secOpen('qa')||open||MSG.open?' open':''}>${secHead('qa','// 1 · Konversation',open?open+' offen':wait?wait+' warten auf uns':done.length?done.length+' erledigt':'')}
+    <div class="qa-top"><h3 class="qa-sh">Aktuell <small>${open?open+' Frage'+(open>1?'n':'')+' an Sie':'keine offenen Fragen'}${wait?' · '+wait+' Nachricht'+(wait>1?'en':'')+' an uns':''}</small></h3>${MSG.open&&MSG.pid===pid?'':'<button type="button" class="btn ghost-b" id="msgNew">✉ Nachricht an uns</button>'}</div>
+    ${comp}
+    ${open?'<p class="hint">Damit es bei Ihrem Projekt weitergeht, brauchen wir noch ein paar Infos von Ihnen. Antworten Sie einfach direkt hier – Ihre Antwort kommt sofort bei uns an.</p>':''}
+    ${cur.length?cur.map(card).join(''):'<p class="hint">Zurzeit ist nichts offen. Fragen zu einer Unterlage? Öffnen Sie die Datei und tippen Sie auf „Nachricht zu dieser Datei“.</p>'}
+    ${done.length?`<details class="qa-done"${cur.length?'':' open'}><summary><span class="fi" aria-hidden="true">▸</span>Erledigt <small>${done.length}</small></summary>${done.map(card).join('')}</details>`:''}</details>`; secWire(el);
+  el.querySelectorAll('[data-pf]').forEach(b=>b.onclick=()=>{ const f=fileOf(pid,b.dataset.pf); if(f) pvOpen(pid,f); else alert('Diese Datei ist nicht mehr freigegeben.'); });
+  const nb=$('#msgNew'); if(nb) nb.onclick=()=>{ MSG={open:true,pid,file:null,txt:''}; qaShow(pid); setTimeout(()=>{ const t=$('#msgT'); if(t) t.focus(); },30); };
+  const fx=el.querySelector('.qa-fx'); if(fx) fx.onclick=()=>{ MSG.txt=($('#msgT')||{}).value||''; MSG.file=null; qaShow(pid); };
+  const mx=$('#msgX'); if(mx) mx.onclick=()=>{ MSG={open:false,file:null,txt:''}; qaShow(pid); };
+  const ms=$('#msgS'); if(ms) ms.onclick=()=>msgSend(pid,$('#msgT').value,MSG.file,$('#msgM'),ms);
+  el.querySelectorAll('.qa-c[data-q]').forEach(c=>{ const id=c.dataset.q, q=L.find(x=>x.id===id); if(!q||isMsg(q)) return;
     const e=c.querySelector('.qa-e'); if(e) e.onclick=()=>{ QA_ED[id]=1; qaShow(pid); };
     const x=c.querySelector('.qa-x'); if(x) x.onclick=()=>{ delete QA_ED[id]; qaShow(pid); };
     const s=c.querySelector('.qa-s'); if(s) s.onclick=async()=>{ const t=c.querySelector('.qa-t').value.trim(), m=c.querySelector('.qa-m'); if(!t){ m.textContent='Bitte eine Antwort eingeben.'; return; }
@@ -583,6 +620,44 @@ function qaShow(pid){ const el=$('#qa'); if(!el) return; const L=QA[pid]||[]; el
           :/nicht bestätigt|nicht angemeldet/i.test(error.message||'')?'Bitte melden Sie sich neu an (E-Mail-Adresse bestätigt?).'
           :'Das hat leider nicht geklappt. Bitte später noch einmal versuchen oder melden Sie sich bei uns. (Technischer Hinweis: '+(error.code||'')+' '+String(error.message||'').slice(0,120)+')'; return; }
       q.ans=t; q.ans_at=data||new Date().toISOString(); delete QA_ED[id]; qaShow(pid); }; }); }
+// Nachricht absenden (aus der Konversation oder aus dem Vorschaufenster einer Datei)
+async function msgSend(pid,txt,file,m,btn){ txt=String(txt||'').trim(); if(!txt){ if(m) m.textContent='Bitte eine Nachricht eingeben.'; return false; }
+  if(btn) btn.disabled=true; if(m) m.textContent='Wird gesendet …';
+  const {error}=await SB.rpc('portal_message',{p_pid:pid,p_msg:txt,p_file_a:file?file.a:null,p_file_n:file?file.n:null});
+  if(error){ if(btn) btn.disabled=false; if(m) m.textContent=/function|schema cache|does not exist/i.test(error.message||'')?'Nachrichten sind noch nicht eingerichtet. Bitte melden Sie sich telefonisch oder per E-Mail bei uns.'
+      :/zu viele/i.test(error.message||'')?'Sie haben gerade sehr viele Nachrichten geschickt. Bitte versuchen Sie es später noch einmal.'
+      :/nicht gefunden/i.test(error.message||'')?'Dieses Projekt oder diese Datei ist für Ihre E-Mail-Adresse nicht freigeschaltet.'
+      :'Das hat leider nicht geklappt. Bitte später noch einmal versuchen. (Technischer Hinweis: '+String(error.message||'').slice(0,120)+')'; return false; }
+  MSG={open:false,file:null,txt:''}; await qaFetch(new Set([pid])); qaShow(pid);
+  const sec=document.querySelector('#qa details.sec'); if(sec) sec.open=true; return true; }
+// Vorschaufenster rechts (halber Bildschirm): ansehen, Vollgröße, neuer Tab, Download, Nachricht zu dieser Datei
+const PV={pid:'',f:null,url:'',at:0};
+const pvKind=n=>{ const e=(String(n).match(/\.([a-z0-9]{2,5})$/i)||[,''])[1].toLowerCase(); return e==='pdf'?'pdf':/^(jpe?g|png|webp|gif|svg)$/.test(e)?'img':/^(txt|csv)$/.test(e)?'txt':/^(mp4|webm|mov)$/.test(e)?'vid':''; };
+async function pvUrl(dl){ if(!dl&&PV.url&&Date.now()-PV.at<8*60000) return PV.url;
+  const {data,error}=await SB.storage.from('files').createSignedUrl(PV.f.a,600,dl?{download:PV.f.n}:undefined); if(error||!data) throw error||new Error('x');
+  if(!dl){ PV.url=data.signedUrl; PV.at=Date.now(); } return data.signedUrl; }
+function pvEl(){ let el=$('#pv'); if(el) return el; el=document.createElement('aside'); el.id='pv'; el.className='pv'; el.setAttribute('aria-label','Dateivorschau'); el.hidden=true; document.body.appendChild(el);
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!el.hidden&&!$('#dlg').open&&!document.querySelector('.stage.fs')) pvClose(); }); return el; }
+function pvClose(){ const el=$('#pv'); if(el){ el.hidden=true; el.innerHTML=''; } document.body.classList.remove('pv-on','pv-full'); PV.f=null; PV.url=''; }
+async function pvOpen(pid,f){ if(!f) return; const el=pvEl(); PV.pid=pid; PV.f=f; PV.url=''; const k=pvKind(f.n);
+  document.body.classList.add('pv-on'); el.hidden=false;
+  el.innerHTML=`<div class="pv-h"><div class="pv-t"><b title="${esc(f.n)}">${esc(niceName(f.n))}</b><small>${esc([fmt(f.d),String(f.n).split('.').pop().toUpperCase()].filter(Boolean).join(' · '))}</small></div>
+    <div class="pv-a"><button type="button" data-pv="full" title="Vollgröße">⤢<span>Vollgröße</span></button><button type="button" data-pv="tab" title="In neuem Tab öffnen">↗<span>Neuer Tab</span></button><button type="button" data-pv="dl" title="Herunterladen">⤓<span>Download</span></button><button type="button" data-pv="msg" class="hi" title="Nachricht zu dieser Datei schicken">✉<span>Nachricht zu dieser Datei</span></button><button type="button" data-pv="x" title="Schließen" aria-label="Vorschau schließen">✕</button></div></div>
+    <div class="pv-b" id="pvB"><div class="pv-msg"><div class="loader"></div>Vorschau wird geladen …</div></div><div class="pv-c" id="pvC" hidden></div>`;
+  el.querySelectorAll('[data-pv]').forEach(b=>b.onclick=()=>pvAct(b.dataset.pv,b));
+  try{ const u=await pvUrl(false); if(PV.f!==f) return; const B=$('#pvB');
+    B.innerHTML=k==='pdf'||k==='txt'?`<iframe src="${esc(u)}" title="${esc(f.n)}"></iframe>`:k==='img'?`<img src="${esc(u)}" alt="${esc(niceName(f.n))}">`:k==='vid'?`<video src="${esc(u)}" controls></video>`
+      :`<div class="pv-msg">Für diesen Dateityp gibt es keine Vorschau im Browser.<br><button type="button" class="btn" data-pv2="dl">⤓ Herunterladen</button></div>`;
+    const d2=B.querySelector('[data-pv2]'); if(d2) d2.onclick=()=>pvAct('dl'); }
+  catch(e){ const B=$('#pvB'); if(B) B.innerHTML='<div class="pv-msg">Diese Unterlage ist gerade nicht abrufbar. Bitte versuchen Sie es später noch einmal oder melden Sie sich bei uns.</div>'; } }
+async function pvAct(a,btn){ if(!PV.f&&a!=='x') return;
+  if(a==='x') return pvClose();
+  if(a==='full'){ const on=document.body.classList.toggle('pv-full'); if(btn) btn.innerHTML=on?'⤡<span>Halbe Breite</span>':'⤢<span>Vollgröße</span>'; return; }
+  if(a==='tab'){ const w=window.open('about:blank','_blank'); try{ const u=await pvUrl(false); if(w){ w.opener=null; w.location=u; } else { const l=document.createElement('a'); l.href=u; l.target='_blank'; l.rel='noopener'; document.body.appendChild(l); l.click(); l.remove(); } }catch(e){ if(w) w.close(); } return; }
+  if(a==='dl'){ try{ const u=await pvUrl(true), l=document.createElement('a'); l.href=u; l.rel='noopener'; document.body.appendChild(l); l.click(); l.remove(); }catch(e){ alert('Download gerade nicht möglich. Bitte später noch einmal versuchen.'); } return; }
+  if(a==='msg'){ const C=$('#pvC'); if(!C) return; C.hidden=!C.hidden; if(C.hidden) return; const f=PV.f, pid=PV.pid;
+    C.innerHTML=`<label for="pvT">Nachricht zu „${esc(niceName(f.n))}“</label><textarea class="qa-t" id="pvT" rows="3" maxlength="1000" placeholder="Ihre Frage oder Anmerkung zu dieser Datei …"></textarea><div class="qa-f"><button type="button" class="btn" id="pvS">Senden</button><span class="qa-m" id="pvM" role="status">Die Nachricht erscheint mit Bezug auf diese Datei in Ihrer Konversation.</span></div>`;
+    $('#pvT').focus(); $('#pvS').onclick=async()=>{ const ok=await msgSend(pid,$('#pvT').value,f,$('#pvM'),$('#pvS')); if(ok){ C.innerHTML='<div class="pv-ok">✓ Nachricht gesendet – sie steht jetzt in Ihrer Konversation (oben).</div>'; setTimeout(()=>{ const q=$('#qa'); if(q&&!document.body.classList.contains('pv-full')) q.scrollIntoView({behavior:RM?'auto':'smooth',block:'start'}); },300); } }; } }
 // Skizze: Vollbild, Zoom-Knöpfe, Ziehen/Zoomen (SVG über die viewBox, echtes 3D-Modell über KV3R)
 let PZ=null;
 function view3(s){ return s&&s.real&&window.KV3R?KV3R.get('k_'+s.id):null; }

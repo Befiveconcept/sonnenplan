@@ -11109,14 +11109,28 @@ async function kqLoad(pid,force){ if(!kqOn()||kqSubMe()) return; if(!force&&Date
 function kqCard(p){ if(kqSubMe()) return ''; const ed=kvEditOk()||mayWrite('tasks'); kqLoad(p.id);
   const L=KQA[p.id]||[], open=L.filter(q=>!q.closed&&!q.ans), ans=L.filter(q=>!q.closed&&q.ans), done=L.filter(q=>q.closed), kv=kvOf(p.id), em=(kv&&kv.emails)||[];
   const warn=!kqOn()?'Fragen an den Kunden gehen nur in der Online-App.':KQA_ERR==='sql'?'In Supabase einmal 16_kundenportal_fragen.sql ausführen, dann funktionieren die Fragen.':KQA_ERR?'Fragen konnten nicht geladen werden: '+KQA_ERR:!em.length?'Noch kein Kundenzugang eingetragen – der Kunde sieht die Fragen erst mit Zugang (oben „👤 Kundenzugang“) und nach „Veröffentlichen“.':!(kv&&kv.pubAt)?'Kunden-Ansicht noch nicht veröffentlicht – der Kunde sieht die Fragen erst danach.':'';
-  const row=q=>{ const t=q.tid&&S.tasks[q.tid]; return `<div class="kq-r ${q.closed?'done':q.ans?'ans':''}"><div class="kq-q"><b>${esc(q.q)}</b><div class="small muted">gestellt ${esc(fmtD(String(q.created_at||'').slice(0,10)))}${q.created_by?' von '+esc(q.created_by):''}${t?` · <button type="button" class="linkish" data-act="editTask" data-id="${esc(t.id)}">📋 To-Do${t.who?' ('+esc(shortWho(t.who))+')':''}${t.done?' ✓':''}</button>`:''}</div>
+  const row=q=>{ const t=q.tid&&S.tasks[q.tid]; if(q.kind==='m') return kqMsgRow(p,q,t,ed); return `<div class="kq-r ${q.closed?'done':q.ans?'ans':''}"><div class="kq-q"><b>${esc(q.q)}</b><div class="small muted">gestellt ${esc(fmtD(String(q.created_at||'').slice(0,10)))}${q.created_by?' von '+esc(q.created_by):''}${t?` · <button type="button" class="linkish" data-act="editTask" data-id="${esc(t.id)}">📋 To-Do${t.who?' ('+esc(shortWho(t.who))+')':''}${t.done?' ✓':''}</button>`:''}</div>
       ${q.ans?`<div class="kq-a"><span class="small muted">Antwort des Kunden · ${esc(fmtD(String(q.ans_at||'').slice(0,10)))}${q.ans_by?' · '+esc(q.ans_by):''}</span><div>${esc(q.ans)}</div></div>`:''}</div>
       <div class="kq-st">${q.closed?'<span class="pill">erledigt</span>':q.ans?'<span class="pill ok">beantwortet</span>':'<span class="pill warn">offen</span>'}
       ${ed?`<span class="row" style="gap:4px">${!q.ans&&!q.closed?`<button type="button" class="icon-btn" title="Frage ändern" data-act="kqEdit" data-pid="${esc(p.id)}" data-id="${esc(q.id)}">${ic('edit')}</button>`:''}${q.closed?`<button type="button" class="btn sm ghost" data-act="kqClose" data-pid="${esc(p.id)}" data-id="${esc(q.id)}" data-on="">Wieder öffnen</button>`:`<button type="button" class="btn sm" data-act="kqClose" data-pid="${esc(p.id)}" data-id="${esc(q.id)}" data-on="1" title="Frage ist geklärt – verschwindet beim Kunden, To-Do wird abgehakt">✓ Erledigt</button>`}<button type="button" class="icon-btn" title="Frage löschen" data-act="kqDel" data-pid="${esc(p.id)}" data-id="${esc(q.id)}">${ic('x')}</button></span>`:''}</div></div>`; };
-  return `<div class="card" style="margin-top:14px"><div class="card-h" style="flex-wrap:wrap;gap:8px"><h3>❓ Offene Fragen an den Kunden</h3>${open.length?`<span class="pill warn">${open.length} offen</span>`:''}${ans.length?`<span class="pill ok">${ans.length} beantwortet</span>`:''}<span class="spacer"></span>
+  const nMsg=open.filter(q=>q.kind==='m').length;
+  return `<div class="card" style="margin-top:14px"><div class="card-h" style="flex-wrap:wrap;gap:8px"><h3>❓ Fragen & Nachrichten (Kundenportal)</h3>${nMsg?`<span class="pill bad">${nMsg} neue Nachricht${nMsg>1?'en':''} vom Kunden</span>`:''}${open.length-nMsg?`<span class="pill warn">${open.length-nMsg} offen</span>`:''}${ans.length?`<span class="pill ok">${ans.length} beantwortet</span>`:''}<span class="spacer"></span>
     ${kqOn()?`<button type="button" class="lnk small" data-act="kqRefresh" data-pid="${esc(p.id)}">↻ Antworten abrufen</button>`:''}${ed&&kqOn()&&KQA_ERR!=='sql'?`<button type="button" class="btn sun sm" data-act="kqNew" data-pid="${esc(p.id)}">${ic('plus')}Frage an den Kunden</button>`:''}</div>
-    <div class="card-b">${warn?`<div class="banner" style="margin-bottom:10px">${esc(warn)}</div>`:''}<div class="small muted" style="margin-bottom:8px">Der Kunde sieht diese Fragen auf seiner Projektseite und kann direkt antworten. Zu jeder Frage gibt es ein To-Do; die Antwort erscheint dort als Update.</div>
+    <div class="card-b">${warn?`<div class="banner" style="margin-bottom:10px">${esc(warn)}</div>`:''}<div class="small muted" style="margin-bottom:8px">Der Kunde sieht diese Fragen auf seiner Projektseite und kann direkt antworten. Zu jeder Frage gibt es ein To-Do; die Antwort erscheint dort als Update. Schreibt der Kunde selbst (z. B. zu einer Datei), erscheint das hier als ✉ Nachricht und als To-Do für die Projektleitung.</div>
     ${L.length?open.concat(ans).map(row).join('')+(done.length?`<details class="kq-done"><summary class="small muted">${done.length} erledigt</summary>${done.map(row).join('')}</details>`:''):'<div class="empty" style="padding:14px">Noch keine Fragen an den Kunden.</div>'}</div></div>`; }
+// Nachricht des Kunden (portal_qa.kind='m', 18_kundenportal_nachrichten.sql): Text, ggf. Datei, unsere Antwort (Spalte ans)
+function kqMsgRow(p,q,t,ed){ const kv=kvOf(p.id), f=q.file_a?((kv&&kv.files)||[]).find(x=>x.a===q.file_a):null, fn=q.file_n||(f&&f.n)||'';
+  return `<div class="kq-r msg ${q.closed?'done':q.ans?'ans':''}"><div class="kq-q"><div class="small muted">✉ Nachricht des Kunden · ${esc(fmtD(String(q.created_at||'').slice(0,10)))}${q.created_by?' · '+esc(q.created_by):''}${t?` · <button type="button" class="linkish" data-act="editTask" data-id="${esc(t.id)}">📋 To-Do${t.who?' ('+esc(shortWho(t.who))+')':''}${t.done?' ✓':''}</button>`:''}</div><b>${esc(q.q)}</b>
+      ${q.file_a?`<div class="kq-file">📎 zur Datei: ${f?`<button type="button" class="linkish" data-act="kqFile" data-a="${esc(q.file_a)}">${esc(fn)}</button>`:esc(fn||'(Datei)')}</div>`:''}
+      ${q.ans?`<div class="kq-a"><span class="small muted">Unsere Antwort · ${esc(fmtD(String(q.ans_at||'').slice(0,10)))}${q.ans_by?' · '+esc(q.ans_by):''}</span><div>${esc(q.ans)}</div></div>`:''}</div>
+    <div class="kq-st">${q.closed?'<span class="pill">erledigt</span>':q.ans?'<span class="pill ok">beantwortet</span>':'<span class="pill bad">neu</span>'}
+      ${ed?`<span class="row" style="gap:4px">${q.closed?'':`<button type="button" class="btn sm sun" data-act="kqReply" data-pid="${esc(p.id)}" data-id="${esc(q.id)}">${q.ans?'Antwort ändern':'Antworten'}</button>`}${q.closed?`<button type="button" class="btn sm ghost" data-act="kqClose" data-pid="${esc(p.id)}" data-id="${esc(q.id)}" data-on="">Wieder öffnen</button>`:`<button type="button" class="btn sm" data-act="kqClose" data-pid="${esc(p.id)}" data-id="${esc(q.id)}" data-on="1" title="Erledigt – verschwindet beim Kunden">✓ Erledigt</button>`}</span>`:''}</div></div>`; }
+function kqReplySheet(pid,qid){ const q=(KQA[pid]||[]).find(x=>x.id===qid); if(!q) return;
+  openSheet({title:'Antwort an den Kunden',value:{a:q.ans||''},fields:[{k:'h',type:'html',full:1,html:`<div class="small muted">Nachricht des Kunden${q.file_n?' zu „'+esc(q.file_n)+'“':''}:</div><div style="margin:4px 0 8px;white-space:pre-line">${esc(q.q)}</div>`},{k:'a',label:'Unsere Antwort (so liest sie der Kunde)',type:'textarea',req:1,full:1}],saveLabel:'Antwort senden',
+    onSave:async v=>{ const a=String(v.a||'').trim().slice(0,4000); if(!a) return false; const at=new Date().toISOString();
+      const {error}=await window.SB.from('portal_qa').update({ans:a,ans_at:at,ans_by:meK(),seen_at:at}).eq('id',q.id); if(error){ toast('Senden ging nicht: '+error.message); return; }
+      const t=q.tid&&S.tasks[q.tid]; if(t){ const k=clone(t); k.upd2=[...(k.upd2||[]),{d:TODAY(),tm:new Date().toTimeString().slice(0,5),by:meK(),t:'Antwort an den Kunden: '+a,at,src:'kunde'}]; if(!k.done){ k.done=true; k.doneAt=at; k.doneBy=meK(); } put('tasks',k); }
+      toast('Antwort gesendet – der Kunde sieht sie in seiner Konversation.'); kqLoad(pid,true); }}); }
 function kqSheet(pid,qid){ const p=S.projects[pid]; if(!p) return; const q=qid?(KQA[pid]||[]).find(x=>x.id===qid):null, t=q&&q.tid?S.tasks[q.tid]:null;
   openSheet({title:q?'Frage an den Kunden ändern':'Neue Frage an den Kunden',value:{q:q?q.q:'',who:t?t.who:(p.pl||ME||''),due:t?t.due||'':''},fields:[
     {k:'q',label:'Frage (so liest sie der Kunde)',type:'textarea',req:1,full:1,ph:'z. B. Wo befindet sich der Zählerschrank? Bitte ein Foto schicken. / Ist der Montagetermin am 12.01. für Sie in Ordnung?'},
@@ -11131,17 +11145,31 @@ function kqSheet(pid,qid){ const p=S.projects[pid]; if(!p) return; const q=qid?(
       if(!task.due) delete task.due; put('tasks',task); toast('Frage gestellt – der Kunde sieht sie auf seiner Projektseite.'); kqLoad(pid,true); }}); }
 // Neue Antworten aus dem Portal ins To-Do übernehmen (jede Antwort genau einmal: seen_at wird atomar gesetzt)
 async function kqSync(){ if(!kqOn()||kqSubMe()||!ME||KQA_RUN) return; KQA_RUN=true;
-  try{ const {data,error}=await window.SB.from('portal_qa').select('id,pid,q,tid,ans,ans_at,ans_by,seen_at').not('ans_at','is',null); if(error) return;
-    const neu=(data||[]).filter(r=>r.ans&&(!r.seen_at||String(r.seen_at)<String(r.ans_at))); let n=0;
+  try{ const m=await kqMsgSync();
+    let {data,error}=await window.SB.from('portal_qa').select('id,pid,q,tid,ans,ans_at,ans_by,seen_at,kind').not('ans_at','is',null);
+    if(error) ({data,error}=await window.SB.from('portal_qa').select('id,pid,q,tid,ans,ans_at,ans_by,seen_at').not('ans_at','is',null)); if(error) return;
+    const neu=(data||[]).filter(r=>r.kind!=='m'&&r.ans&&(!r.seen_at||String(r.seen_at)<String(r.ans_at))); let n=0;
+    if(m&&!neu.length&&!SHEET) render();
     for(const r of neu){ const c=await window.SB.from('portal_qa').update({seen_at:r.ans_at}).eq('id',r.id).or('seen_at.is.null,seen_at.lt."'+r.ans_at+'"').select('id');
       if(c.error||!(c.data||[]).length) continue; n++; const t=r.tid&&S.tasks[r.tid]; if(!t) continue; const k=clone(t);
       k.upd2=[...(k.upd2||[]),{d:String(r.ans_at).slice(0,10),tm:new Date(r.ans_at).toTimeString().slice(0,5),by:'Kunde',t:'Antwort des Kunden'+(r.ans_by?' ('+r.ans_by+')':'')+': '+r.ans,at:new Date().toISOString(),src:'kunde'}];
       if(k.ext==='Kunde') k.ext=''; put('tasks',k); }
     if(n){ toast(n===1?'Ein Kunde hat auf eine Frage geantwortet.':n+' neue Antworten von Kunden.'); new Set(neu.map(r=>r.pid)).forEach(pid=>{ KQA_AT[pid]=0; }); if(!SHEET) render(); } }
   catch(e){} finally{ KQA_RUN=false; } }
+// Neue Nachrichten von Kunden: genau einmal (seen_at atomar) ein To-Do für die Projektleitung anlegen
+async function kqMsgSync(){ let n=0;
+  const {data,error}=await window.SB.from('portal_qa').select('id,pid,q,created_at,created_by,file_n,tid,seen_at').eq('kind','m').is('seen_at',null); if(error) return 0; // ohne 18_kundenportal_nachrichten.sql: nichts zu tun
+  for(const r of data||[]){ const at=new Date().toISOString(), c=await window.SB.from('portal_qa').update({seen_at:at}).eq('id',r.id).is('seen_at',null).select('id'); if(c.error||!(c.data||[]).length) continue;
+    const p=S.projects[r.pid], tid=uid(), who=(p&&p.pl)||ME||'';
+    put('tasks',{id:tid,title:'Kundennachricht: '+String(r.q).replace(/\s+/g,' ').slice(0,80),who,pid:r.pid,done:false,prio:'hoch',kq:r.id,src:'kunde',created:TODAY(),relOk:1,
+      notes:'Nachricht des Kunden im Kundenportal'+(r.created_by?' ('+r.created_by+')':'')+(r.file_n?' zur Datei „'+r.file_n+'“':'')+':\n'+r.q+'\n\nAntworten: Projekt → Kunden-Ansicht → Fragen & Nachrichten → „Antworten“.'});
+    await window.SB.from('portal_qa').update({tid}).eq('id',r.id); KQA_AT[r.pid]=0; n++;
+    if(typeof nfSend==='function'&&who) nfSend(shortWho(who),{type:'kq_msg',c:'projects',rid:r.pid,pid:r.pid,prio:'action',stamp:r.id,title:'Nachricht vom Kunden',text:(p?p.name+': ':'')+String(r.q).slice(0,140)}); }
+  if(n) toast(n===1?'✉ Neue Nachricht von einem Kunden – To-Do angelegt.':'✉ '+n+' neue Kundennachrichten – To-Dos angelegt.'); return n; }
 setTimeout(()=>{ kqSync(); setInterval(kqSync,180000); },9000);
 queueMicrotask(()=>Object.assign(A,{
-  kqNew:d=>kqSheet(d.pid), kqEdit:d=>kqSheet(d.pid,d.id),
+  kqNew:d=>kqSheet(d.pid), kqEdit:d=>kqSheet(d.pid,d.id), kqReply:d=>kqReplySheet(d.pid,d.id),
+  kqFile:async d=>{ try{ const b=await (await fetch('/_blob/'+d.a)).blob(); const u=URL.createObjectURL(b); window.open(u,'_blank'); setTimeout(()=>URL.revokeObjectURL(u),60000); }catch(e){ toast('Datei konnte nicht geöffnet werden.'); } },
   kqRefresh:async d=>{ await kqSync(); await kqLoad(d.pid,true); toast('Antworten abgerufen.'); },
   kqClose:async d=>{ const q=(KQA[d.pid]||[]).find(x=>x.id===d.id); if(!q) return; const on=!!d.on; const {error}=await window.SB.from('portal_qa').update({closed:on}).eq('id',q.id); if(error) return toast('Ging nicht: '+error.message);
     const t=q.tid&&S.tasks[q.tid]; if(t&&on&&!t.done){ const k=clone(t); k.done=true; k.doneAt=new Date().toISOString(); k.doneBy=meK(); put('tasks',k); } toast(on?'Frage erledigt – beim Kunden ausgeblendet.':'Frage wieder offen.'); kqLoad(d.pid,true); },
