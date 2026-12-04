@@ -83,7 +83,11 @@ main{max-width:1120px;margin:0 auto;padding:26px 16px 40px}
 .fi{display:inline-block;color:var(--sun);transition:transform .2s}details[open]>summary .fi{transform:rotate(90deg)}.fold{border-top:1px solid var(--line)}.fold .dl{padding-bottom:6px}
 /* Sprungleiste */
 .jump{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0 4px}.jump button{display:flex;align-items:center;gap:8px;font:500 14px/1 Inter,sans-serif;border:1px solid var(--line);background:var(--panel2);color:var(--tx);border-radius:999px;padding:8px 14px 8px 8px;cursor:pointer;transition:.2s}.jump button:hover{border-color:var(--sun)}.jump b{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--sun);color:#000;font:700 12px/1 'Space Grotesk',sans-serif}
-.anlage{margin-top:34px}section[id]{scroll-margin-top:80px}
+.anlage{margin-top:34px}
+/* Aufklappbare Hauptbereiche */
+.sec{border:1px solid var(--line);border-radius:18px;background:rgba(255,255,255,.015);padding:4px 16px 10px}.sec[open]{padding-bottom:16px}
+.sec-h{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;padding:12px 0;user-select:none}.sec-h::-webkit-details-marker{display:none}.sec-h .ey{font-size:13px}.sec-h small{margin-left:auto;font:500 11px/1 'JetBrains Mono',monospace;letter-spacing:.08em;color:var(--mu);text-transform:uppercase}
+.sec-h .fi{font-size:16px}.sec-h:hover .ey{text-shadow:0 0 12px var(--sun-g)}.docs,.qa{margin-top:24px}section[id]{scroll-margin-top:80px}
 /* Info-Fenster */
 dialog{border:1px solid var(--line2);border-radius:20px;padding:0;max-width:min(540px,calc(100vw - 32px));width:100%;background:rgba(12,14,18,.92);color:var(--tx);box-shadow:0 0 0 1px rgba(244,219,2,.1),0 0 60px rgba(244,219,2,.18),0 40px 100px rgba(0,0,0,.7);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
 dialog[open]{animation:pop .45s cubic-bezier(.2,1.2,.3,1)}dialog::backdrop{background:rgba(0,0,0,.6);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
@@ -463,6 +467,11 @@ const $=s=>document.querySelector(s), app=$('#app'), esc=s=>String(s==null?'':s)
 const fmt=d=>{ const m=String(d||'').match(/^(\d{4})-(\d{2})-(\d{2})/); return m?m[3]+'.'+m[2]+'.'+m[1]:''; };
 const here=()=>location.origin+location.pathname, RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let ROWS=[], P=0, SC=0, TYPE_T=0, QA={}, QA_ED={};
+// Aufklappbare Bereiche (Konversation, Dateien, 3D): Zustand bleibt im Browser gespeichert, Standard = offen
+let SEC={}; try{ SEC=JSON.parse(localStorage.getItem('kp_sec')||'{}')||{}; }catch(e){}
+const secOpen=id=>SEC[id]!==false;
+const secHead=(id,t,extra)=>`<summary class="sec-h"><span class="fi" aria-hidden="true">▸</span><span class="ey">${t}</span>${extra?`<small>${extra}</small>`:''}</summary>`;
+function secWire(root){ (root||document).querySelectorAll('details.sec[data-sec]').forEach(d=>{ if(d.dataset.w) return; d.dataset.w=1; d.addEventListener('toggle',()=>{ SEC[d.dataset.sec]=d.open; try{ localStorage.setItem('kp_sec',JSON.stringify(SEC)); }catch(e){} }); }); }
 // schwebende Lichtpunkte im Hintergrund
 (()=>{ const bg=$('#bg'); for(let i=0;i<18;i++){ const p=document.createElement('i'); p.style.left=(Math.random()*100)+'%'; p.style.top=(60+Math.random()*45)+'%'; p.style.animationDelay=(-Math.random()*12)+'s'; p.style.animationDuration=(9+Math.random()*9)+'s'; bg.appendChild(p); } })();
 function auth(mode,note){ $('#live').hidden=true;
@@ -526,14 +535,15 @@ function show(){ const r=ROWS[P], d=r.data, hasS=d.scenes.length>0, s=hasS?d.sce
       <div class="hud">${openN?`<div><small>Offene Fragen</small><b><em id="qaN" data-to="${openN}">0</em></b></div>`:''}${files.length?`<div><small>Unterlagen</small><b data-to="${files.length}">0</b></div>`:''}${hasS?`<div><small>Komponenten</small><b data-to="${allK}">0</b></div>`:''}<div><small>Stand</small><b><em>${esc(fmt(r.updated_at||d.stand))}</em></b></div></div></section>
     ${nav.length>1?`<nav class="jump" aria-label="Bereiche dieser Seite">${nav.map(([id,l],i)=>`<button type="button" data-j="${id}"><b>${i+1}</b>${esc(l)}</button>`).join('')}</nav>`:''}
     <section class="qa" id="qa"${L.length?'':' hidden'}></section>
-    ${files.length?`<section class="docs" id="docs"><div class="ey">// ${L.length?'2':'1'} · Dateien</div>${docsHtml}<div class="dl-msg" id="dlMsg" role="status"></div></section>`:''}
-    ${hasS?`<section class="anlage" id="anlage"><div class="ey">// ${nav.findIndex(x=>x[0]==='anlage')+1} · Ihre Anlage in 3D</div>${d.scenes.length>1?`<div class="tabs" role="tablist">${d.scenes.map((x,i)=>`<button role="tab" aria-selected="${i===SC}" data-s="${i}" class="${i===SC?'on':''}">${esc(x.title)}</button>`).join('')}</div>`:'<div style="height:14px"></div>'}
+    ${files.length?`<section class="docs" id="docs"><details class="sec" data-sec="docs"${secOpen('docs')?' open':''}>${secHead('docs','// '+(L.length?'2':'1')+' · Dateien',files.length+' Datei'+(files.length>1?'en':''))}${docsHtml}<div class="dl-msg" id="dlMsg" role="status"></div></details></section>`:''}
+    ${hasS?`<section class="anlage" id="anlage"><details class="sec" data-sec="anlage"${secOpen('anlage')?' open':''}>${secHead('anlage','// '+(nav.findIndex(x=>x[0]==='anlage')+1)+' · Ihre Anlage in 3D',allK+' Komponente'+(allK===1?'':'n'))}${d.scenes.length>1?`<div class="tabs" role="tablist">${d.scenes.map((x,i)=>`<button role="tab" aria-selected="${i===SC}" data-s="${i}" class="${i===SC?'on':''}">${esc(x.title)}</button>`).join('')}</div>`:'<div style="height:14px"></div>'}
     <div class="grid"><div class="stage" id="pic">${s.type==='obj'&&s.real?'<div id="pic3r" class="kv3r-host"></div>':KV3D.svg(s,{theme:'dark',img:s.img})}${s.type==='obj'&&s.real?'':'<div class="scan"></div>'}<div class="cap">${esc(s.title)} · 3D</div>
       <div class="ctl"><button type="button" data-z="out" aria-label="Verkleinern" title="Verkleinern">−</button><button type="button" data-z="in" aria-label="Vergrößern" title="Vergrößern">+</button><button type="button" data-z="home" aria-label="Gesamtansicht" title="Gesamtansicht">⟲</button><button type="button" data-z="fs" aria-label="Vollbild" title="Vollbild">⛶</button></div>
       ${s.type==='obj'&&s.real?'':'<div class="zhint">Ziehen = verschieben · Rad / zwei Finger = zoomen</div>'}</div>
       <div><p class="hint">Tippen Sie auf ein leuchtendes Teil oder eine Nummer – dann sehen Sie den aktuellen Stand dazu.</p>
-      ${list.map((x,i)=>{ const c=s.comps[x.k]||{}; return `<button class="item" data-c="${x.k}" style="animation-delay:${.15+i*.07}s"><span class="n">${x.n}</span><span class="t"><b>${esc(c.label||x.label)}</b><div class="s ${c.text?'has':''}">${c.text?'● Stand'+(c.at?' · '+fmt(c.at):''):'○ noch kein Stand'}</div></span><span class="ar" aria-hidden="true">→</span></button>`; }).join('')}</div></div></section>`:''}`;
-  app.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{ const t=document.getElementById(b.dataset.j); if(t) t.scrollIntoView({behavior:RM?'auto':'smooth',block:'start'}); });
+      ${list.map((x,i)=>{ const c=s.comps[x.k]||{}; return `<button class="item" data-c="${x.k}" style="animation-delay:${.15+i*.07}s"><span class="n">${x.n}</span><span class="t"><b>${esc(c.label||x.label)}</b><div class="s ${c.text?'has':''}">${c.text?'● Stand'+(c.at?' · '+fmt(c.at):''):'○ noch kein Stand'}</div></span><span class="ar" aria-hidden="true">→</span></button>`; }).join('')}</div></div></details></section>`:''}`;
+  secWire(app);
+  app.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{ const t=document.getElementById(b.dataset.j); if(!t) return; const d=t.querySelector('details.sec'); if(d&&!d.open) d.open=true; t.scrollIntoView({behavior:RM?'auto':'smooth',block:'start'}); });
   // Realistisches 3D-Modell: Dateien per signiertem Link (Leserecht nur für freigegebene Projekte)
   if(hasS&&s.type==='obj'&&s.real){ (async()=>{ const el=$('#pic3r'); if(!el) return; const su=async a=>{ const {data,error}=await SB.storage.from('files').createSignedUrl(a,3600); if(error||!data) throw new Error('nicht abrufbar'); return data.signedUrl; };
     try{ const tex={}; for(const [n,a] of Object.entries(s.real.tex||{})) tex[n]=await su(a);
@@ -559,10 +569,10 @@ function qaShow(pid){ const el=$('#qa'); if(!el) return; const L=QA[pid]||[]; el
   const card=q=>{ const ed=!q.closed&&(!q.ans||QA_ED[q.id]); return `<div class="qa-c ${q.ans||q.closed?'done':''}" data-q="${esc(q.id)}"><div class="qa-h"><span class="qa-i">${q.ans||q.closed?'✓':'?'}</span><b>${esc(q.q)}</b></div><small class="qa-d">Frage vom ${esc(fmt(q.created_at))}${q.closed&&!q.ans?' · erledigt':''}</small>
       ${ed?`<textarea class="qa-t" rows="3" maxlength="4000" placeholder="Ihre Antwort …" aria-label="Ihre Antwort">${esc(q.ans||'')}</textarea><div class="qa-f"><button type="button" class="btn qa-s">Antwort senden</button>${q.ans?'<button type="button" class="btn ghost qa-x">Abbrechen</button>':''}<span class="qa-m" role="status"></span></div>`
         :q.ans?`<div class="qa-a"><small>Ihre Antwort · ${esc(fmt(q.ans_at))}</small>${esc(q.ans)}</div>${q.closed?'':'<button type="button" class="btn ghost qa-e">Antwort ändern</button>'}`:''}</div>`; };
-  el.innerHTML=`<div class="ey">// 1 · Konversation</div>
+  el.innerHTML=`<details class="sec" data-sec="qa"${secOpen('qa')||open?' open':''}>${secHead('qa','// 1 · Konversation',open?open+' offen':done.length+' erledigt')}
     <h3 class="qa-sh">Aktuell <small>${open?open+' offen':'nichts offen'}</small></h3>
     ${open?`<p class="hint">Damit es bei Ihrem Projekt weitergeht, brauchen wir noch ein paar Infos von Ihnen. Antworten Sie einfach direkt hier – Ihre Antwort kommt sofort bei uns an.</p>${cur.map(card).join('')}`:'<p class="hint">Zurzeit gibt es keine offenen Fragen an Sie. Vielen Dank!</p>'}
-    ${done.length?`<details class="qa-done"${open?'':' open'}><summary><span class="fi" aria-hidden="true">▸</span>Erledigt <small>${done.length}</small></summary>${done.map(card).join('')}</details>`:''}`;
+    ${done.length?`<details class="qa-done"${open?'':' open'}><summary><span class="fi" aria-hidden="true">▸</span>Erledigt <small>${done.length}</small></summary>${done.map(card).join('')}</details>`:''}</details>`; secWire(el);
   el.querySelectorAll('.qa-c').forEach(c=>{ const id=c.dataset.q, q=L.find(x=>x.id===id);
     const e=c.querySelector('.qa-e'); if(e) e.onclick=()=>{ QA_ED[id]=1; qaShow(pid); };
     const x=c.querySelector('.qa-x'); if(x) x.onclick=()=>{ delete QA_ED[id]; qaShow(pid); };
