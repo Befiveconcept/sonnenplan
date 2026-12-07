@@ -970,6 +970,9 @@ img[data-zoom]{cursor:zoom-in}
 .kv-grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(250px,1fr);gap:16px;align-items:start}@media(max-width:900px){.kv-grid{grid-template-columns:1fr}}
 .kvbox{background:#fff;border:1px solid var(--line);border-radius:12px;padding:6px;color-scheme:light}
 .kv-row{display:flex;gap:10px;align-items:center;padding:8px 6px;border-bottom:1px solid var(--line);cursor:pointer;border-radius:8px}.kv-row:hover,.kv-row.on{background:var(--sunken)}.kv-row.off{opacity:.55}
+.kv-fgrp{border:1px solid var(--line);border-radius:10px;padding:4px 8px 6px;margin-bottom:10px;transition:background .15s}.kv-fgrp.drop{background:rgba(244,219,2,.14);border-color:#D9BF00}
+.kv-fd{display:flex;align-items:center;gap:8px;padding:6px 2px;border-bottom:1px dashed var(--line);margin-bottom:2px}.kv-fe{padding:8px 4px}
+.kv-fo{width:auto;max-width:190px;padding:4px 8px;font-size:12px;height:auto}[data-kvfdrag]{cursor:grab}
 .kv-intro{border:1px solid var(--line);border-left:4px solid #F4DB02;border-radius:10px;padding:10px 12px;margin-bottom:12px;background:var(--sunken)}.kv-intro-t{white-space:pre-line;line-height:1.5}
 .kv-del{flex:none;border:0;background:none;color:var(--muted);font-size:13px;width:26px;height:26px;border-radius:50%;cursor:pointer;opacity:.35}.kv-row:hover .kv-del,.kv-del:focus-visible{opacity:1}.kv-del:hover{background:var(--bad,#c33);color:#fff}
 @media (hover:none){.kv-del{opacity:.8}}
@@ -2286,6 +2289,12 @@ body{--pvw:min(560px,100vw)}
 #pvPane{position:fixed;top:0;right:0;bottom:0;width:var(--pvw);z-index:60;background:var(--surface);border-left:1px solid var(--line);box-shadow:-12px 0 30px rgba(0,0,0,.12);display:flex;flex-direction:column}
 #pvPane .pv-h{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);padding-top:max(10px,env(safe-area-inset-top,0px))}
 #pvPane .pv-t{flex:1;min-width:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pvPane .pv-tt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+#pvPane .pv-path{display:flex;flex-wrap:wrap;align-items:center;gap:2px 4px;font-size:12px;color:var(--muted);line-height:1.4}
+#pvPane .pv-seg{border:0;background:none;padding:0 2px;font:inherit;color:inherit;border-radius:4px;max-width:22ch;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pvPane button.pv-seg{cursor:pointer;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:2px}#pvPane button.pv-seg:hover{color:var(--ink,inherit);background:var(--sunken)}
+#pvPane .pv-sep{opacity:.6}
+.pv-flash{outline:3px solid #F4DB02;outline-offset:2px;transition:outline-color .6s}
 #pvPane .pv-b{flex:1;min-height:0;overflow:auto;padding:12px;background:var(--sunken)}
 #pvPane .pv-msg{padding:24px 8px;color:var(--muted);text-align:center;line-height:1.5}
 #pvPane .pv-frame{width:100%;height:100%;border:0;display:block;background:#fff;border-radius:6px}
@@ -6263,8 +6272,25 @@ const FPV={id:'',url:'',blob:null,seq:0};
 const pvExt=n=>(String(n||'').match(/\.([a-z0-9]{2,5})(?:$|\?)/i)||[])[1]?.toLowerCase()||'';
 const pvMobile=()=>/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||(window.matchMedia&&matchMedia('(pointer:coarse)').matches);
 function pvName(id,fallback){ const f=Object.values(S.files||{}).find(x=>x&&(x.asset===id||x.origAsset===id)); return (f&&(f.asset===id?(f.orig&&f.parent?f.orig:f.name):f.orig))||fallback||'Datei'; }
-function pvShell(title,body,id){ let el=$('#pvPane'); if(!el){ el=document.createElement('aside'); el.id='pvPane'; el.setAttribute('aria-label','Dateivorschau'); document.body.appendChild(el); }
-  el.innerHTML=`<div class="pv-h"><div class="pv-t" title="${esc(title)}">${esc(title)}</div>${id?`<a class="btn sm" href="/_blob/${esc(id)}" target="_blank" rel="noopener" data-pvskip="1" title="In neuem Tab öffnen">↗ Neuer Tab</a><button type="button" class="btn sm" data-act="pvDl" title="Herunterladen">⬇</button>`:''}<button type="button" class="icon-btn" data-act="pvClose" aria-label="Vorschau schließen" title="Schließen (Esc)">✕</button></div><div class="pv-b" id="pvBody">${body}</div>`;
+// Wo liegt die geöffnete Datei? (Wunsch EP 07.12.2026) – Pfad Datenablage › Projekt › Ordner › Unterordner, jeder Teil anklickbar
+function pvRecOf(id){ return id?Object.values(S.files||{}).find(x=>x&&(x.asset===id||x.origAsset===id))||null:null; }
+function pvPathHtml(f){ if(!f) return ''; let r=f; if(!r.pid&&!r.folder&&r.parent&&S.files[r.parent]) r=S.files[r.parent];
+  const seg=(l,act,data,tip)=>act?`<button type="button" class="pv-seg" data-act="${act}" ${data} title="${esc(tip||'Hier hinspringen')}">${esc(l)}</button>`:`<span class="pv-seg">${esc(l)}</span>`;
+  const parts=[seg('Datenablage','nav','data-v="files"','Zur Datenablage')];
+  if(!r.pid||!S.projects[r.pid]){ parts.push(seg('ohne Projekt')); }
+  else { const pid=r.pid; parts.push(seg(projName(pid)||'Projekt','pvGoFolder',`data-pid="${esc(pid)}" data-id=""`,'Zum Projekt (Dateien)'));
+    if(r.folder&&pfFolderOk(r)){ const chain=[]; let o=pfById(r.folder,pid), n=0; while(o&&n++<12){ chain.unshift(o); const q=pfParent(o); o=q?pfById(q,o.pid):null; }
+      chain.forEach(o=>parts.push(seg('📂 '+o.name,'pvGoFolder',`data-pid="${esc(pid)}" data-id="${esc(o.id)}"`,'Ordner „'+o.name+'“ im Projekt öffnen'))); }
+    else { const k=FILE_KINDS[r.kind]?r.kind:'sonst', pf=(typeof PFOLDERS!=='undefined'?PFOLDERS:[]).find(x=>x[0]===k); parts.push(seg('📁 '+(pf?pf[1]:FILE_KINDS[k]||k),'pvGoFolder',`data-pid="${esc(pid)}" data-k="${esc(k)}"`,'Rubrik im Projekt öffnen')); } }
+  return `<div class="pv-path" aria-label="Ablageort">${parts.join('<span class="pv-sep" aria-hidden="true">›</span>')}</div>`; }
+function pvGoFolder(d){ const pid=d.pid; if(!pid||!S.projects[pid]) return; const op={...(UI.pfOpen||{})}; let key='';
+  if(d.id){ let o=pfById(d.id,pid), n=0; key=pid+'f:'+d.id; while(o&&n++<12){ op[pid+'f:'+o.id]=true; const q=pfParent(o); o=q?pfById(q,o.pid):null; } }
+  else if(d.k){ key=pid+d.k; op[key]=true; }
+  UI.pfOpen=op; UI.ptab='dateien'; go('project',pid);
+  if(key) setTimeout(()=>{ const el=document.querySelector(`[data-pf="${CSS.escape(key)}"]`); if(!el) return; el.scrollIntoView({behavior:'smooth',block:'start'}); el.classList.add('pv-flash'); setTimeout(()=>el.classList.remove('pv-flash'),1600); },120); }
+function pvShell(title,body,id,rec){ let el=$('#pvPane'); if(!el){ el=document.createElement('aside'); el.id='pvPane'; el.setAttribute('aria-label','Dateivorschau'); document.body.appendChild(el); }
+  const path=pvPathHtml(rec||pvRecOf(id));
+  el.innerHTML=`<div class="pv-h"><div class="pv-tt"><div class="pv-t" title="${esc(title)}">${esc(title)}</div>${path}</div>${id?`<a class="btn sm" href="/_blob/${esc(id)}" target="_blank" rel="noopener" data-pvskip="1" title="In neuem Tab öffnen">↗ Neuer Tab</a><button type="button" class="btn sm" data-act="pvDl" title="Herunterladen">⬇</button>`:''}<button type="button" class="icon-btn" data-act="pvClose" aria-label="Vorschau schließen" title="Schließen (Esc)">✕</button></div><div class="pv-b" id="pvBody">${body}</div>`;
   document.body.classList.add('pv-open'); return el; }
 function pvClose(){ const el=$('#pvPane'); if(el) el.remove(); document.body.classList.remove('pv-open'); if(FPV.url){ URL.revokeObjectURL(FPV.url); } FPV.id=''; FPV.url=''; FPV.blob=null; FPV.seq++; document.querySelectorAll('.pv-cur').forEach(x=>x.classList.remove('pv-cur')); }
 function pvMark(id){ document.querySelectorAll('.pv-cur').forEach(x=>x.classList.remove('pv-cur')); if(!id) return; document.querySelectorAll(`a[href="/_blob/${CSS.escape(id)}"]`).forEach(a=>{ const r=a.closest('.fl,.doc,.li')||a; r.classList.add('pv-cur'); }); }
@@ -6300,7 +6326,7 @@ function pvOpenRec(f,kids){ if(FPV.url){ URL.revokeObjectURL(FPV.url); FPV.url='
   pvShell(f.name,`<div class="small muted">${esc([f.from,fmtD(f.date),FILE_KINDS[f.kind],projName(f.pid)].filter(Boolean).join(' · '))}</div>
     ${f.origAsset?`<div style="margin-top:8px"><a class="btn sm" href="/_blob/${esc(f.origAsset)}" target="_blank" rel="noopener" download="${esc(f.orig||'mail.msg')}">${ic('files')}Original-Mail öffnen (Outlook)</a></div>`:''}
     ${kids.length?`<div class="small pv-atts" style="margin-top:8px">Anhänge (Klick = Vorschau): ${kids.map(k=>`<a href="/_blob/${esc(k.asset)}">${esc(k.orig||k.name)}</a>`).join(' · ')}</div>`:f.atts&&f.atts.length?`<div class="small" style="margin-top:6px">Anhänge: ${esc(f.atts.join(', '))}</div>`:''}
-    <pre class="pv-txt" style="margin-top:10px">${esc(f.text||'(kein Text)')}</pre>`,''); pvMark(''); }
+    <pre class="pv-txt" style="margin-top:10px">${esc(f.text||'(kein Text)')}</pre>`,'',f); pvMark(''); }
 window.addEventListener('click',e=>{ if(e.defaultPrevented||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey) return; const a=e.target.closest&&e.target.closest('a[href^="/_blob/"]'); if(!a||a.hasAttribute('download')||a.dataset.pvskip) return;
   e.preventDefault(); e.stopImmediatePropagation(); let id=a.getAttribute('href').slice(7); try{ id=decodeURIComponent(id); }catch(_){} pvOpen(id,(a.textContent||'').replace(/^📎\s*/,'').trim()); },true);
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&document.body.classList.contains('pv-open')&&!SHEET){ pvClose(); } });
@@ -10196,6 +10222,7 @@ Object.assign(A,{
  tlLaneRename:d=>{ if(!isAdmin()) return toast('Spurnamen ändern nur EP und AvE.'); const def=(TL_LANES.find(l=>l[0]===d.v)||[])[1]; openSheet({title:'Spur umbenennen',value:{n:tlLaneName(d.v,def)},fields:[{k:'n',label:'Überschrift',req:1,full:1}],onSave:v=>{ putConfig({...(S.config||{}),tlLaneNames:{...((S.config||{}).tlLaneNames||{}),[d.v]:v.n.trim()}}); toast('Überschrift geändert.'); }}); },
  aiNext:d=>aiNextSteps(d.pid),
  fileAsset:d=>{ pvOpen(d.id); },
+ pvGoFolder:d=>pvGoFolder(d),
  stockHist:d=>stockHist(d.id),
  ckPrint:d=>printChecklist(d.pid,d.ph||''),
  formPrint:(d,el,e)=>{ e&&e.stopPropagation&&e.stopPropagation(); if(formDocUrl(d.k)) formDocPrint(d.pid,d.k); else printForm(d.pid,d.k); },
@@ -10574,7 +10601,7 @@ const PORTAL_URL='https://kundenportal.nutz-die-sonne.de/';
 const kvPortalUrl=()=>{ const c=(S.config||{}).portalUrl; if(c) return c; if(PORTAL_URL) return PORTAL_URL; try{ return MODE==='cloud'&&window.SB?new URL('kunde.html',location.href).href:''; }catch(e){ return ''; } };
 function kvSave(kv,msg){ kv.id=kv.pid; put('kview',kv); if(msg) toast(msg); }
 function kvPubData(p,kv,imgs,pics){
-  return {name:p.name,place:String(p.place||'').split('\n')[0].slice(0,120),stand:TODAY(),...(String(kv.intro||'').trim()?{intro:String(kv.intro).trim().slice(0,1500)}:{}),files:(kv.files||[]).filter(x=>!x.pend&&x.a).map(({a,n,k,d,s,m})=>({a,n,k,d,s,m})).concat((kv.scenes||[]).filter(s=>s.type==='obj'&&s.real).flatMap(s=>[s.real.obj,s.real.mtl,...Object.values(s.real.tex||{})].filter(Boolean).map(a=>({a,n:'3d',h:1})))),
+  return {name:p.name,place:String(p.place||'').split('\n')[0].slice(0,120),stand:TODAY(),...(String(kv.intro||'').trim()?{intro:String(kv.intro).trim().slice(0,1500)}:{}),...(kvFDirs(kv).length?{fdirs:kvFDirs(kv).map(o=>o.n)}:{}),files:(kv.files||[]).filter(x=>!x.pend&&x.a).map(({a,n,k,d,s,m,fo})=>{ const o=fo&&kvFDirs(kv).find(z=>z.id===fo); return {a,n,k,d,s,m,...(o?{fo:o.n}:{})}; }).concat((kv.scenes||[]).filter(s=>s.type==='obj'&&s.real).flatMap(s=>[s.real.obj,s.real.mtl,...Object.values(s.real.tex||{})].filter(Boolean).map(a=>({a,n:'3d',h:1})))),
     scenes:(kv.scenes||[]).map(s=>({id:s.id,type:s.type,title:s.title||KV3D.TYPES[s.type].l,n:+s.n||0,
       ...(Array.isArray(s.ord)&&s.ord.length?{ord:s.ord.slice(0,200)}:{}),...(s.pins&&Object.keys(s.pins).length?{pins:s.pins}:{}),
       ...(s.type==='foto'?{w:s.w,h:s.h,spots:(s.spots||[]).filter(sp=>KV3D.st(s,sp.id)==='klick').map(({id,x,y,w,h})=>({id,x,y,w,h})),img:(imgs||{})[s.id]||''}:{}),
@@ -11458,11 +11485,34 @@ queueMicrotask(()=>{ Object.assign(A,{
 const kvFilesOf=pid=>((kvOf(pid)||{}).files)||[];
 const kvFSize=b=>!b?'':b>=1048576?nf(b/1048576,1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
 function kvFilesSave(pid,files,msg,pub){ const old=kvOf(pid), kv=old?clone(old):{pid,scenes:[],emails:[]}; kv.files=files; kvSave(kv,msg); if(pub&&kv.pubAt) kvPublish(pid,true); render(); }
-function kvFilesCard(p){ const L=kvFilesOf(p.id), ed=kvEditOk(), fr=kfreiOk(), pend=L.filter(x=>x.pend).length;
+// Eigene Ordner für den Kunden (Wunsch EP 07.12.2026): S.kview[pid].fdirs=[{id,n}] in Anzeige-Reihenfolge, Datei x.fo = Ordner-ID.
+// Ohne Ordner sortiert die Kundenseite wie bisher automatisch nach Art. Ordner ändern braucht keine Freigabe (nur die Ablage-Struktur).
+function kvFDirs(kv){ return (kv&&Array.isArray(kv.fdirs)?kv.fdirs:[]).filter(o=>o&&o.id&&o.n); }
+function kvFDirSave(pid,fn,msg){ const old=kvOf(pid); if(!old||!kvEditOk()) return; const kv=clone(old); kv.fdirs=kvFDirs(kv).map(o=>({...o})); kv.files=(kv.files||[]).map(x=>({...x})); if(fn(kv)===false) return;
+  const ids=new Set(kv.fdirs.map(o=>o.id)); kv.files.forEach(x=>{ if(x.fo&&!ids.has(x.fo)) delete x.fo; }); if(!kv.fdirs.length) delete kv.fdirs;
+  kvSave(kv,msg?msg+(kv.pubAt?' Für den Kunden aktualisiert.':''):''); if(kv.pubAt) kvPublish(pid,true); render(); }
+function kvFDirSheet(pid,id){ const o=id?kvFDirs(kvOf(pid)).find(z=>z.id===id):null;
+  openSheet({title:o?'Kundenordner umbenennen':'Neuer Ordner für den Kunden',value:{n:o?o.n:''},fields:[{k:'n',label:'Name (so sieht ihn der Kunde)',req:1,full:1,ph:'z. B. Angebot & Vertrag, Pläne, Datenblätter, Fotos vom Bau'}],saveLabel:o?'Speichern':'Ordner anlegen',
+    onSave:v=>{ const n=String(v.n||'').trim().replace(/\s+/g,' ').slice(0,60); if(!n) return false;
+      kvFDirSave(pid,kv=>{ if(kv.fdirs.some(z=>z.n.toLowerCase()===n.toLowerCase()&&z.id!==id)){ toast('Diesen Ordner gibt es schon.'); return false; } if(o){ kv.fdirs.find(z=>z.id===id).n=n; } else kv.fdirs.push({id:'kd'+uid().slice(0,8),n}); },o?'Ordner umbenannt.':'Ordner „'+n+'“ angelegt.'); }}); }
+function kvFGroups(pid,L,DIRS,ed,row){ if(!DIRS.length) return L.map(row).join('');
+  const head=(o,j,n)=>`<div class="kv-fd" data-pid="${pid}" data-kvfdrop="${o?esc(o.id):''}"><b>${o?'📂 '+esc(o.n):'Ohne eigenen Ordner'}</b><span class="small muted">${n} Datei${n===1?'':'en'}${o?'':' · beim Kunden automatisch nach Art sortiert'}</span><span class="spacer"></span>
+    ${o&&ed?`<button type="button" class="icon-btn sm" data-act="kvFDirMv" data-pid="${pid}" data-id="${esc(o.id)}" data-v="-1" ${j?'':'disabled'} title="Nach oben" aria-label="Ordner nach oben">▲</button><button type="button" class="icon-btn sm" data-act="kvFDirMv" data-pid="${pid}" data-id="${esc(o.id)}" data-v="1" ${j<DIRS.length-1?'':'disabled'} title="Nach unten" aria-label="Ordner nach unten">▼</button><button type="button" class="icon-btn sm" data-act="kvFDirRen" data-pid="${pid}" data-id="${esc(o.id)}" title="Umbenennen" aria-label="Ordner umbenennen">${ic('edit')}</button><button type="button" class="icon-btn sm" data-act="kvFDirDel" data-pid="${pid}" data-id="${esc(o.id)}" title="Ordner löschen (Dateien bleiben für den Kunden sichtbar)" aria-label="Ordner löschen">${ic('x')}</button>`:''}</div>`;
+  const ids=new Set(DIRS.map(o=>o.id)), rest=L.filter(x=>!x.fo||!ids.has(x.fo));
+  return DIRS.map((o,j)=>{ const g=L.filter(x=>x.fo===o.id); return `<div class="kv-fgrp">${head(o,j,g.length)}${g.map(row).join('')||'<div class="small muted kv-fe">Leer – Dateien hierher ziehen oder rechts den Ordner wählen.</div>'}</div>`; }).join('')
+    +(rest.length?`<div class="kv-fgrp">${head(null,0,rest.length)}${rest.map(row).join('')}</div>`:''); }
+document.addEventListener('dragstart',e=>{ const r=e.target.closest&&e.target.closest('[data-kvfdrag]'); if(!r) return; e.dataTransfer.setData('text/kvf',r.dataset.kvfdrag); e.dataTransfer.effectAllowed='move'; });
+document.addEventListener('dragover',e=>{ const h=e.target.closest&&e.target.closest('.kv-fgrp'); if(!h||!e.dataTransfer.types.includes('text/kvf')) return; e.preventDefault(); document.querySelectorAll('.kv-fgrp.drop').forEach(x=>x!==h&&x.classList.remove('drop')); h.classList.add('drop'); });
+document.addEventListener('dragleave',e=>{ const h=e.target.closest&&e.target.closest('.kv-fgrp'); if(h&&!h.contains(e.relatedTarget)) h.classList.remove('drop'); });
+document.addEventListener('drop',e=>{ const h=e.target.closest&&e.target.closest('.kv-fgrp'); const id=e.dataTransfer&&e.dataTransfer.getData('text/kvf'); if(!h||!id) return; e.preventDefault(); h.classList.remove('drop');
+  const hd=h.querySelector('[data-kvfdrop]'); if(!hd) return; kvFileFo(hd.dataset.pid,id,hd.dataset.kvfdrop||''); });
+queueMicrotask(()=>Object.assign(CHG,{ kvFileFo:(d,el)=>kvFileFo(d.pid,d.id,el.value) }));
+function kvFileFo(pid,id,to){ kvFDirSave(pid,kv=>{ const x=kv.files.find(y=>y.id===id); if(!x||(x.fo||'')===(to||'')) return false; if(to) x.fo=to; else delete x.fo; },to?'In Ordner „'+((kvFDirs(kvOf(pid)).find(o=>o.id===to)||{}).n||'')+'“ verschoben.':'Ohne eigenen Ordner.'); }
+function kvFilesCard(p){ const L=kvFilesOf(p.id), ed=kvEditOk(), fr=kfreiOk(), pend=L.filter(x=>x.pend).length, DIRS=kvFDirs(kvOf(p.id));
   return `<div class="card" style="margin-top:14px"><div class="card-h" style="flex-wrap:wrap;gap:8px"><h3>📎 Dateien im Kundenportal</h3><span class="small muted">z. B. Angebotsmappe, Angebot, Rechnungen, Pläne, Datenblätter</span>${pend?`<span class="pill warn">⏳ ${pend} zur Freigabe</span>`:''}<span class="spacer"></span>
-    ${fr&&pend?`<button class="btn sun sm" data-act="kvFileOkAll" data-pid="${p.id}">✓ Alle ${pend} freigeben</button>`:''}${ed?`<button class="btn sm" data-act="kvFilePick" data-pid="${p.id}">${ic('plus')}Dateien auswählen</button><button class="btn sm" data-act="kvFileUp" data-pid="${p.id}" title="PDF oder Datei vom Rechner hochladen (landet auch in den Projekt-Dateien)">⤒ Hochladen</button>${L.length&&!((kvOf(p.id)||{}).scenes||[]).length?`<button class="btn sm" data-act="kvAccess" data-pid="${p.id}">👤 Kundenzugang${((kvOf(p.id)||{}).emails||[]).length?' ('+(kvOf(p.id).emails.length)+')':''}</button><button class="btn sm pri" data-act="kvPublish" data-pid="${p.id}">⤴ Veröffentlichen</button>`:''}`:''}</div>
-    <div class="card-b">${L.length?L.map(x=>{ const f=S.files&&S.files[x.id]; return `<div class="kv-fr"><span class="fg-k k-${esc(x.k||'sonst')}">${esc((extOf(x.n)||'.datei').slice(1).toUpperCase())}</span><div class="kv-fr-t"><b>${f&&f.asset?`<a href="/_blob/${esc(x.a)}" target="_blank" rel="noopener">${esc(x.n)}</a>`:esc(x.n)}</b><div class="small muted">${esc([FILE_KINDS[x.k]||'',x.d?fmtD(x.d):'',kvFSize(x.s),x.pend?'vorgeschlagen von '+(x.by||'?'):'freigegeben '+(x.aAt?fmtD(String(x.aAt).slice(0,10)):'')+(x.aBy?' von '+x.aBy:'')].filter(Boolean).join(' · '))}${f?'':' · <span class="warn-t">Datei nicht mehr in der Ablage</span>'}</div></div>
-      ${x.pend?(fr?`<button class="btn sun sm" data-act="kvFileOk" data-pid="${p.id}" data-id="${esc(x.id)}">✓ Freigeben</button>`:'<span class="pill warn">⏳ Freigabe</span>'):'<span class="pill ok">✓ sichtbar</span>'}${ed||fr?`<button class="icon-btn sm" data-act="kvFileRm" data-pid="${p.id}" data-id="${esc(x.id)}" title="Für den Kunden ausblenden (Datei bleibt in der Ablage)" aria-label="Ausblenden">${ic('x')}</button>`:''}</div>`; }).join(''):'<div class="empty small">Noch keine Dateien für den Kunden. Mit „Dateien auswählen“ aus den Projekt-Dateien wählen.</div>'}
+    ${fr&&pend?`<button class="btn sun sm" data-act="kvFileOkAll" data-pid="${p.id}">✓ Alle ${pend} freigeben</button>`:''}${ed?`${L.length?`<button class="btn sm" data-act="kvFDirNew" data-pid="${p.id}" title="Ordner, in denen der Kunde seine Dateien sieht">📂 + Ordner</button>`:''}<button class="btn sm" data-act="kvFilePick" data-pid="${p.id}">${ic('plus')}Dateien auswählen</button><button class="btn sm" data-act="kvFileUp" data-pid="${p.id}" title="PDF oder Datei vom Rechner hochladen (landet auch in den Projekt-Dateien)">⤒ Hochladen</button>${L.length&&!((kvOf(p.id)||{}).scenes||[]).length?`<button class="btn sm" data-act="kvAccess" data-pid="${p.id}">👤 Kundenzugang${((kvOf(p.id)||{}).emails||[]).length?' ('+(kvOf(p.id).emails.length)+')':''}</button><button class="btn sm pri" data-act="kvPublish" data-pid="${p.id}">⤴ Veröffentlichen</button>`:''}`:''}</div>
+    <div class="card-b">${L.length?kvFGroups(p.id,L,DIRS,ed,x=>{ const f=S.files&&S.files[x.id]; return `<div class="kv-fr" ${ed?`draggable="true" data-kvfdrag="${esc(x.id)}"`:''}><span class="fg-k k-${esc(x.k||'sonst')}">${esc((extOf(x.n)||'.datei').slice(1).toUpperCase())}</span><div class="kv-fr-t"><b>${f&&f.asset?`<a href="/_blob/${esc(x.a)}" target="_blank" rel="noopener">${esc(x.n)}</a>`:esc(x.n)}</b><div class="small muted">${esc([FILE_KINDS[x.k]||'',x.d?fmtD(x.d):'',kvFSize(x.s),x.pend?'vorgeschlagen von '+(x.by||'?'):'freigegeben '+(x.aAt?fmtD(String(x.aAt).slice(0,10)):'')+(x.aBy?' von '+x.aBy:'')].filter(Boolean).join(' · '))}${f?'':' · <span class="warn-t">Datei nicht mehr in der Ablage</span>'}</div></div>
+      ${x.pend?(fr?`<button class="btn sun sm" data-act="kvFileOk" data-pid="${p.id}" data-id="${esc(x.id)}">✓ Freigeben</button>`:'<span class="pill warn">⏳ Freigabe</span>'):'<span class="pill ok">✓ sichtbar</span>'}${ed&&DIRS.length?`<select class="inp kv-fo" data-chg="kvFileFo" data-pid="${p.id}" data-id="${esc(x.id)}" aria-label="Ordner für den Kunden" title="Ordner für den Kunden"><option value="">📂 automatisch</option>${DIRS.map(o=>`<option value="${esc(o.id)}" ${x.fo===o.id?'selected':''}>📂 ${esc(o.n)}</option>`).join('')}</select>`:''}${ed||fr?`<button class="icon-btn sm" data-act="kvFileRm" data-pid="${p.id}" data-id="${esc(x.id)}" title="Für den Kunden ausblenden (Datei bleibt in der Ablage)" aria-label="Ausblenden">${ic('x')}</button>`:''}</div>`; }):'<div class="empty small">Noch keine Dateien für den Kunden. Mit „Dateien auswählen“ aus den Projekt-Dateien wählen.</div>'}
       <div class="small muted" style="margin-top:8px">Der Kunde sieht freigegebene Dateien auf seiner Projektseite unter „Ihre Unterlagen“${(kvOf(p.id)||{}).pubAt?' – nach der Freigabe automatisch':' – nach „⤴ Veröffentlichen“'}. Ausblenden löscht nichts.</div></div></div><input type="file" id="kvFileIn" multiple hidden>`; }
 function kvFilesAdd(pid,fs){ if(!kvEditOk()) return toast('Keine Berechtigung für die Kunden-Ansicht.'); const L=kvFilesOf(pid).slice(), fr=kfreiOk(), now=new Date().toISOString(); let n=0;
   fs.forEach(f=>{ if(!f||!f.asset||f.pid!==pid||L.some(x=>x.id===f.id)) return; L.push({id:f.id,a:f.asset,n:String(f.name||'Datei').slice(0,140),k:f.kind||'sonst',d:f.date||'',s:+f.size||0,m:f.mime||'',pend:!fr,by:meK(),at:now,...(fr?{aBy:meK(),aAt:now}:{})}); n++; });
@@ -11485,6 +11535,9 @@ document.addEventListener('change',async e=>{ if(e.target.id!=='kvFileIn') retur
   if(recs.length) setTimeout(()=>kvFilesAdd(pid,recs),80); });
 queueMicrotask(()=>Object.assign(A,{
   kvFilePick:d=>kvFilePick(d.pid),
+  kvFDirNew:d=>kvFDirSheet(d.pid), kvFDirRen:d=>kvFDirSheet(d.pid,d.id),
+  kvFDirMv:d=>kvFDirSave(d.pid,kv=>{ const i=kv.fdirs.findIndex(o=>o.id===d.id), j=i+(+d.v); if(i<0||j<0||j>=kv.fdirs.length) return false; const [o]=kv.fdirs.splice(i,1); kv.fdirs.splice(j,0,o); },''),
+  kvFDirDel:d=>{ const o=kvFDirs(kvOf(d.pid)).find(z=>z.id===d.id); if(!o) return; confirmSheet('Kundenordner „'+o.n+'“ löschen? Die Dateien darin bleiben für den Kunden sichtbar und werden wieder automatisch einsortiert.',()=>kvFDirSave(d.pid,kv=>{ kv.fdirs=kv.fdirs.filter(z=>z.id!==d.id); },'Ordner gelöscht.')); },
   kvFileUp:d=>{ const f=$('#kvFileIn'); if(!f) return; f.dataset.pid=d.pid; f.click(); },
   kvFileRm:d=>{ const L=kvFilesOf(d.pid), x=L.find(y=>y.id===d.id); if(!x) return; confirmSheet('„'+x.n+'“ für den Kunden ausblenden? Die Datei bleibt in der Projekt-Ablage.',()=>kvFilesSave(d.pid,L.filter(y=>y.id!==d.id),'Für den Kunden ausgeblendet.',true)); },
   kvFileOk:d=>{ if(!kfreiOk()) return toast('Freigeben darf nur, wer das Recht „Kunden-Ansicht freigeben“ hat.'); const now=new Date().toISOString(); kvFilesSave(d.pid,kvFilesOf(d.pid).map(x=>x.id===d.id?{...x,pend:false,aBy:meK(),aAt:now}:x),'Datei freigegeben.',true); },

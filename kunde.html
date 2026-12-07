@@ -546,11 +546,13 @@ function show(){ const r=ROWS[P], d=r.data, hasS=d.scenes.length>0, s=hasS?d.sce
   const L=QA[r.id]||[], openN=L.filter(q=>!q.ans&&!q.closed).length;
   // Unterlagen in sinnvolle Ordner (nur wenn es mehrere Dateien in mehr als einem Ordner sind)
   const FOLD=[['vertrag','Angebot & Vertrag',['angebot','ab','vertrag']],['plan','Pläne',['plan']],['foto','Fotos',['foto']],['rechnung','Rechnungen',['rechnung']],['liefer','Lieferungen',['lieferschein','bestellung']],['bericht','Berichte',['rapport']],['schreiben','Schreiben',['mail']]];
-  const foldOf=f=>(FOLD.find(x=>x[2].includes(f.k))||['sonst','Weitere Unterlagen'])[1];
+  // eigene Ordner aus der App (d.fdirs = Reihenfolge, f.fo = Ordnername) gehen vor; sonst automatisch nach Art
+  const OWN=(Array.isArray(d.fdirs)?d.fdirs:[]).map(String).filter(Boolean), ownUsed=files.some(f=>f.fo&&OWN.includes(f.fo));
+  const foldOf=f=>f.fo&&OWN.includes(f.fo)?f.fo:(FOLD.find(x=>x[2].includes(f.k))||['sonst','Weitere Unterlagen'])[1];
   const docBtn=(f,i)=>`<button class="doc" data-a="${esc(f.a)}" data-n="${esc(f.n)}" style="animation-delay:${.1+i*.05}s"><span class="ext">${esc(((String(f.n).match(/\.([a-z0-9]{2,5})$/i)||[,'Datei'])[1]).toUpperCase())}</span><span class="t"><b>${esc(String(f.n).replace(/\.[a-z0-9]{2,5}$/i,'').replace(/^\d{8}[_ ]+/,'').replace(/_/g,' '))}</b><small>${esc([KIND[f.k]||'Dokument',fmt(f.d),size(f.s)].filter(Boolean).join(' · '))}</small></span><span class="ar" aria-hidden="true">↓</span></button>`;
   const fsort=files.slice().sort((a,b)=>String(b.d||'').localeCompare(String(a.d||''))||String(a.n).localeCompare(String(b.n),'de'));
-  const groups=[...FOLD.map(x=>x[1]),'Weitere Unterlagen'].map(n=>[n,fsort.filter(f=>foldOf(f)===n)]).filter(g=>g[1].length);
-  const docsHtml=files.length>1&&groups.length>1?groups.map(([n,fl])=>`<details class="fold" open><summary><span class="fi" aria-hidden="true">▸</span>${esc(n)}<small>${fl.length} Datei${fl.length>1?'en':''}</small></summary><div class="dl">${fl.map(docBtn).join('')}</div></details>`).join(''):`<div class="dl">${fsort.map(docBtn).join('')}</div>`;
+  const groups=[...new Set([...OWN,...FOLD.map(x=>x[1]),'Weitere Unterlagen'])].map(n=>[n,fsort.filter(f=>foldOf(f)===n)]).filter(g=>g[1].length);
+  const docsHtml=(files.length>1&&groups.length>1)||ownUsed?groups.map(([n,fl])=>`<details class="fold" open><summary><span class="fi" aria-hidden="true">▸</span>${esc(n)}<small>${fl.length} Datei${fl.length>1?'en':''}</small></summary><div class="dl">${fl.map(docBtn).join('')}</div></details>`).join(''):`<div class="dl">${fsort.map(docBtn).join('')}</div>`;
   const nav=[['qa','Konversation'+(openN?' ('+openN+' offen)':'')],files.length?['docs','Dateien']:null,hasS?['anlage','Ihre Anlage in 3D']:null].filter(Boolean);
   app.innerHTML=`${ROWS.length>1?`<div class="tabs" aria-label="Ihre Projekte">${ROWS.map((x,i)=>`<button data-p="${i}" class="${i===P?'on':''}">${esc(x.data.name)}</button>`).join('')}</div>`:''}
     <section class="hero"><div class="ey">// Ihr Projekt</div><h1>${esc(d.name)}</h1><div class="meta">${esc(d.place||'')}</div>${String(d.intro||'').trim()?`<p class="intro">${esc(String(d.intro).trim())}</p>`:''}
