@@ -970,6 +970,10 @@ img[data-zoom]{cursor:zoom-in}
 .kv-grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(250px,1fr);gap:16px;align-items:start}@media(max-width:900px){.kv-grid{grid-template-columns:1fr}}
 .kvbox{background:#fff;border:1px solid var(--line);border-radius:12px;padding:6px;color-scheme:light}
 .kv-row{display:flex;gap:10px;align-items:center;padding:8px 6px;border-bottom:1px solid var(--line);cursor:pointer;border-radius:8px}.kv-row:hover,.kv-row.on{background:var(--sunken)}.kv-row.off{opacity:.55}
+.kv-pvov{position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.75);display:flex;flex-direction:column}
+.kv-pvbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 12px;background:#F4DB02;color:#111;padding-top:max(8px,env(safe-area-inset-top,0px))}.kv-pvbar .small{color:#333;max-width:70ch}.kv-pvbar .btn{background:#fff;color:#111}.kv-pvbar .btn.sun{background:#111;color:#F4DB02}
+.kv-pvwrap{flex:1;min-height:0;display:flex;justify-content:center;background:#050608;overflow:auto}.kv-pvfr{border:0;width:100%;height:100%;background:#000;transition:width .25s}.kv-pvmsg{color:#ccc;padding:30px;text-align:center}
+body.kv-pv-on{overflow:hidden}
 .kv-fgrp{border:1px solid var(--line);border-radius:10px;padding:4px 8px 6px;margin-bottom:10px;transition:background .15s}.kv-fgrp.drop{background:rgba(244,219,2,.14);border-color:#D9BF00}
 .kv-fd{display:flex;align-items:center;gap:8px;padding:6px 2px;border-bottom:1px dashed var(--line);margin-bottom:2px}.kv-fe{padding:8px 4px}
 .kv-fo{width:auto;max-width:190px;padding:4px 8px;font-size:12px;height:auto}[data-kvfdrag]{cursor:grab}
@@ -10619,13 +10623,16 @@ async function kvPicsData(kv,quiet){ const out={}; let n=0, bad=0;
     for(const a of c.pics.slice(0,3)){ if(n>=24) break; try{ if(!KV_PIC_C[a]){ const b=await (await fetch('/_blob/'+a)).blob(), u8=await mappeToJpg(b,900); KV_PIC_C[a]=await new Promise(ok=>{ const fr=new FileReader(); fr.onload=()=>ok(fr.result); fr.readAsDataURL(new Blob([u8],{type:'image/jpeg'})); }); } L.push(KV_PIC_C[a]); n++; }catch(e){ bad++; } }
     if(L.length) out[s.id+'|'+k]=L; }
   if(bad&&!quiet) toast(bad+' Bild'+(bad>1?'er':'')+' für die Kundenseite konnte'+(bad>1?'n':'')+' nicht geladen werden.'); return out; }
+// Foto-Skizzen: Bild als Daten-URL (für Veröffentlichen und Vorschau)
+async function kvImgsData(kv,quiet){ const imgs={}; for(const s of (kv.scenes||[]).filter(x=>x.type==='foto')){ if(s.imgData){ imgs[s.id]=s.imgData; continue; } if(!s.img) continue;
+    try{ const b=await (await fetch('/_blob/'+s.img)).blob(); imgs[s.id]=await new Promise(ok=>{ const fr=new FileReader(); fr.onload=()=>ok(fr.result); fr.readAsDataURL(b); }); }catch(e){ if(!quiet) toast('Skizzenbild „'+(s.title||'')+'“ konnte nicht geladen werden.'); } }
+  return imgs; }
 async function kvPublish(pid,quiet){ const kv=kvOf(pid), p=S.projects[pid]; if(!kv||!p) return false;
   if(!kvEditOk()&&!kfreiOk()){ toast('Keine Berechtigung für die Kunden-Ansicht.'); return false; }
   if(!(MODE==='cloud'&&window.SB)){ if(!quiet) toast('Veröffentlichen geht nur in der Online-App.'); return false; }
   const emails=[...new Set((kv.emails||[]).map(e=>String(e).trim().toLowerCase()).filter(Boolean))];
   // Foto-Skizzen: Bild direkt mitgeben (die Ablage ist für Kunden gesperrt)
-  const imgs={}; for(const s of (kv.scenes||[]).filter(x=>x.type==='foto')){ if(s.imgData){ imgs[s.id]=s.imgData; continue; } if(!s.img) continue;
-    try{ const b=await (await fetch('/_blob/'+s.img)).blob(); imgs[s.id]=await new Promise(ok=>{ const fr=new FileReader(); fr.onload=()=>ok(fr.result); fr.readAsDataURL(b); }); }catch(e){ if(!quiet) toast('Skizzenbild „'+(s.title||'')+'“ konnte nicht geladen werden.'); } }
+  const imgs=await kvImgsData(kv,quiet);
   const pics=await kvPicsData(kv,quiet);
   const {error}=await window.SB.from('portal').upsert({id:pid,emails,data:kvPubData(p,kv,imgs,pics),updated_at:new Date().toISOString()});
   if(error){ toast(/portal|relation|schema cache|does not exist/i.test(error.message)?'Die Kundenseite ist in der Datenbank noch nicht eingerichtet (09_kundenportal.sql ausführen).':'Veröffentlichen fehlgeschlagen: '+error.message); return false; }
@@ -11144,7 +11151,33 @@ Viele Grüße
 ${(ME||'').replace(/\s*\([^)]*\)$/,'')}
 nutz die Sonne GmbH`;
   location.href='mailto:'+encodeURIComponent(ems.join(','))+'?subject='+encodeURIComponent('Ihr Projekt „'+p.name+'“ online verfolgen')+'&body='+encodeURIComponent(body); }
-function kvPreview(pid){ const p=S.projects[pid], kv=kvOf(pid); if(!p||!kv) return; const d=kvPubData(p,kv);
+/* „👁 Vorschau wie Kunde“ = die echte Kundenseite (kunde.html) im Rahmen, gefüttert mit den Daten, die beim Veröffentlichen
+   hinausgehen (nur Freigegebenes). Senden ist in der Vorschau ausgeschaltet. Fallback: vereinfachte Vorschau (kvPreviewSimple). */
+let KV_PV=null;
+const KV_PV_MAIL='vorschau@nutz-die-sonne.de';
+window.KV_PREVIEW_SB=win=>{ const P=KV_PV; if(!P) return null;
+  const q=res=>{ const o={select:()=>o,order:()=>o,eq:()=>o,in:()=>o,is:()=>o,not:()=>o,then:(ok,no)=>Promise.resolve(res).then(ok,no)}; return o; };
+  const off={error:{message:'Vorschau: In der Vorschau wird nichts gesendet.'}};
+  return { auth:{getSession:async()=>({data:{session:{user:{email:KV_PV_MAIL}}}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}}),signOut:async()=>({}),signInWithPassword:async()=>off,signUp:async()=>off,resetPasswordForEmail:async()=>off,updateUser:async()=>off},
+    from:t=>t==='portal'?q({data:[{id:P.pid,data:P.data,emails:[KV_PV_MAIL],updated_at:P.at}],error:null}):t==='portal_qa'?q({data:P.qa,error:null}):q({data:[],error:null}),
+    rpc:async()=>off,
+    storage:{from:()=>({createSignedUrl:async(a)=>{ try{ const r=await fetch('/_blob/'+a); if(!r.ok) throw 0; const u=URL.createObjectURL(await r.blob()); P.urls.push(u); return {data:{signedUrl:u},error:null}; }catch(e){ return {data:null,error:{message:'nicht abrufbar'}}; } }})} }; };
+async function kvPreview(pid){ const p=S.projects[pid], kv=kvOf(pid); if(!p||!kv) return;
+  kvPreviewClose(); const ov=document.createElement('div'); ov.id='kvPvOv'; ov.className='kv-pvov'; ov.setAttribute('role','dialog'); ov.setAttribute('aria-label','Vorschau wie Kunde');
+  ov.innerHTML=`<div class="kv-pvbar"><b>👁 Vorschau – so sieht es der Kunde</b><span class="small" id="kvPvNote">wird vorbereitet …</span><span class="spacer"></span><span class="seg"><button type="button" class="btn sm sun" data-pvw="">🖥 Desktop</button><button type="button" class="btn sm" data-pvw="390">📱 Handy</button></span><button type="button" class="btn sm" data-act="kvPreviewClose">✕ Schließen</button></div><div class="kv-pvwrap"><div class="kv-pvmsg">Kundenseite wird geladen …</div></div>`;
+  document.body.appendChild(ov); document.body.classList.add('kv-pv-on');
+  ov.querySelectorAll('[data-pvw]').forEach(b=>b.onclick=()=>{ const f=ov.querySelector('iframe'); ov.querySelectorAll('[data-pvw]').forEach(x=>x.classList.toggle('sun',x===b)); if(f) f.style.width=b.dataset.pvw?b.dataset.pvw+'px':'100%'; });
+  const [imgs,pics]=await Promise.all([kvImgsData(kv,true),kvPicsData(kv,true)]); if(!document.getElementById('kvPvOv')) return;
+  if(typeof kqLoad==='function') await kqLoad(pid,false);
+  KV_PV={pid,data:kvPubData(p,kv,imgs,pics),qa:((typeof KQA!=='undefined'&&KQA[pid])||[]).map(x=>({...x})),at:new Date().toISOString(),urls:[]};
+  const chg=kv.pubAt?'':' Noch nicht veröffentlicht – der Kunde sieht diese Seite erst nach „⤴ Veröffentlichen“.';
+  ov.querySelector('#kvPvNote').textContent='Nur freigegebene Texte, Bilder und Dateien – genau so erscheint die Seite nach dem Veröffentlichen. Senden ist hier ausgeschaltet.'+chg;
+  const fr=document.createElement('iframe'); fr.className='kv-pvfr'; fr.title='Vorschau der Kundenseite'; fr.src='kunde.html?vorschau=1&t='+Date.now();
+  fr.onload=()=>{ let ok=false; try{ ok=!!(fr.contentWindow&&fr.contentWindow.KV3D); }catch(e){} if(!ok){ ov.querySelector('.kv-pvwrap').innerHTML='<div class="kv-pvmsg">Die Kundenseite (kunde.html) ist hier nicht erreichbar – vereinfachte Vorschau:</div>'; kvPreviewClose(true); kvPreviewSimple(pid); } };
+  const w=ov.querySelector('.kv-pvwrap'); w.innerHTML=''; w.appendChild(fr); }
+function kvPreviewClose(keepSheet){ const ov=document.getElementById('kvPvOv'); if(ov) ov.remove(); document.body.classList.remove('kv-pv-on'); if(KV_PV){ (KV_PV.urls||[]).forEach(u=>URL.revokeObjectURL(u)); KV_PV=null; } }
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&document.getElementById('kvPvOv')&&!SHEET) kvPreviewClose(); });
+function kvPreviewSimple(pid){ const p=S.projects[pid], kv=kvOf(pid); if(!p||!kv) return; const d=kvPubData(p,kv);
   openSheet({title:'Vorschau: so sieht es der Kunde',wide:1,html:`<div class="fld full"><div class="small muted" style="margin-bottom:8px">Nur freigegebene Texte. ${kv.pubAt?'Zuletzt veröffentlicht '+esc(fmtD(kv.pubAt.slice(0,10)))+' ('+esc(kv.pubBy||'')+').':'Noch nicht veröffentlicht.'}</div>${d.scenes.map(s=>`<h3 style="margin:10px 0 4px">${esc(s.title)}</h3><div class="kvbox kv-prev" style="background:#050608;border-color:#222">${(o=>KV3D.svg(s,{theme:'dark',blob:o.img,img:o.imgData}))((kv.scenes||[]).find(x=>x.id===s.id)||{})}</div>${KV3D.clickList(s).map(x=>{ const c=s.comps[x.k]||{}; return `<div class="kv-pv"><span class="kv-n">${x.n}</span><div><b>${esc(c.label||x.label)}</b><div class="small">${c.text?esc(c.text):'<span class="muted">– noch kein freigegebener Text –</span>'}</div></div></div>`; }).join('')}`).join('')}</div>`,saveLabel:'Schließen',onSave:()=>{}}); }
 /* Registrierungsstatus der Kunden (aus Supabase, 10_kundenportal_status.sql) und tatsächlich veröffentlichte Freigaben (Tabelle portal) */
 let KV_ACC=null, KV_ACC_AT=0, KV_ACC_ERR='', KV_PORTAL=null, KV_ACC_RUN=false;
@@ -11700,7 +11733,7 @@ queueMicrotask(()=>Object.assign(A,{
   kvAccess:d=>kvAccessSheet(d.pid),
   kvInvite:d=>kvInvite(d.pid),
   kvPublish:d=>kvPublish(d.pid),
-  kvPreview:d=>kvPreview(d.pid),
+  kvPreview:d=>kvPreview(d.pid), kvPreviewClose:()=>kvPreviewClose(),
   kvApproveAll:d=>kvApproveSheet(d.pid),
   kvOverview:()=>kvOverview(),
   kvRefresh:()=>{ kvLoadAcc(true); toast('Status wird aktualisiert …'); },

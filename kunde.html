@@ -484,7 +484,9 @@ window.KV3D=KV3D;
 </script>
 <script>
 (function(){
-const SB=window.supabase.createClient('https://kmdaouphvyetiekawkcg.supabase.co','sb_publishable_CmTadUEZl37K3x9jJuyJOg_qfuiigrk',{auth:{persistSession:true,autoRefreshToken:true}});
+// „👁 Vorschau wie Kunde“ in der App (Wunsch EP 07.12.2026): dieselbe Seite im Rahmen, Daten kommen von der App (nur gleiche Herkunft, sonst normaler Betrieb)
+const PRE=(()=>{ try{ return /[?&]vorschau\b/.test(location.search)&&window.parent!==window&&typeof window.parent.KV_PREVIEW_SB==='function'?window.parent.KV_PREVIEW_SB:null; }catch(e){ return null; } })();
+const SB=PRE?PRE(window):window.supabase.createClient('https://kmdaouphvyetiekawkcg.supabase.co','sb_publishable_CmTadUEZl37K3x9jJuyJOg_qfuiigrk',{auth:{persistSession:true,autoRefreshToken:true}});
 const DSGVO='Wenn Sie sich ein Konto bei uns anlegen und Ihr Projekt online live verfolgen, stimmen Sie damit automatisch zu, dass Ihre Daten mithilfe einer künstlichen Intelligenz (KI) verarbeitet werden.';
 const $=s=>document.querySelector(s), app=$('#app'), esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmt=d=>{ const m=String(d||'').match(/^(\d{4})-(\d{2})-(\d{2})/); return m?m[3]+'.'+m[2]+'.'+m[1]:''; };
@@ -525,7 +527,7 @@ function auth(mode,note){ $('#live').hidden=true;
 }
 async function load(){
   const {data:{session}}=await SB.auth.getSession(); if(!session) return auth('');
-  $('#out').hidden=false; app.innerHTML='<div class="empty"><div class="loader"></div>Ihre Anlage wird geladen …</div>';
+  $('#out').hidden=!!PRE; app.innerHTML='<div class="empty"><div class="loader"></div>Ihre Anlage wird geladen …</div>';
   const {data,error}=await SB.from('portal').select('id,data,updated_at,emails').order('updated_at',{ascending:false});
   if(error){ app.innerHTML=`<div class="empty">Die Projektseite ist gerade nicht erreichbar. Bitte später noch einmal versuchen.</div>`; return; }
   // Jedes Projekt NUR für die dort eingetragene Kundenfreigabe-E-Mail – auch wenn die Datenbank mehr liefert (z. B. Mitarbeiterkonto)
