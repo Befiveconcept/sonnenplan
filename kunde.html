@@ -165,7 +165,12 @@ const KV3D=(()=>{
   const st=(s,k)=>{ const c=((s&&s.comps)||{})[k]; if(c&&c.st) return c.st; const d=defs(s).find(x=>x[0]===k); return d?d[2]:'grau'; };
   const lab=(s,k,pub)=>{ const c=((s&&s.comps)||{})[k]||{}, d=defs(s).find(x=>x[0]===k); return (pub?c.label:(c.label||''))||(d?d[1]:k); };
   // Reihenfolge der klickbaren Teile = Nummern in der Skizze
-  const clickList=s=>defs(s).filter(([k])=>st(s,k)==='klick').map(([k],i)=>({k,n:i+1,label:lab(s,k)}));
+  // s.ord = selbst gewählte Reihenfolge (Schlüssel), Wunsch EP 07.12.2026; nicht aufgeführte Teile behalten ihre Grundreihenfolge dahinter
+  const ordered=s=>{ const D=defs(s), o=s&&Array.isArray(s.ord)?s.ord:null; if(!o||!o.length) return D; const ix=k=>{ const i=o.indexOf(k); return i<0?1e6:i; };
+    return D.map((d,j)=>[d,j]).sort((a,b)=>ix(a[0][0])-ix(b[0][0])||a[1]-b[1]).map(x=>x[0]); };
+  const clickList=s=>ordered(s).filter(([k])=>st(s,k)==='klick').map(([k],i)=>({k,n:i+1,label:lab(s,k)}));
+  // s.pins = verschobene Nummern-Punkte {k:[dx,dy]} in Skizzen-Einheiten, Verbindungslinie zeigt weiter auf das Teil
+  const pinOf=(s,k)=>{ const p=s&&s.pins&&s.pins[k]; return Array.isArray(p)&&p.length===2&&isFinite(p[0])&&isFinite(p[1])?[+p[0],+p[1]]:null; };
   // Foto-Skizze: Bild 1:1 (als Skizze umgerechnet) + markierte Bereiche; o.img = Bildadresse, o.blob = Ablage-ID (App), o.draw = Markier-Modus
   const PCSS=`.kvph{position:relative;width:100%;border-radius:10px;overflow:hidden;background:#fff;user-select:none;-webkit-user-select:none;touch-action:manipulation}.kvph>img{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;pointer-events:none}
 .kvph>svg{position:absolute;inset:0;width:100%;height:100%}.kvph.draw>svg{cursor:crosshair;touch-action:none}
@@ -175,8 +180,8 @@ const KV3D=(()=>{
 .kvph.dk .sp{fill:rgba(244,219,2,.16);stroke:#F4DB02;stroke-width:2.5}.kvph.dk .kc.k{animation:kvGlow 3.2s ease-in-out infinite}.kvph.dk .kc:hover .sp,.kvph.dk .kc.sel .sp{fill:rgba(244,219,2,.32)}`;
   function photo(s,o){ const w=+s.w||1000, h=+s.h||750, VH=Math.round(1000*h/w), R=Math.max(16,Math.min(30,Math.max(1000,VH)/42)), dk=o.theme==='dark';
     const sp=Object.fromEntries((s.spots||[]).map(p=>[p.id,p]));
-    const rects=clickList(s).map(({k,n,label})=>{ const p=sp[k]; if(!p) return ''; const x=p.x*1000, y=p.y*VH, ww=Math.max(4,p.w*1000), hh=Math.max(4,p.h*VH), cx=Math.min(1000-R-2,Math.max(R+2,x+R*.2)), cy=Math.max(R+2,y-R*.2);
-      return `<g class="kc k${o.sel===k?' sel':''}" data-c="${k}" tabindex="0" role="button" aria-label="${escX(label)}"><rect class="sp" x="${f1(x)}" y="${f1(y)}" width="${f1(ww)}" height="${f1(hh)}" rx="6"/></g><g class="bd${o.sel===k?' sel':''}" data-c="${k}" role="button" tabindex="-1" aria-label="${escX(label)}"><circle class="pr" cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(R)}" style="animation-delay:${(n*.37%2.6).toFixed(2)}s"/><circle cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(R)}" style="stroke-width:3"/><text x="${f1(cx)}" y="${f1(cy)}" style="font-size:${f1(R*1.15)}px">${n}</text></g>`; }).join('');
+    const rects=clickList(s).map(({k,n,label})=>{ const p=sp[k]; if(!p) return ''; const x=p.x*1000, y=p.y*VH, ww=Math.max(4,p.w*1000), hh=Math.max(4,p.h*VH), cx0=Math.min(1000-R-2,Math.max(R+2,x+R*.2)), cy0=Math.max(R+2,y-R*.2), pn=pinOf(s,k), cx=Math.min(1000-R,Math.max(R,cx0+(pn?pn[0]:0))), cy=Math.min(VH-R,Math.max(R,cy0+(pn?pn[1]:0)));
+      return `<g class="kc k${o.sel===k?' sel':''}" data-c="${k}" tabindex="0" role="button" aria-label="${escX(label)}"><rect class="sp" x="${f1(x)}" y="${f1(y)}" width="${f1(ww)}" height="${f1(hh)}" rx="6"/></g><g class="bd${o.sel===k?' sel':''}" data-c="${k}" data-pin="${f1(cx0)},${f1(cy0)}" role="button" tabindex="-1" aria-label="${escX(label)}">${pn?`<line x1="${f1(cx)}" y1="${f1(cy)}" x2="${f1(x+ww/2)}" y2="${f1(y+hh/2)}" stroke="#F4DB02" stroke-width="3" stroke-dasharray="8 5" style="vector-effect:non-scaling-stroke"/>`:''}<circle class="pr" cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(R)}" style="animation-delay:${(n*.37%2.6).toFixed(2)}s"/><circle cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(R)}" style="stroke-width:3"/><text x="${f1(cx)}" y="${f1(cy)}" style="font-size:${f1(R*1.15)}px">${n}</text></g>`; }).join('');
     const src=o.img?`src="${escX(o.img)}"`:o.blob?`data-blob="${escX(o.blob)}"`:'';
     return `<div class="kvph${dk?' dk':''}${o.draw?' draw':''}" style="aspect-ratio:${w}/${h}"><style>${PCSS}</style><img ${src} alt="" draggable="false"><svg class="kv3d${dk?' dk':''}" viewBox="0 0 1000 ${VH}" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${escX(s.title||'Foto-Skizze')}"><style>${CSS}</style><rect class="bg0" x="0" y="0" width="1000" height="${VH}" fill="transparent"/>${rects}</svg></div>`; }
   function ctx(s){
@@ -389,12 +394,13 @@ const KV3D=(()=>{
     let body=c.out.join('');
     // Nummern-Punkte: Größe passend zur Szene (große Szenen werden kleiner dargestellt)
     const bx=c.pts.map(p=>p[0]), by=c.pts.map(p=>p[1]), sc=Math.max(.35,Math.max(Math.max(...bx)-Math.min(...bx),Math.max(...by)-Math.min(...by))/520), R=10*sc;
-    const badges=clickList({...s,type}).map(({k,n,label})=>{ const a=c.anch[k]; if(!a) return ''; const X=(a[0]-a[1])*CO*K, Y=((a[0]+a[1])*.5-a[2])*K-R*1.4; c.pts.push([X-R,Y-R-2],[X+R,Y+R]);
-      return `<g class="bd${o.sel===k?' sel':''}" data-c="${k}" role="button" tabindex="-1" aria-label="${escX(label)}"><line x1="${f1(X)}" y1="${f1(Y+R*.9)}" x2="${f1(X)}" y2="${f1(Y+R*1.4)}" stroke="#111" stroke-width="${f1(1.5*sc)}"/><circle class="pr" cx="${f1(X)}" cy="${f1(Y)}" r="${f1(R)}" style="animation-delay:${(n*0.37%2.6).toFixed(2)}s"/><circle cx="${f1(X)}" cy="${f1(Y)}" r="${f1(R)}" style="stroke-width:${f1(2*sc)}"/><text x="${f1(X)}" y="${f1(Y)}" style="font-size:${f1(12*sc)}px">${n}</text></g>`; }).join('');
+    const badges=clickList({...s,type}).map(({k,n,label})=>{ const a=c.anch[k]; if(!a) return ''; const X0=(a[0]-a[1])*CO*K, Y0=((a[0]+a[1])*.5-a[2])*K-R*1.4, pn=pinOf(s,k), X=X0+(pn?pn[0]:0), Y=Y0+(pn?pn[1]:0); c.pts.push([X-R,Y-R-2],[X+R,Y+R]);
+      const ln=pn?`<line x1="${f1(X)}" y1="${f1(Y)}" x2="${f1(X0)}" y2="${f1(Y0+R*1.4)}" stroke="#F4DB02" stroke-width="${f1(1.5*sc)}" stroke-dasharray="${f1(3*sc)} ${f1(2*sc)}"/><circle cx="${f1(X0)}" cy="${f1(Y0+R*1.4)}" r="${f1(1.8*sc)}" style="fill:#F4DB02;stroke:#111;stroke-width:${f1(.6*sc)}"/>`:`<line x1="${f1(X)}" y1="${f1(Y+R*.9)}" x2="${f1(X)}" y2="${f1(Y+R*1.4)}" stroke="#111" stroke-width="${f1(1.5*sc)}"/>`;
+      return `<g class="bd${o.sel===k?' sel':''}" data-c="${k}" data-pin="${f1(X0)},${f1(Y0)}" role="button" tabindex="-1" aria-label="${escX(label)}">${ln}<circle class="pr" cx="${f1(X)}" cy="${f1(Y)}" r="${f1(R)}" style="animation-delay:${(n*0.37%2.6).toFixed(2)}s"/><circle cx="${f1(X)}" cy="${f1(Y)}" r="${f1(R)}" style="stroke-width:${f1(2*sc)}"/><text x="${f1(X)}" y="${f1(Y)}" style="font-size:${f1(12*sc)}px">${n}</text></g>`; }).join('');
     if(o.sel) body=body.split(`class="kc k" data-c="${o.sel}"`).join(`class="kc k sel" data-c="${o.sel}"`);
     const xs=c.pts.map(p=>p[0]), ys=c.pts.map(p=>p[1]), pad=14, x0=Math.min(...xs)-pad, y0=Math.min(...ys)-pad, w=Math.max(...xs)-x0+pad, h=Math.max(...ys)-y0+pad;
     return `<svg class="kv3d${o.theme==='dark'?' dk':''}" viewBox="${f1(x0)} ${f1(y0)} ${f1(w)} ${f1(h)}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${escX(s.title||TYPES[type].l)}"><style>${CSS}</style>${body}${badges}</svg>`; }
-  return {TYPES,svg,st,lab,clickList,defs,objPrep};
+  return {TYPES,svg,st,lab,clickList,defs,ordered,objPrep};
 })();
 /* ========== Realistische 3D-Ansicht (WebGL, three.js): texturierte OBJ-Modelle / Foto-Scans, drehbar, Teile anklickbar ==========
    Gleicher Code in App und Kundenseite. mount(el,{key,src,objUrl,gz,mtlUrl,tex:{dateiname:url},up,rot,lit,parts:[{k,n,label,pos?}],

@@ -972,6 +972,7 @@ img[data-zoom]{cursor:zoom-in}
 .kv-row{display:flex;gap:10px;align-items:center;padding:8px 6px;border-bottom:1px solid var(--line);cursor:pointer;border-radius:8px}.kv-row:hover,.kv-row.on{background:var(--sunken)}.kv-row.off{opacity:.55}
 .kv-del{flex:none;border:0;background:none;color:var(--muted);font-size:13px;width:26px;height:26px;border-radius:50%;cursor:pointer;opacity:.35}.kv-row:hover .kv-del,.kv-del:focus-visible{opacity:1}.kv-del:hover{background:var(--bad,#c33);color:#fff}
 @media (hover:none){.kv-del{opacity:.8}}
+.kvbox:not(.kv-prev) .bd[data-c]{cursor:grab;touch-action:none}.kvbox .kvph.draw .bd[data-c]{cursor:pointer;touch-action:auto}
 .kv-rt{flex:1;min-width:0}.kv-tx{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .kv-n{flex:none;width:24px;height:24px;border-radius:50%;background:#111;color:#F4DB02;font-weight:700;font-size:12px;display:grid;place-items:center;border:2px solid #F4DB02}.kv-n.g{background:var(--sunken);color:var(--muted);border-color:var(--line)}
 .kv-pv{display:flex;gap:10px;align-items:flex-start;padding:6px 0;border-bottom:1px solid var(--line)}.kv-ap{align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line)}
@@ -10243,7 +10244,12 @@ const KV3D=(()=>{
   const st=(s,k)=>{ const c=((s&&s.comps)||{})[k]; if(c&&c.st) return c.st; const d=defs(s).find(x=>x[0]===k); return d?d[2]:'grau'; };
   const lab=(s,k,pub)=>{ const c=((s&&s.comps)||{})[k]||{}, d=defs(s).find(x=>x[0]===k); return (pub?c.label:(c.label||''))||(d?d[1]:k); };
   // Reihenfolge der klickbaren Teile = Nummern in der Skizze
-  const clickList=s=>defs(s).filter(([k])=>st(s,k)==='klick').map(([k],i)=>({k,n:i+1,label:lab(s,k)}));
+  // s.ord = selbst gewählte Reihenfolge (Schlüssel), Wunsch EP 07.12.2026; nicht aufgeführte Teile behalten ihre Grundreihenfolge dahinter
+  const ordered=s=>{ const D=defs(s), o=s&&Array.isArray(s.ord)?s.ord:null; if(!o||!o.length) return D; const ix=k=>{ const i=o.indexOf(k); return i<0?1e6:i; };
+    return D.map((d,j)=>[d,j]).sort((a,b)=>ix(a[0][0])-ix(b[0][0])||a[1]-b[1]).map(x=>x[0]); };
+  const clickList=s=>ordered(s).filter(([k])=>st(s,k)==='klick').map(([k],i)=>({k,n:i+1,label:lab(s,k)}));
+  // s.pins = verschobene Nummern-Punkte {k:[dx,dy]} in Skizzen-Einheiten, Verbindungslinie zeigt weiter auf das Teil
+  const pinOf=(s,k)=>{ const p=s&&s.pins&&s.pins[k]; return Array.isArray(p)&&p.length===2&&isFinite(p[0])&&isFinite(p[1])?[+p[0],+p[1]]:null; };
   // Foto-Skizze: Bild 1:1 (als Skizze umgerechnet) + markierte Bereiche; o.img = Bildadresse, o.blob = Ablage-ID (App), o.draw = Markier-Modus
   const PCSS=`.kvph{position:relative;width:100%;border-radius:10px;overflow:hidden;background:#fff;user-select:none;-webkit-user-select:none;touch-action:manipulation}.kvph>img{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;pointer-events:none}
 .kvph>svg{position:absolute;inset:0;width:100%;height:100%}.kvph.draw>svg{cursor:crosshair;touch-action:none}
@@ -10253,8 +10259,8 @@ const KV3D=(()=>{
 .kvph.dk .sp{fill:rgba(244,219,2,.16);stroke:#F4DB02;stroke-width:2.5}.kvph.dk .kc.k{animation:kvGlow 3.2s ease-in-out infinite}.kvph.dk .kc:hover .sp,.kvph.dk .kc.sel .sp{fill:rgba(244,219,2,.32)}`;
   function photo(s,o){ const w=+s.w||1000, h=+s.h||750, VH=Math.round(1000*h/w), R=Math.max(16,Math.min(30,Math.max(1000,VH)/42)), dk=o.theme==='dark';
     const sp=Object.fromEntries((s.spots||[]).map(p=>[p.id,p]));
-    const rects=clickList(s).map(({k,n,label})=>{ const p=sp[k]; if(!p) return ''; const x=p.x*1000, y=p.y*VH, ww=Math.max(4,p.w*1000), hh=Math.max(4,p.h*VH), cx=Math.min(1000-R-2,Math.max(R+2,x+R*.2)), cy=Math.max(R+2,y-R*.2);
-      return `<g class="kc k${o.sel===k?' sel':''}" data-c="${k}" tabindex="0" role="button" aria-label="${escX(label)}"><rect class="sp" x="${f1(x)}" y="${f1(y)}" width="${f1(ww)}" height="${f1(hh)}" rx="6"/></g><g class="bd${o.sel===k?' sel':''}" data-c="${k}" role="button" tabindex="-1" aria-label="${escX(label)}"><circle class="pr" cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(R)}" style="animation-delay:${(n*.37%2.6).toFixed(2)}s"/><circle cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(R)}" style="stroke-width:3"/><text x="${f1(cx)}" y="${f1(cy)}" style="font-size:${f1(R*1.15)}px">${n}</text></g>`; }).join('');
+    const rects=clickList(s).map(({k,n,label})=>{ const p=sp[k]; if(!p) return ''; const x=p.x*1000, y=p.y*VH, ww=Math.max(4,p.w*1000), hh=Math.max(4,p.h*VH), cx0=Math.min(1000-R-2,Math.max(R+2,x+R*.2)), cy0=Math.max(R+2,y-R*.2), pn=pinOf(s,k), cx=Math.min(1000-R,Math.max(R,cx0+(pn?pn[0]:0))), cy=Math.min(VH-R,Math.max(R,cy0+(pn?pn[1]:0)));
+      return `<g class="kc k${o.sel===k?' sel':''}" data-c="${k}" tabindex="0" role="button" aria-label="${escX(label)}"><rect class="sp" x="${f1(x)}" y="${f1(y)}" width="${f1(ww)}" height="${f1(hh)}" rx="6"/></g><g class="bd${o.sel===k?' sel':''}" data-c="${k}" data-pin="${f1(cx0)},${f1(cy0)}" role="button" tabindex="-1" aria-label="${escX(label)}">${pn?`<line x1="${f1(cx)}" y1="${f1(cy)}" x2="${f1(x+ww/2)}" y2="${f1(y+hh/2)}" stroke="#F4DB02" stroke-width="3" stroke-dasharray="8 5" style="vector-effect:non-scaling-stroke"/>`:''}<circle class="pr" cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(R)}" style="animation-delay:${(n*.37%2.6).toFixed(2)}s"/><circle cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(R)}" style="stroke-width:3"/><text x="${f1(cx)}" y="${f1(cy)}" style="font-size:${f1(R*1.15)}px">${n}</text></g>`; }).join('');
     const src=o.img?`src="${escX(o.img)}"`:o.blob?`data-blob="${escX(o.blob)}"`:'';
     return `<div class="kvph${dk?' dk':''}${o.draw?' draw':''}" style="aspect-ratio:${w}/${h}"><style>${PCSS}</style><img ${src} alt="" draggable="false"><svg class="kv3d${dk?' dk':''}" viewBox="0 0 1000 ${VH}" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${escX(s.title||'Foto-Skizze')}"><style>${CSS}</style><rect class="bg0" x="0" y="0" width="1000" height="${VH}" fill="transparent"/>${rects}</svg></div>`; }
   function ctx(s){
@@ -10467,12 +10473,13 @@ const KV3D=(()=>{
     let body=c.out.join('');
     // Nummern-Punkte: Größe passend zur Szene (große Szenen werden kleiner dargestellt)
     const bx=c.pts.map(p=>p[0]), by=c.pts.map(p=>p[1]), sc=Math.max(.35,Math.max(Math.max(...bx)-Math.min(...bx),Math.max(...by)-Math.min(...by))/520), R=10*sc;
-    const badges=clickList({...s,type}).map(({k,n,label})=>{ const a=c.anch[k]; if(!a) return ''; const X=(a[0]-a[1])*CO*K, Y=((a[0]+a[1])*.5-a[2])*K-R*1.4; c.pts.push([X-R,Y-R-2],[X+R,Y+R]);
-      return `<g class="bd${o.sel===k?' sel':''}" data-c="${k}" role="button" tabindex="-1" aria-label="${escX(label)}"><line x1="${f1(X)}" y1="${f1(Y+R*.9)}" x2="${f1(X)}" y2="${f1(Y+R*1.4)}" stroke="#111" stroke-width="${f1(1.5*sc)}"/><circle class="pr" cx="${f1(X)}" cy="${f1(Y)}" r="${f1(R)}" style="animation-delay:${(n*0.37%2.6).toFixed(2)}s"/><circle cx="${f1(X)}" cy="${f1(Y)}" r="${f1(R)}" style="stroke-width:${f1(2*sc)}"/><text x="${f1(X)}" y="${f1(Y)}" style="font-size:${f1(12*sc)}px">${n}</text></g>`; }).join('');
+    const badges=clickList({...s,type}).map(({k,n,label})=>{ const a=c.anch[k]; if(!a) return ''; const X0=(a[0]-a[1])*CO*K, Y0=((a[0]+a[1])*.5-a[2])*K-R*1.4, pn=pinOf(s,k), X=X0+(pn?pn[0]:0), Y=Y0+(pn?pn[1]:0); c.pts.push([X-R,Y-R-2],[X+R,Y+R]);
+      const ln=pn?`<line x1="${f1(X)}" y1="${f1(Y)}" x2="${f1(X0)}" y2="${f1(Y0+R*1.4)}" stroke="#F4DB02" stroke-width="${f1(1.5*sc)}" stroke-dasharray="${f1(3*sc)} ${f1(2*sc)}"/><circle cx="${f1(X0)}" cy="${f1(Y0+R*1.4)}" r="${f1(1.8*sc)}" style="fill:#F4DB02;stroke:#111;stroke-width:${f1(.6*sc)}"/>`:`<line x1="${f1(X)}" y1="${f1(Y+R*.9)}" x2="${f1(X)}" y2="${f1(Y+R*1.4)}" stroke="#111" stroke-width="${f1(1.5*sc)}"/>`;
+      return `<g class="bd${o.sel===k?' sel':''}" data-c="${k}" data-pin="${f1(X0)},${f1(Y0)}" role="button" tabindex="-1" aria-label="${escX(label)}">${ln}<circle class="pr" cx="${f1(X)}" cy="${f1(Y)}" r="${f1(R)}" style="animation-delay:${(n*0.37%2.6).toFixed(2)}s"/><circle cx="${f1(X)}" cy="${f1(Y)}" r="${f1(R)}" style="stroke-width:${f1(2*sc)}"/><text x="${f1(X)}" y="${f1(Y)}" style="font-size:${f1(12*sc)}px">${n}</text></g>`; }).join('');
     if(o.sel) body=body.split(`class="kc k" data-c="${o.sel}"`).join(`class="kc k sel" data-c="${o.sel}"`);
     const xs=c.pts.map(p=>p[0]), ys=c.pts.map(p=>p[1]), pad=14, x0=Math.min(...xs)-pad, y0=Math.min(...ys)-pad, w=Math.max(...xs)-x0+pad, h=Math.max(...ys)-y0+pad;
     return `<svg class="kv3d${o.theme==='dark'?' dk':''}" viewBox="${f1(x0)} ${f1(y0)} ${f1(w)} ${f1(h)}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${escX(s.title||TYPES[type].l)}"><style>${CSS}</style>${body}${badges}</svg>`; }
-  return {TYPES,svg,st,lab,clickList,defs,objPrep};
+  return {TYPES,svg,st,lab,clickList,defs,ordered,objPrep};
 })();
 /* ========== Realistische 3D-Ansicht (WebGL, three.js): texturierte OBJ-Modelle / Foto-Scans, drehbar, Teile anklickbar ==========
    Gleicher Code in App und Kundenseite. mount(el,{key,src,objUrl,gz,mtlUrl,tex:{dateiname:url},up,rot,lit,parts:[{k,n,label,pos?}],
@@ -10568,6 +10575,7 @@ function kvSave(kv,msg){ kv.id=kv.pid; put('kview',kv); if(msg) toast(msg); }
 function kvPubData(p,kv,imgs,pics){
   return {name:p.name,place:String(p.place||'').split('\n')[0].slice(0,120),stand:TODAY(),files:(kv.files||[]).filter(x=>!x.pend&&x.a).map(({a,n,k,d,s,m})=>({a,n,k,d,s,m})).concat((kv.scenes||[]).filter(s=>s.type==='obj'&&s.real).flatMap(s=>[s.real.obj,s.real.mtl,...Object.values(s.real.tex||{})].filter(Boolean).map(a=>({a,n:'3d',h:1})))),
     scenes:(kv.scenes||[]).map(s=>({id:s.id,type:s.type,title:s.title||KV3D.TYPES[s.type].l,n:+s.n||0,
+      ...(Array.isArray(s.ord)&&s.ord.length?{ord:s.ord.slice(0,200)}:{}),...(s.pins&&Object.keys(s.pins).length?{pins:s.pins}:{}),
       ...(s.type==='foto'?{w:s.w,h:s.h,spots:(s.spots||[]).filter(sp=>KV3D.st(s,sp.id)==='klick').map(({id,x,y,w,h})=>({id,x,y,w,h})),img:(imgs||{})[s.id]||''}:{}),
       ...(s.type==='custom'?{els:s.els||[],parts:(s.parts||[]).map(pt=>({k:pt.k,label:pt.label}))}:{}),
       ...(s.type==='obj'?{mesh:{v:(s.mesh||{}).v||[],f:(s.mesh||{}).f||[],g:((s.mesh||{}).g||[]).map(g=>({k:g.k}))},rot:+s.rot||0,up:s.up||'y',parts:(s.parts||[]).map(pt=>({k:pt.k,label:pt.label,...(Array.isArray(pt.pos)?{pos:pt.pos}:{})})),
@@ -10755,12 +10763,12 @@ async function kv3rScan(){ document.querySelectorAll('[data-kv3r]:not([data-m])'
   const sel=UI.kvSel&&KV3D.st(s,UI.kvSel)==='klick'?UI.kvSel:'';
   KV3R.mount(el,{key:'kv_'+s.id,src:s.real.obj+'|'+(s.up||'y')+'|'+(+s.rot||0)+'|'+(s.real.lit?1:0),...u,up:s.up||'y',rot:+s.rot||0,lit:!!s.real.lit,groupKeys:s.real.gk||{},sel,
     parts:KV3D.clickList(s).map(x=>({...x,label:((s.comps||{})[x.k]||{}).label||x.label,pos:((s.parts||[]).find(p=>p.k===x.k)||{}).pos})),
-    onPick:k=>{ UI.kvSel=k; kvCompSheet(pid,i,k); }, place:ed&&UI.kv3rPlace?pos=>kvPlace(pid,i,pos):null}); }); }
+    onPick:k=>{ UI.kvSel=k; kvCompSheet(pid,i,k); }, place:ed&&UI.kv3rPlace?pos=>UI.kv3rMove?kvMovePos(pid,i,UI.kv3rMove,pos):kvPlace(pid,i,pos):null}); }); }
 function kvPlace(pid,i,pos){ if(!kvEditOk()) return; openSheet({title:'Punkt im Modell benennen',fields:[{k:'l',label:'Bezeichnung für den Kunden',req:1,ph:'z. B. PV-Anlage Halle 2, Trafostation, Wechselrichter, Speicher'},{k:'t',label:'Aktueller Stand (optional, geht in die Freigabe)',type:'textarea'}],saveLabel:'Punkt anlegen',
   onSave:v=>{ const k2=clone(kvOf(pid)), s=k2.scenes[i]; if(!s) return; const k='h'+uid().slice(0,10), l=String(v.l||'').trim().slice(0,60), t=String(v.t||'').trim().slice(0,800);
     s.parts=(s.parts||[]).concat([{k,label:l,pos}]).slice(0,40); s.comps=s.comps||{}; s.comps[k]={st:'klick',label:l,...(t?{draft:t,pend:true,dBy:meK(),dAt:new Date().toISOString()}:{})};
     kvSave(k2,'Punkt „'+l+'“ gesetzt.'+(t?' Text wartet auf Freigabe.':'')); if(t) kvNotify(S.projects[pid],1); render(); }}); }
-queueMicrotask(()=>Object.assign(A,{ kv3rPlace:()=>{ UI.kv3rPlace=!UI.kv3rPlace; render(); if(UI.kv3rPlace) toast('Jetzt auf die Stelle im Modell klicken (drehen und zoomen geht weiter wie gewohnt).'); } }));
+queueMicrotask(()=>Object.assign(A,{ kv3rPlace:()=>{ UI.kv3rPlace=!UI.kv3rPlace; UI.kv3rMove=''; render(); if(UI.kv3rPlace) toast('Jetzt auf die Stelle im Modell klicken (drehen und zoomen geht weiter wie gewohnt).'); } }));
 // Import (src = gelesene Datei) oder Bearbeiten einer vorhandenen OBJ-Skizze (src = null): Ausrichtung, Drehung, anklickbare Teile + Namen
 /* ---- Realistische Darstellung: Dateien (Modell gepackt, Material, Texturen) in der Ablage; URLs je Umgebung ---- */
 const KV_AURL={};
@@ -10991,6 +10999,9 @@ function kvCompSheet(pid,i,k){ const kv=kvOf(pid); if(!kv) return; const s=kv.sc
   const cur=String(c.draft!=null?c.draft:c.text||'');
   openSheet({title:(c.label||d[1])+' · '+(s.title||KV3D.TYPES[s.type].l),wide:1,html:`<div class="fld"><label for="kv_l">Bezeichnung für den Kunden</label><input id="kv_l" class="inp" value="${esc(c.label||'')}" placeholder="${esc(d[1])}" ${ed?'':'disabled'}></div>
     <div class="fld"><label for="kv_s">In der Skizze</label><select id="kv_s" class="inp" ${ed?'':'disabled'}>${Object.entries(KV_ST).map(([v,l])=>`<option value="${v}" ${KV3D.st(s,k)===v?'selected':''}>${l}</option>`).join('')}</select></div>
+    ${KV3D.st(s,k)==='klick'?(()=>{ const CL=KV3D.clickList(s), n=(CL.find(x=>x.k===k)||{}).n||1, pinned=!!(s.pins&&s.pins[k]), objPt=s.type==='obj'&&s.real;
+      return `<div class="fld"><label for="kv_n">Nummer</label><select id="kv_n" class="inp" ${ed?'':'disabled'}>${CL.map(x=>`<option value="${x.n}" ${x.n===n?'selected':''}>${x.n}${x.k===k?'':' (jetzt: '+esc(x.label).slice(0,30)+')'}</option>`).join('')}</select></div>
+      ${ed?`<div class="fld"><label>Nummern-Punkt</label><div class="row" style="gap:6px;flex-wrap:wrap">${objPt?`<button type="button" class="btn sm" data-act="kvPinMove" data-pid="${pid}" data-i="${i}" data-k="${esc(k)}">📍 Neu setzen</button>`:`<span class="small muted">In der Skizze an die gewünschte Stelle ziehen.</span>`}${pinned?`<button type="button" class="btn sm ghost" data-act="kvPinReset" data-pid="${pid}" data-i="${i}" data-k="${esc(k)}">↺ Zurück an Standardplatz</button>`:''}</div></div>`:''}`; })():''}
     <div class="fld full"><label for="kv_t">Aktueller Stand – erscheint, wenn der Kunde draufklickt</label><textarea id="kv_t" class="inp" rows="5" maxlength="800" ${ed||fr?'':'disabled'} placeholder="z. B. Geliefert am 04.11., Montage am 12.11. abgeschlossen. Als Nächstes: Anschluss und Prüfung, geplant für die Woche ab 23.11.">${esc(cur)}</textarea>
       <div class="small muted" style="margin-top:4px">${c.pend?`⏳ Geänderter Text wartet auf Freigabe${c.dBy?' (von '+esc(c.dBy)+')':''}. `:''}${String(c.text||'').trim()?`Der Kunde sieht zurzeit: „${esc(String(c.text).slice(0,200))}“ (freigegeben ${esc(fmtD(c.tAt||''))} von ${esc(c.aBy||'?')}).`:'Der Kunde sieht noch keinen Text.'} Neue oder geänderte Texte und Bezeichnungen erscheinen erst nach der Freigabe${fr?'':' durch AvE oder EP'}.</div></div>
     ${KV3D.st(s,k)==='klick'?`<div class="fld full"><label>Bilder für den Kunden (erscheinen beim Anklicken, höchstens 3)</label><div id="kv_pics" class="kv-pics"></div>${c.dPics!==undefined?'<div class="small muted">⏳ Gestrichelt = neue Bildauswahl, wartet auf Freigabe.</div>':''}${ed?'<details style="margin-top:6px"><summary class="small">+ Bild aus dem Projekt</summary><div id="kv_padd" class="pg-adds"></div></details>':''}</div>`:''}`,
@@ -11008,10 +11019,29 @@ function kvCompSheet(pid,i,k){ const kv=kvOf(pid); if(!kv) return; const s=kv.sc
 var KV_PICS=null;
 function kvCompStore(pid,i,k,approve){ const kv=clone(kvOf(pid)), s=kv.scenes[i]; s.comps=s.comps||{}; const c=s.comps[k]=s.comps[k]||{}, ed=kvEditOk();
   const t=($('#kv_t').value||'').trim(), l=ed?($('#kv_l').value||'').trim():c.label||''; if(ed){ const st=$('#kv_s').value; if(KV_ST[st]) c.st=st; }
+  // Nummer neu zuweisen: Teil an die gewählte Stelle der klickbaren Reihenfolge setzen, die anderen rücken auf
+  const nSel=ed&&$('#kv_n')?+$('#kv_n').value:0; let renum=false;
+  if(nSel&&c.st!=='aus'&&c.st!=='grau'){ const keys=KV3D.clickList(s).map(x=>x.k), cur=keys.indexOf(k); if(cur>=0&&cur!==nSel-1){ keys.splice(cur,1); keys.splice(Math.min(nSel-1,keys.length),0,k); s.ord=keys.concat(KV3D.defs(s).map(d=>d[0]).filter(x=>!keys.includes(x))); renum=true; } }
   if(ed&&KV_PICS&&$('#kv_pics')){ if(JSON.stringify(KV_PICS)===JSON.stringify(c.pics||[])) delete c.dPics; else c.dPics=KV_PICS.slice(0,3); }
   const chT=t!==String(c.text||'').trim(), chL=l!==(c.aLabel||''); c.label=l;
   if(chT||chL||c.dPics!==undefined){ c.draft=t; c.pend=true; c.dBy=meK(); c.dAt=new Date().toISOString(); } else { delete c.draft; c.pend=false; }
-  kvSave(kv); if(approve) kvApprove(pid,[{i,k}]); else if(c.pend){ toast('Gespeichert – der Kunde sieht den Text nach der Freigabe.'); kvNotify(S.projects[pid],1); } else toast('Gespeichert.'); render(); }
+  kvSave(kv); if(approve) kvApprove(pid,[{i,k}]); else if(c.pend){ toast('Gespeichert – der Kunde sieht den Text nach der Freigabe.'); kvNotify(S.projects[pid],1); } else toast(renum?'Nummer geändert.'+(kv.pubAt?' Bitte erneut veröffentlichen.':''):'Gespeichert.'); render(); }
+// Nummern-Punkte verschieben (Wunsch EP 07.12.2026): in Skizzen und Foto-Skizzen ziehen, im 3D-Modell neu setzen
+function kvPinSave(pid,i,k,xy){ const k2=clone(kvOf(pid)), s=k2&&k2.scenes[i]; if(!s||!kvEditOk()) return; s.pins={...(s.pins||{})}; if(xy) s.pins[k]=[Math.round(xy[0]*10)/10,Math.round(xy[1]*10)/10]; else delete s.pins[k]; if(!Object.keys(s.pins).length) delete s.pins;
+  kvSave(k2,(xy?'Punkt verschoben.':'Punkt wieder am Standardplatz.')+(k2.pubAt?' Bitte erneut veröffentlichen.':'')); render(); }
+function kvMovePos(pid,i,k,pos){ const k2=clone(kvOf(pid)), s=k2&&k2.scenes[i]; UI.kv3rMove=''; UI.kv3rPlace=false; if(!s||!kvEditOk()) return render();
+  const p=(s.parts||[]).find(x=>x.k===k); if(!p) return render(); p.pos=pos; kvSave(k2,'Punkt neu gesetzt.'+(k2.pubAt?' Bitte erneut veröffentlichen.':'')); render(); }
+let KV_PIN=null, KV_PIN_UP=0;
+document.addEventListener('pointerdown',e=>{ const g=e.target.closest&&e.target.closest('.kvbox:not(.kv-prev) .bd[data-c]'); if(!g||!kvEditOk()||e.button>0) return; if(g.closest('.kvph.draw')) return;
+  const sv=g.ownerSVGElement, m=sv&&sv.getScreenCTM(); if(!m) return; const box=g.closest('.kvbox');
+  KV_PIN={g,sv,inv:m.inverse(),x0:e.clientX,y0:e.clientY,moved:false,pid:box.dataset.pid,i:+box.dataset.i,k:g.dataset.c,id:e.pointerId}; });
+document.addEventListener('pointermove',e=>{ const P=KV_PIN; if(!P||e.pointerId!==P.id) return; const dx=e.clientX-P.x0, dy=e.clientY-P.y0; if(!P.moved&&Math.hypot(dx,dy)<5) return;
+  if(!P.moved){ P.moved=true; try{ P.g.setPointerCapture(e.pointerId); }catch(x){} P.g.style.cursor='grabbing'; } e.preventDefault();
+  const a=P.sv.createSVGPoint(); a.x=P.x0; a.y=P.y0; const b=P.sv.createSVGPoint(); b.x=e.clientX; b.y=e.clientY; const A=a.matrixTransform(P.inv), B=b.matrixTransform(P.inv);
+  P.d=[B.x-A.x,B.y-A.y]; P.g.setAttribute('transform',`translate(${P.d[0]} ${P.d[1]})`); },{passive:false});
+document.addEventListener('pointerup',e=>{ const P=KV_PIN; if(!P||e.pointerId!==P.id) return; KV_PIN=null; if(!P.moved||!P.d) return; KV_PIN_UP=Date.now();
+  const s=(kvOf(P.pid)||{}).scenes[P.i]; if(!s) return; const old=(s.pins&&s.pins[P.k])||[0,0]; kvPinSave(P.pid,P.i,P.k,[(+old[0]||0)+P.d[0],(+old[1]||0)+P.d[1]]); });
+document.addEventListener('pointercancel',()=>{ if(KV_PIN&&KV_PIN.g) KV_PIN.g.removeAttribute('transform'); KV_PIN=null; });
 function kvSceneSheet(pid,i){ const kv=kvOf(pid), isNew=i==null, s=isNew?{type:'haus',title:'',n:0}:kv.scenes[i]; if(!kvEditOk()) return;
   const foto=!isNew&&!kvFixed(s.type);
   openSheet({title:isNew?'Skizze hinzufügen':'Skizze bearbeiten',fields:foto?[{k:'title',label:'Überschrift für den Kunden',ph:'z. B. Ihr Technikraum'}]:[{k:'type',label:'Art der Skizze',type:'select',options:Object.entries(KV3D.TYPES).filter(([k])=>kvFixed(k)).map(([k,t])=>[k,t.l])},{k:'title',label:'Überschrift für den Kunden',ph:'z. B. Solarpark, Trafostation, Ihr Haus'},{k:'n',label:'Ungefähre Zahl PV-Module (nur Haus)',type:'number'}],value:{type:s.type,title:s.title||'',n:s.n||''},saveLabel:isNew?'Hinzufügen':'Speichern',
@@ -11099,7 +11129,7 @@ function projKview(p){ const kv=kvOf(p.id), ed=kvEditOk(), fr=kfreiOk(), url=kvP
     ${ed?`<div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn sun" data-act="kvSuggest" data-pid="${p.id}">✨ Skizzen aus dem Projekt erstellen</button><button class="btn" data-act="kvPhoto" data-pid="${p.id}">📷 Aus Foto erstellen</button><button class="btn" data-act="kvAddScene" data-pid="${p.id}">${ic('plus')}Skizze von Hand wählen</button><button class="btn" data-act="kvObj" data-pid="${p.id}">🧊 3D-Modell (OBJ) laden</button><button class="btn" data-act="kvJson" data-pid="${p.id}">{ } JSON importieren</button></div>`:'<div class="small muted">Noch keine Kunden-Ansicht angelegt.</div>'}<div style="margin-top:12px"><button type="button" class="lnk small" data-act="kvOverview">📋 Alle Kundenfreigaben ansehen</button></div></div></div>${kqCard(p)}<input type="file" id="kvPhotoIn" accept="image/*" hidden><input type="file" id="kvObjIn" multiple hidden><input type="file" id="kvJsonIn" accept=".json,application/json" hidden>`;
   const sc=kv.scenes, i=Math.max(0,Math.min(UI.kvScene||0,sc.length-1)), s=sc[i], isFoto=s.type==='foto', pend=kvPendList(kv), sel=UI.kvSel&&KV3D.st(s,UI.kvSel)==='klick'?UI.kvSel:'';
   const em=kv.emails||[], status=`${em.length?`<span class="pill ok">👤 ${em.length} ${em.length>1?'Kundenzugänge':'Kundenzugang'}</span>`:'<span class="pill">kein Kundenzugang</span>'} ${kv.pubAt?`<span class="small muted">veröffentlicht ${esc(fmtD(kv.pubAt.slice(0,10)))} (${esc(kv.pubBy||'')})</span>`:'<span class="small muted">noch nicht veröffentlicht</span>'} ${pend.length?`<span class="pill warn">⏳ ${pend.length} Text${pend.length>1?'e':''} warten auf Freigabe</span>`:''}`;
-  const rows=KV3D.defs(s).map(([k,l])=>{ const c=(s.comps||{})[k]||{}, on=KV3D.st(s,k), num=(KV3D.clickList(s).find(x=>x.k===k)||{}).n;
+  const rows=KV3D.ordered(s).map(([k,l])=>{ const c=(s.comps||{})[k]||{}, on=KV3D.st(s,k), num=(KV3D.clickList(s).find(x=>x.k===k)||{}).n;
     const stt=on!=='klick'?`<span class="small muted">${on==='aus'?'ausgeblendet':'nur grau'}</span>`:c.pend?'<span class="pill warn">⏳ Freigabe</span>':String(c.text||'').trim()?`<span class="pill ok" title="freigegeben ${esc(fmtD(c.tAt||''))} von ${esc(c.aBy||'')}">✓ frei</span>`:'<span class="small muted">kein Text</span>';
     return `<div class="kv-row ${k===sel?'on':''} ${on==='aus'?'off':''}" data-act="kvComp" data-pid="${p.id}" data-i="${i}" data-k="${k}"><span class="kv-n ${on==='klick'?'':'g'}">${num||'·'}</span><div class="kv-rt"><b>${esc(c.label||l)}</b>${on==='klick'?`<div class="small muted kv-tx">${esc(String(c.pend?c.draft||'':c.text||'').slice(0,110))||'–'}</div>`:''}</div>${stt}${on==='klick'&&kvCompDelOk(s,k)?`<button type="button" class="kv-del" data-act="kvCompDel" data-pid="${p.id}" data-i="${i}" data-k="${esc(k)}" title="Nummer löschen" aria-label="Nummer ${num||''} löschen">✕</button>`:''}</div>`; }).join('');
   return `<div class="card"><div class="card-h" style="flex-wrap:wrap;gap:8px"><h3>Kunden-Ansicht</h3><div class="row" style="gap:6px;flex-wrap:wrap">${status}</div><span class="spacer"></span>
@@ -11553,7 +11583,7 @@ function kvApproveSheet(pid){ const kv=kvOf(pid), pend=kvPendList(kv); if(!pend.
     return `<label class="mt-opt kv-ap"><input type="checkbox" class="ck kv-apc" data-j="${j}" checked><span><b>${esc(x.c.label||d[1])}</b> <span class="small muted">· ${esc(x.s.title||KV3D.TYPES[x.s.type].l)}${x.c.dBy?' · von '+esc(x.c.dBy):''}</span><div>${x.c.draft?esc(x.c.draft):'<i class="muted">(Text entfernen)</i>'}</div>${String(x.c.text||'').trim()&&x.c.text!==x.c.draft?`<div class="small muted">bisher: ${esc(x.c.text)}</div>`:''}
       ${np?(x.c.dPics.length?pics(x.c.dPics,'new','Neue Bilder','ap'+j):'<div class="small muted">Bilder werden entfernt.</div>')+pics(cur,'','Bisher sieht der Kunde','apo'+j):pics(cur,'','Bilder (unverändert)','ap'+j)}</span></label>`; }).join('')}</div>`,saveLabel:'Markierte freigeben',
     onSave:()=>{ const sel=[...document.querySelectorAll('.kv-apc:checked')].map(c=>pend[+c.dataset.j]).map(x=>({i:x.i,k:x.k})); if(!sel.length){ toast('Nichts markiert.'); return false; } kvApprove(pid,sel); }}); }
-document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('.kvbox:not(.kv-prev) [data-c]'); if(!b) return; const box=b.closest('.kvbox'); UI.kvSel=b.dataset.c; kvCompSheet(box.dataset.pid,+box.dataset.i,b.dataset.c); });
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('.kvbox:not(.kv-prev) [data-c]'); if(!b) return; if(Date.now()-KV_PIN_UP<400) return; const box=b.closest('.kvbox'); UI.kvSel=b.dataset.c; kvCompSheet(box.dataset.pid,+box.dataset.i,b.dataset.c); });
 document.addEventListener('keydown',e=>{ if(e.key!=='Enter'&&e.key!==' ') return; const b=e.target.closest&&e.target.closest('.kvbox:not(.kv-prev) .kc'); if(!b) return; e.preventDefault(); b.dispatchEvent(new MouseEvent('click',{bubbles:true})); });
 document.addEventListener('change',async e=>{ if(e.target.id==='kvObjIn'){ const pid=e.target.dataset.pid, i=e.target.dataset.i; if(pid&&e.target.files.length) kvObjFiles(pid,e.target.files,i===''||i==null?null:+i); return; }
   if(e.target.id==='kvJsonIn'){ const f=(e.target.files||[])[0], pid=e.target.dataset.pid; if(!f||!pid) return; if(f.size>20*1024*1024){ toast('Die JSON-Datei ist zu groß (über 20 MB).'); return; } let txt=''; try{ txt=await f.text(); }catch(x){ toast('Die Datei konnte nicht gelesen werden.'); return; }
@@ -11566,6 +11596,8 @@ queueMicrotask(()=>Object.assign(A,{
   kvScene:d=>{ UI.kvScene=+d.i; UI.kvSel=''; render(); },
   kvComp:d=>{ UI.kvSel=d.k; kvCompSheet(d.pid,+d.i,d.k); },
   kvCompDel:d=>kvCompDel(d.pid,+d.i,d.k),
+  kvPinReset:d=>{ closeSheet(); kvPinSave(d.pid,+d.i,d.k,null); },
+  kvPinMove:d=>{ closeSheet(); UI.kv3rMove=d.k; UI.kv3rPlace=true; render(); toast('Jetzt auf die neue Stelle im Modell klicken (drehen und zoomen geht weiter wie gewohnt).'); },
   kvSaveApprove:d=>{ kvCompStore(d.pid,+d.i,d.k,true); closeSheet(); },
   kvTexts:d=>kvTexts(d.pid,+d.i),
   kvPhoto:d=>{ const f=$('#kvPhotoIn'); if(!f) return; f.dataset.pid=d.pid; f.dataset.i=d.i==null?'':d.i; f.value=''; f.click(); },
