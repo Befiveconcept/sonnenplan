@@ -970,6 +970,8 @@ img[data-zoom]{cursor:zoom-in}
 .kv-grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(250px,1fr);gap:16px;align-items:start}@media(max-width:900px){.kv-grid{grid-template-columns:1fr}}
 .kvbox{background:#fff;border:1px solid var(--line);border-radius:12px;padding:6px;color-scheme:light}
 .kv-row{display:flex;gap:10px;align-items:center;padding:8px 6px;border-bottom:1px solid var(--line);cursor:pointer;border-radius:8px}.kv-row:hover,.kv-row.on{background:var(--sunken)}.kv-row.off{opacity:.55}
+.kv-del{flex:none;border:0;background:none;color:var(--muted);font-size:13px;width:26px;height:26px;border-radius:50%;cursor:pointer;opacity:.35}.kv-row:hover .kv-del,.kv-del:focus-visible{opacity:1}.kv-del:hover{background:var(--bad,#c33);color:#fff}
+@media (hover:none){.kv-del{opacity:.8}}
 .kv-rt{flex:1;min-width:0}.kv-tx{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .kv-n{flex:none;width:24px;height:24px;border-radius:50%;background:#111;color:#F4DB02;font-weight:700;font-size:12px;display:grid;place-items:center;border:2px solid #F4DB02}.kv-n.g{background:var(--sunken);color:var(--muted);border-color:var(--line)}
 .kv-pv{display:flex;gap:10px;align-items:flex-start;padding:6px 0;border-bottom:1px solid var(--line)}.kv-ap{align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line)}
@@ -10559,7 +10561,9 @@ const kfreiOk=()=>!!ME&&(KFREI_FIX.includes(meK())||viewsOf(ME).includes('kfrei'
 const kvEditOk=()=>canEdit('kview');
 const kvApprovers=()=>[...new Set(staff().map(s=>s.name).filter(n=>KFREI_FIX.includes(shortWho(n))||viewsOf(n).includes('kfrei')).map(shortWho))];
 const kvPendList=kv=>{ const out=[]; ((kv&&kv.scenes)||[]).forEach((s,i)=>Object.entries(s.comps||{}).forEach(([k,c])=>{ if(c&&c.pend&&KV3D.st(s,k)!=='aus') out.push({i,k,s,c}); })); return out; };
-const kvPortalUrl=()=>{ const c=(S.config||{}).portalUrl; if(c) return c; try{ return MODE==='cloud'&&window.SB?new URL('kunde.html',location.href).href:''; }catch(e){ return ''; } };
+// Kundenportal auf Vercel unter eigener Subdomain (www mit der Website bleibt unberührt) – Wunsch EP 07.12.2026; siehe vercel.json
+const PORTAL_URL='https://kundenportal.nutz-die-sonne.de/';
+const kvPortalUrl=()=>{ const c=(S.config||{}).portalUrl; if(c) return c; if(PORTAL_URL) return PORTAL_URL; try{ return MODE==='cloud'&&window.SB?new URL('kunde.html',location.href).href:''; }catch(e){ return ''; } };
 function kvSave(kv,msg){ kv.id=kv.pid; put('kview',kv); if(msg) toast(msg); }
 function kvPubData(p,kv,imgs,pics){
   return {name:p.name,place:String(p.place||'').split('\n')[0].slice(0,120),stand:TODAY(),files:(kv.files||[]).filter(x=>!x.pend&&x.a).map(({a,n,k,d,s,m})=>({a,n,k,d,s,m})).concat((kv.scenes||[]).filter(s=>s.type==='obj'&&s.real).flatMap(s=>[s.real.obj,s.real.mtl,...Object.values(s.real.tex||{})].filter(Boolean).map(a=>({a,n:'3d',h:1})))),
@@ -10886,6 +10890,18 @@ function kvSpotSheet(pid,i,spot){ const kv=kvOf(pid), s=kv&&kv.scenes[i]; if(!s|
       const k2=clone(kvOf(pid)), s2=k2.scenes[i]; s2.spots=(s2.spots||[]).concat([spot]); s2.comps=s2.comps||{}; s2.comps[spot.id]={st:'klick',label:l.slice(0,60),draft:t,pend:true,dBy:meK(),dAt:new Date().toISOString()};
       kvSave(k2,'Bereich „'+l+'“ angelegt – sichtbar für den Kunden nach der Freigabe.'); kvNotify(S.projects[pid],1); render(); }});
   setTimeout(()=>{ const x=$('#kv_sl'); if(x) x.focus(); },60); }
+// Nummer (anklickbares Teil) löschen – Wunsch EP 07.12.2026. Foto-Bereiche und eigene Teile (custom/obj) werden entfernt,
+// feste Teile der Standard-Skizzen (Haus, Freifläche …) lassen sich nicht entfernen: dort wird das Teil ausgeblendet und Text/Bilder geleert.
+function kvCompDelOk(s,k){ return !!s&&kvEditOk()&&(s.type==='foto'||s.type==='custom'||s.type==='obj'||KV3D.st(s,k)==='klick'); }
+function kvCompDel(pid,i,k){ const kv=kvOf(pid), s=kv&&kv.scenes[i]; if(!s||!kvEditOk()) return; const d=KV3D.defs(s).find(x=>x[0]===k); if(!d) return;
+  const c=(s.comps||{})[k]||{}, nm=c.label||d[1], num=(KV3D.clickList(s).find(x=>x.k===k)||{}).n, own=s.type==='foto'||s.type==='custom'||s.type==='obj';
+  confirmSheet(`${num?'Nummer '+num+' – ':''}„${nm}“ löschen? ${own?'Das Teil wird aus der Skizze entfernt, Text und Bilder dazu gehen verloren.':'Das Teil bleibt in der Zeichnung grau, hat aber keine Nummer mehr; Text und Bilder dazu werden entfernt.'} Die übrigen Nummern rücken nach.`,()=>{
+    if(s.type==='foto') return kvSpotDel(pid,i,k);
+    const k2=clone(kvOf(pid)), s2=k2.scenes[i]; if(!s2) return;
+    if(own){ s2.parts=(s2.parts||[]).filter(p=>p.k!==k); if(s2.comps) delete s2.comps[k]; }
+    else { s2.comps=s2.comps||{}; s2.comps[k]={st:'grau'}; }
+    if(UI.kvSel===k) UI.kvSel='';
+    kvSave(k2,(own?'Nummer gelöscht.':'Nummer entfernt (Teil ausgeblendet).')+(k2.pubAt?' Bitte erneut veröffentlichen.':'')); render(); }); }
 function kvSpotDel(pid,i,k){ const k2=clone(kvOf(pid)), s=k2.scenes[i]; if(!s) return; s.spots=(s.spots||[]).filter(p=>p.id!==k); delete (s.comps||{})[k]; kvSave(k2,'Bereich entfernt.'+(k2.pubAt?' Bitte erneut veröffentlichen.':'')); render(); }
 // Rahmen ziehen auf der Foto-Skizze (Maus, Finger, Stift)
 let KV_DRAG=null;
@@ -10981,8 +10997,7 @@ function kvCompSheet(pid,i,k){ const kv=kvOf(pid); if(!kv) return; const s=kv.sc
     saveLabel:ed?'Speichern':'Schließen',
     extraBtn:fr?`<button type="button" class="btn sun" data-act="kvSaveApprove" data-pid="${pid}" data-i="${i}" data-k="${k}">✓ Speichern & freigeben</button>`:'',
     onSave:()=>{ if(!ed&&!fr) return; kvCompStore(pid,i,k,false); },
-    ...(s.type==='foto'&&ed?{deleteLabel:'Bereich löschen',onDelete:()=>{ closeSheet(); kvSpotDel(pid,i,k); }}:{}),
-    ...(s.type==='obj'&&ed&&(s.parts||[]).some(p=>p.k===k&&Array.isArray(p.pos))?{deleteLabel:'Punkt löschen',onDelete:()=>confirmSheet('Punkt „'+(c.label||d[1])+'“ aus dem Modell löschen? Der Text dazu geht verloren.',()=>{ const k2=clone(kvOf(pid)), s2=k2.scenes[i]; s2.parts=(s2.parts||[]).filter(p=>p.k!==k); if(s2.comps) delete s2.comps[k]; kvSave(k2,'Punkt gelöscht.'+(k2.pubAt?' Bitte erneut veröffentlichen.':'')); render(); })}:{})});
+    ...(kvCompDelOk(s,k)?{deleteLabel:'Nummer löschen',onDelete:()=>kvCompDel(pid,i,k)}:{})});
   // Bilder je Komponente: Auswahl in KV_PICS, gespeichert als Entwurf (dPics) bis zur Freigabe
   KV_PICS=(c.dPics!==undefined?c.dPics:c.pics||[]).slice(); const all=pImgs(pid), nm=a=>(all.find(f=>f.asset===a)||{}).name||'';
   const paint=()=>{ const b=$('#kv_pics'); if(!b) return; const isNew=JSON.stringify(KV_PICS)!==JSON.stringify(c.pics||[]);
@@ -11086,7 +11101,7 @@ function projKview(p){ const kv=kvOf(p.id), ed=kvEditOk(), fr=kfreiOk(), url=kvP
   const em=kv.emails||[], status=`${em.length?`<span class="pill ok">👤 ${em.length} ${em.length>1?'Kundenzugänge':'Kundenzugang'}</span>`:'<span class="pill">kein Kundenzugang</span>'} ${kv.pubAt?`<span class="small muted">veröffentlicht ${esc(fmtD(kv.pubAt.slice(0,10)))} (${esc(kv.pubBy||'')})</span>`:'<span class="small muted">noch nicht veröffentlicht</span>'} ${pend.length?`<span class="pill warn">⏳ ${pend.length} Text${pend.length>1?'e':''} warten auf Freigabe</span>`:''}`;
   const rows=KV3D.defs(s).map(([k,l])=>{ const c=(s.comps||{})[k]||{}, on=KV3D.st(s,k), num=(KV3D.clickList(s).find(x=>x.k===k)||{}).n;
     const stt=on!=='klick'?`<span class="small muted">${on==='aus'?'ausgeblendet':'nur grau'}</span>`:c.pend?'<span class="pill warn">⏳ Freigabe</span>':String(c.text||'').trim()?`<span class="pill ok" title="freigegeben ${esc(fmtD(c.tAt||''))} von ${esc(c.aBy||'')}">✓ frei</span>`:'<span class="small muted">kein Text</span>';
-    return `<div class="kv-row ${k===sel?'on':''} ${on==='aus'?'off':''}" data-act="kvComp" data-pid="${p.id}" data-i="${i}" data-k="${k}"><span class="kv-n ${on==='klick'?'':'g'}">${num||'·'}</span><div class="kv-rt"><b>${esc(c.label||l)}</b>${on==='klick'?`<div class="small muted kv-tx">${esc(String(c.pend?c.draft||'':c.text||'').slice(0,110))||'–'}</div>`:''}</div>${stt}</div>`; }).join('');
+    return `<div class="kv-row ${k===sel?'on':''} ${on==='aus'?'off':''}" data-act="kvComp" data-pid="${p.id}" data-i="${i}" data-k="${k}"><span class="kv-n ${on==='klick'?'':'g'}">${num||'·'}</span><div class="kv-rt"><b>${esc(c.label||l)}</b>${on==='klick'?`<div class="small muted kv-tx">${esc(String(c.pend?c.draft||'':c.text||'').slice(0,110))||'–'}</div>`:''}</div>${stt}${on==='klick'&&kvCompDelOk(s,k)?`<button type="button" class="kv-del" data-act="kvCompDel" data-pid="${p.id}" data-i="${i}" data-k="${esc(k)}" title="Nummer löschen" aria-label="Nummer ${num||''} löschen">✕</button>`:''}</div>`; }).join('');
   return `<div class="card"><div class="card-h" style="flex-wrap:wrap;gap:8px"><h3>Kunden-Ansicht</h3><div class="row" style="gap:6px;flex-wrap:wrap">${status}</div><span class="spacer"></span>
       <div class="row" style="gap:6px;flex-wrap:wrap">${fr&&pend.length?`<button class="btn sun sm" data-act="kvApproveAll" data-pid="${p.id}">✓ Texte prüfen & freigeben (${pend.length})</button>`:''}<button class="btn sm" data-act="kvPreview" data-pid="${p.id}">👁 Vorschau wie Kunde</button>${ed?`<button class="btn sm" data-act="kvAccess" data-pid="${p.id}">👤 Kundenzugang</button><button class="btn sm pri" data-act="kvPublish" data-pid="${p.id}">⤴ Veröffentlichen</button>`:''}</div></div>
     <div class="card-b">${kvMailBanner(p)}${em.length?`<div class="kv-accs"><div class="row" style="gap:8px;margin-bottom:4px"><b class="small">Kundenzugänge</b><span class="spacer"></span><button type="button" class="lnk small" data-act="kvRefresh">↻ Status aktualisieren</button><button type="button" class="lnk small" data-act="kvOverview">📋 Alle Kundenfreigaben</button></div>${kvAccRows(p.id,em)}</div>`:`<div class="row" style="justify-content:flex-end;margin-bottom:6px"><button type="button" class="lnk small" data-act="kvOverview">📋 Alle Kundenfreigaben</button></div>`}${ed&&kv.sumAt!==TODAY()&&sc.some(x=>KV3D.clickList(x).length)?`<div class="kv-stale"><span>📰 ${kv.sumAt?'Stand zuletzt zusammengefasst am <b>'+esc(fmtD(kv.sumAt))+'</b>.':'Der Stand für den Kunden wurde noch nicht zusammengefasst.'} Notizen, To-Dos und Updates seitdem sind noch nicht drin.</span><button type="button" class="btn sun sm" data-act="kvTexts" data-pid="${p.id}">✨ Stand von heute erstellen</button></div>`:''}<div class="kv-tabs">${sc.map((x,j)=>`<button class="chip ${j===i?'on':''}" data-act="kvScene" data-i="${j}">${esc(x.title||KV3D.TYPES[x.type].l)}</button>`).join('')}${ed?`<button class="chip" data-act="kvAddScene" data-pid="${p.id}">+ Skizze</button><button class="chip" data-act="kvManage" data-pid="${p.id}" title="Skizzen umbenennen, sortieren oder löschen">⚙ Skizzen verwalten</button>`:''}</div>
@@ -11550,6 +11565,7 @@ queueMicrotask(()=>Object.assign(A,{
   kvEditScene:d=>kvSceneSheet(d.pid,+d.i),
   kvScene:d=>{ UI.kvScene=+d.i; UI.kvSel=''; render(); },
   kvComp:d=>{ UI.kvSel=d.k; kvCompSheet(d.pid,+d.i,d.k); },
+  kvCompDel:d=>kvCompDel(d.pid,+d.i,d.k),
   kvSaveApprove:d=>{ kvCompStore(d.pid,+d.i,d.k,true); closeSheet(); },
   kvTexts:d=>kvTexts(d.pid,+d.i),
   kvPhoto:d=>{ const f=$('#kvPhotoIn'); if(!f) return; f.dataset.pid=d.pid; f.dataset.i=d.i==null?'':d.i; f.value=''; f.click(); },
