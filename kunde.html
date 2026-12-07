@@ -35,6 +35,7 @@ main{max-width:1120px;margin:0 auto;padding:26px 16px 40px}
 .hero h1{font:700 clamp(30px,6vw,56px)/1.02 'Space Grotesk',sans-serif;margin:10px 0 8px;letter-spacing:-.02em;background:linear-gradient(100deg,#fff 30%,var(--sun) 60%,#fff 90%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 7s linear infinite}
 @keyframes shine{to{background-position:-250% 0}}
 .meta{color:var(--mu);font-size:15px}
+.intro{margin:14px 0 0;max-width:72ch;font-size:16px;line-height:1.6;white-space:pre-line;border-left:3px solid var(--y,#F4DB02);padding-left:14px}
 .hud{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.hud div{border:1px solid var(--line);background:var(--panel2);border-radius:12px;padding:10px 14px;min-width:120px;animation:up .8s cubic-bezier(.2,.8,.2,1) both}
 .hud div:nth-child(2){animation-delay:.08s}.hud div:nth-child(3){animation-delay:.16s}
 .hud small{display:block;font:500 11px/1 'JetBrains Mono',monospace;letter-spacing:.14em;color:var(--mu);text-transform:uppercase;margin-bottom:6px}.hud b{font:700 22px/1 'Space Grotesk',sans-serif}.hud b em{font-style:normal;color:var(--sun)}
@@ -552,7 +553,7 @@ function show(){ const r=ROWS[P], d=r.data, hasS=d.scenes.length>0, s=hasS?d.sce
   const docsHtml=files.length>1&&groups.length>1?groups.map(([n,fl])=>`<details class="fold" open><summary><span class="fi" aria-hidden="true">▸</span>${esc(n)}<small>${fl.length} Datei${fl.length>1?'en':''}</small></summary><div class="dl">${fl.map(docBtn).join('')}</div></details>`).join(''):`<div class="dl">${fsort.map(docBtn).join('')}</div>`;
   const nav=[['qa','Konversation'+(openN?' ('+openN+' offen)':'')],files.length?['docs','Dateien']:null,hasS?['anlage','Ihre Anlage in 3D']:null].filter(Boolean);
   app.innerHTML=`${ROWS.length>1?`<div class="tabs" aria-label="Ihre Projekte">${ROWS.map((x,i)=>`<button data-p="${i}" class="${i===P?'on':''}">${esc(x.data.name)}</button>`).join('')}</div>`:''}
-    <section class="hero"><div class="ey">// Ihr Projekt</div><h1>${esc(d.name)}</h1><div class="meta">${esc(d.place||'')}</div>
+    <section class="hero"><div class="ey">// Ihr Projekt</div><h1>${esc(d.name)}</h1><div class="meta">${esc(d.place||'')}</div>${String(d.intro||'').trim()?`<p class="intro">${esc(String(d.intro).trim())}</p>`:''}
       <div class="hud">${openN?`<div><small>Offene Fragen</small><b><em id="qaN" data-to="${openN}">0</em></b></div>`:''}${files.length?`<div><small>Unterlagen</small><b data-to="${files.length}">0</b></div>`:''}${hasS?`<div><small>Komponenten</small><b data-to="${allK}">0</b></div>`:''}<div><small>Stand</small><b><em>${esc(fmt(r.updated_at||d.stand))}</em></b></div></div></section>
     ${nav.length>1?`<nav class="jump" aria-label="Bereiche dieser Seite">${nav.map(([id,l],i)=>`<button type="button" data-j="${id}"><b>${i+1}</b>${esc(l)}</button>`).join('')}</nav>`:''}
     <section class="qa" id="qa"></section>
