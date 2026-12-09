@@ -20,233 +20,6 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <!-- Schriften NICHT blockierend laden: Ein Stylesheet vor den Skripten hält sonst den ganzen App-Start an, solange Google Fonts nicht antwortet -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@500;600;700;800&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" media="print" onload="this.media='all'">
-<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<script>
-/* Sonnenplan · eigenständige Version: Supabase statt claude.ai
-   Stellt dieselbe Schnittstelle bereit, die die App auf claude.ai nutzt (window.claude.use: db, user, assets, sample),
-   damit der App-Code unverändert bleibt. Anmeldung mit E-Mail + Passwort über Supabase Auth. */
-(function(){
-  const SB_URL = 'https://kmdaouphvyetiekawkcg.supabase.co';
-  const SB_KEY = 'sb_publishable_CmTadUEZl37K3x9jJuyJOg_qfuiigrk';
-  const AI_ON  = true;          // true = KI über die Supabase-Funktion „claude“
-  const BUCKET = 'files';
-  const AI_FN  = 'hyper-handler';       // Name der KI-Funktion in Supabase (Edge Functions)
-
-  /* Ladezeiten nachvollziehbar machen (nur Dauer und Anzahl, keine Daten, keine Zugangsschlüssel) */
-  const T0 = performance.now(); const tlog = (what, extra) => { try{ console.info('[Sonnenplan] ' + what + ' nach ' + Math.round(performance.now() - T0) + ' ms' + (extra ? ' · ' + extra : '')); }catch(e){} };
-  window.SP_TLOG = tlog;
-  /* Supabase-Bibliothek NICHT mehr blockierend laden: Ein hängendes CDN hielt sonst den ganzen Seitenaufbau an
-     (DOMContentLoaded erst nach Minuten). Jetzt im Hintergrund, mit Zeitlimit und zweitem CDN als Ersatz. */
-  const LIBS = ['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js', 'https://fastly.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js', 'https://unpkg.com/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js'];
-  function loadLib(){ return new Promise((res, rej) => { let i = 0;
-    const next = () => { if (window.supabase && window.supabase.createClient) return res(); if (i >= LIBS.length) return rej(new Error('lib'));
-      const src = LIBS[i++], s = document.createElement('script'); let done = false; s.src = src; s.async = true;
-      const t = setTimeout(() => { if (done) return; done = true; tlog('Supabase-Bibliothek antwortet nicht, versuche Ersatz', new URL(src).host); next(); }, 8000);
-      s.onload = () => { if (done) { if (window.supabase) res(); return; } done = true; clearTimeout(t); res(); };
-      s.onerror = () => { if (done) return; done = true; clearTimeout(t); tlog('Supabase-Bibliothek nicht ladbar', new URL(src).host); next(); };
-      (document.head || document.documentElement).appendChild(s); };
-    next(); }); }
-  let sb = null;
-  let session = null, readyResolve; const ready = new Promise(r => readyResolve = r);
-  const markReady = () => { tlog('Sitzung bereit'); readyResolve(); };
-
-  /* ---------- Anmeldung ---------- */
-  // Feste helle Farben (auch im Dunkelmodus von Handy/Browser/App gut lesbar)
-  const css = `#sbLogin{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#0B0B0B;font:15px/1.5 Inter,system-ui,sans-serif;padding:16px;color-scheme:light}
-  #sbLogin form{width:100%;max-width:380px;background:#fff!important;color:#111!important;border-radius:18px;padding:28px;display:flex;flex-direction:column;gap:12px;box-shadow:0 20px 60px rgba(0,0,0,.4)}
-  #sbLogin .wm{font-family:'Work Sans',sans-serif;font-weight:800;font-size:22px;letter-spacing:.02em;color:#111!important}#sbLogin .wm span{background:#F4DB02;padding:0 5px;color:#111!important}
-  #sbLogin label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:#444!important}
-  #sbLogin input{font:inherit;padding:11px 12px;border:1.5px solid #ccc;border-radius:10px;color:#111!important;background:#fff!important;-webkit-text-fill-color:#111}
-  #sbLogin input::placeholder{color:#888!important;-webkit-text-fill-color:#888}
-  #sbLogin input:-webkit-autofill{-webkit-box-shadow:0 0 0 40px #fff inset!important;-webkit-text-fill-color:#111!important}
-  #sbLogin input:focus{outline:none;border-color:#F4DB02;box-shadow:0 0 0 3px #FBF4B8}
-  #sbLogin button{font:inherit;font-weight:600;padding:12px;border-radius:10px;border:0;background:#111!important;color:#fff!important;cursor:pointer}
-  #sbLogin .lnk{background:none!important;color:#555!important;padding:4px;font-weight:400;text-decoration:underline}
-  #sbLogin .msg{font-size:13px;min-height:1.2em}#sbLogin .msg.err{color:#C0352B}#sbLogin .msg.ok{color:#2E7D4A}`;
-  function loginScreen(mode){
-    let el = document.getElementById('sbLogin'); if(!el){ const st=document.createElement('style'); st.textContent=css; document.head.appendChild(st); el=document.createElement('div'); el.id='sbLogin'; document.body.appendChild(el); }
-    const reset = mode==='reset', newpw = mode==='newpw';
-    el.innerHTML = `<form novalidate><div class="wm"><span>NUTZ DIE</span> SONNE</div><div style="color:#555;margin-top:-6px">Projektsteuerung · ${newpw?'neues Passwort festlegen':reset?'Passwort zurücksetzen':'Anmelden'}</div>
-      ${newpw?'':`<label>E-Mail<input id="sbMail" type="email" autocomplete="username" required></label>`}
-      ${reset?'':`<label>${newpw?'Neues Passwort (mind. 8 Zeichen)':'Passwort'}<input id="sbPw" type="password" autocomplete="${newpw?'new-password':'current-password'}" required></label>`}
-      <button type="submit">${newpw?'Passwort speichern':reset?'Link zum Zurücksetzen senden':'Anmelden'}</button>
-      ${newpw?'':`<button type="button" class="lnk" id="sbSwitch">${reset?'Zurück zur Anmeldung':'Passwort vergessen?'}</button>`}
-      <div class="msg" id="sbMsg" role="status"></div></form>`;
-    const msg=(t,ok)=>{ const m=el.querySelector('#sbMsg'); m.textContent=t; m.className='msg '+(ok?'ok':'err'); };
-    const sw=el.querySelector('#sbSwitch'); if(sw) sw.onclick=()=>loginScreen(reset?'':'reset');
-    el.querySelector('form').onsubmit=async e=>{ e.preventDefault(); const mail=(el.querySelector('#sbMail')||{}).value, pw=(el.querySelector('#sbPw')||{}).value;
-      if(newpw){ if(!pw||pw.length<8) return msg('Bitte mindestens 8 Zeichen.'); const {error}=await sb.auth.updateUser({password:pw}); if(error) return msg(error.message); msg('Gespeichert.',true); setTimeout(()=>{ el.remove(); history.replaceState(null,'',location.pathname); },600); return; }
-      if(reset){ const {error}=await sb.auth.resetPasswordForEmail(mail,{redirectTo:location.origin+location.pathname}); if(error) return msg(error.message); return msg('Falls die Adresse bekannt ist, kommt gleich eine E-Mail mit einem Link.',true); }
-      msg('Anmelden …',true); const {error}=await sb.auth.signInWithPassword({email:mail,password:pw});
-      if(error) msg(/invalid/i.test(error.message)?'E-Mail oder Passwort falsch.':error.message); };
-    setTimeout(()=>{ const i=el.querySelector('input'); if(i) i.focus(); },50);
-  }
-  function libFail(){ const show=()=>{ let el=document.getElementById('sbLogin'); if(!el){ const st=document.createElement('style'); st.textContent=css; document.head.appendChild(st); el=document.createElement('div'); el.id='sbLogin'; document.body.appendChild(el); }
-      el.innerHTML='<form><div class="wm"><span>NUTZ DIE</span> SONNE</div><div class="msg err">Die Verbindung zur Datenbank-Bibliothek konnte nicht hergestellt werden (Netzwerk oder Firewall).</div><button type="button" onclick="location.reload()">Erneut versuchen</button></form>'; };
-    if(document.body) show(); else document.addEventListener('DOMContentLoaded',show); }
-  function startAuth(){
-    sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
-    window.SB = sb;
-    sb.auth.onAuthStateChange((ev,s)=>{
-      if(ev==='PASSWORD_RECOVERY'){ session=s; loginScreen('newpw'); return; }
-      if(s&&!session){ session=s; const el=document.getElementById('sbLogin'); if(el&&!/type=recovery/.test(location.hash)) el.remove(); markReady(); }
-      if(!s&&session){ location.reload(); }
-    });
-    sb.auth.getSession().then(({data})=>{ if(data.session){ if(!session){ session=data.session; markReady(); } } else if(document.body) loginScreen(); else document.addEventListener('DOMContentLoaded',()=>{ if(!session) loginScreen(); }); });
-  }
-  loadLib().then(()=>{ tlog('Supabase-Bibliothek geladen'); startAuth(); }).catch(()=>{ tlog('Supabase-Bibliothek fehlgeschlagen'); libFail(); });
-  // Abmelden: auch wenn der Server gerade nicht antwortet, die Anmeldung auf diesem Gerät sicher löschen, dann neu laden (Anmeldemaske)
-  window.SB_LOGOUT = async()=>{ try{ await Promise.race([sb.auth.signOut({scope:'local'}), new Promise(r=>setTimeout(r,3000))]); }catch(e){}
-    try{ Object.keys(localStorage).filter(k=>/^sb-.*-auth-token/.test(k)).forEach(k=>localStorage.removeItem(k)); localStorage.removeItem('sonnenplan-me'); }catch(e){}
-    location.replace(location.pathname); };
-  // Live: wer ist gerade wo und tippt (Supabase Presence, nichts wird gespeichert)
-  /* Live-Kanäle privat: nur Mitarbeiter dürfen beitreten (Regel in umzug/12_subunternehmen.sql). Gibt es die Regel noch nicht
-     bzw. lehnt der Server ab, fällt diese Sitzung auf den bisherigen offenen Kanal zurück – Mitarbeiter sind dann nach dem Skript nicht mehr dort. */
-  let RT_PRIV=true;
-  const rtDenied=(st,err)=>RT_PRIV&&st==='CHANNEL_ERROR'&&/unauthori|denied|permission|policy|private|forbidden|not allowed/i.test(String((err&&err.message)||err||''));
-  let pres=null, presCb=null, presState={};
-  function presInit(){ if(pres||!session) return; pres=sb.channel('sonnenplan-live',{config:{private:RT_PRIV,presence:{key:session.user.id}}});
-    pres.on('presence',{event:'sync'},()=>{ presCb&&presCb(pres.presenceState()); }).subscribe((st,err)=>{ if(st==='SUBSCRIBED') pres.track(presState).catch(()=>{});
-      if(rtDenied(st,err)){ RT_PRIV=false; try{ sb.removeChannel(pres); }catch(e){} pres=null; setTimeout(presInit,300); } }); }
-  window.SB_PRES = { set(s){ presState=s; presInit(); if(pres&&pres.state==='joined') pres.track(s).catch(()=>{}); }, on(cb){ presCb=cb; presInit(); } };
-  window.SB_SETPW = async pw=>{ const {error}=await sb.auth.updateUser({password:pw}); if(error) throw error; };
-
-  /* ---------- Datenbank (gleiche Form wie claude.ai: collection/doc/onSnapshot) ---------- */
-  const cache = {};                 // coll → Map(id → data)
-  const subs  = {};                 // coll → [callback]
-  const docSubs = {};               // 'coll/id' → [callback]
-  const snapOf = coll => ({ docs: [...(cache[coll]||new Map()).entries()].map(([id,d])=>({ id, data:()=>d, exists:true })) });
-  const emit = coll => { (subs[coll]||[]).forEach(cb=>{ try{ cb(snapOf(coll)); }catch(e){ console.error(e); } });
-    Object.keys(docSubs).filter(k=>k.startsWith(coll+'/')&&k.split('/').length===coll.split('/').length+1).forEach(k=>{ const id=k.slice(coll.length+1), d=(cache[coll]||new Map()).get(id); docSubs[k].forEach(cb=>cb({exists:!!d,id,data:()=>d})); }); };
-  const loaded = {};
-  let lastSync='';                   // neuester updated_at, den dieses Gerät kennt (für das Nachholen)
-  const seen = t => { if(t&&t>lastSync) lastSync=t; };
-  /* Eine Sammlung laden. Große Sammlungen (z. B. 4.300 Kunden): erste Seite mit Gesamtzahl, Rest parallel statt nacheinander.
-     Fehlschläge werden NICHT gemerkt – sonst blieb eine Sammlung nach einem einzigen Netzwerkfehler bis zum Neuladen leer („wird geladen …“). */
-  const PAGE = 1000, T_LOAD = 45000;
-  const withTimeout = (p, ms, what) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(Object.assign(new Error('Zeitüberschreitung: ' + what), { code: 'timeout' })), ms))]);
-  async function load(coll){
-    if(loaded[coll]) return loaded[coll];
-    const t1 = performance.now();
-    loaded[coll] = withTimeout((async()=>{ const m=new Map(); const add=data=>data.forEach(r=>{ m.set(r.id,r.data); seen(r.updated_at); });
-      const first=await sb.from('docs').select('id,data,updated_at',{count:'exact'}).eq('coll',coll).order('id').range(0,PAGE-1); if(first.error) throw first.error; add(first.data||[]);
-      const total=first.count==null?(first.data||[]).length:first.count;
-      if((first.data||[]).length>=PAGE&&total>PAGE){ const pages=[]; for(let from=PAGE; from<total; from+=PAGE) pages.push(from);
-        // höchstens 4 gleichzeitig
-        for(let i=0;i<pages.length;i+=4){ const res=await Promise.all(pages.slice(i,i+4).map(from=>sb.from('docs').select('id,data,updated_at').eq('coll',coll).order('id').range(from,from+PAGE-1))); for(const r of res){ if(r.error) throw r.error; add(r.data||[]); } }
-        // Falls in der Zwischenzeit etwas dazugekommen ist: weiterblättern, bis eine Seite nicht mehr voll ist
-        let from=Math.ceil(total/PAGE)*PAGE; for(;;){ const r=await sb.from('docs').select('id,data,updated_at').eq('coll',coll).order('id').range(from,from+PAGE-1); if(r.error) throw r.error; add(r.data||[]); if((r.data||[]).length<PAGE) break; from+=PAGE; } }
-      cache[coll]=m; if(m.size>=200||performance.now()-t1>2000) tlog('„'+coll+'“ geladen', m.size+' Einträge in '+Math.round(performance.now()-t1)+' ms'); })(), T_LOAD, coll)
-      .catch(e=>{ delete loaded[coll]; tlog('„'+coll+'“ konnte nicht geladen werden', (e&&e.code)||'Fehler'); throw e; });
-    return loaded[coll];
-  }
-  window.SP_RELOAD = coll => { delete loaded[coll]; return load(coll).then(()=>emit(coll)); };
-  /* Live-Abgleich, drei Wege – damit Einträge anderer in unter einer Sekunde erscheinen:
-     1) Broadcast: wer speichert, ruft „coll/id geändert“ in den Kanal; alle anderen holen genau diesen Datensatz (schnell, auch bei großen Einträgen)
-     2) Datenbank-Änderungen (postgres_changes) wie bisher – große Datensätze werden dabei nachgeladen statt übernommen
-     3) Nachholen: beim Zurückkehren in den Tab, nach Funkloch/Standby und alle 15 s alles seit dem letzten bekannten Stand */
-  let channel=null, chReady=false, fetchQ={}, fetchT=null;
-  const pend={}; const busyDoc=(coll,id)=>pend[coll+'/'+id]>0; // eigene Speicherung läuft noch → nicht mit älterem Stand überschreiben
-  function queueFetch(coll,id){ if(!cache[coll]) return; (fetchQ[coll]=fetchQ[coll]||new Set()).add(id); clearTimeout(fetchT); fetchT=setTimeout(flushFetch,40); }
-  async function flushFetch(){ const q=fetchQ; fetchQ={};
-    for(const [coll,ids] of Object.entries(q)){ const list=[...ids]; const {data,error}=await sb.from('docs').select('id,data,updated_at').eq('coll',coll).in('id',list); if(error||!cache[coll]) continue;
-      const got=new Set(); (data||[]).forEach(r=>{ got.add(r.id); seen(r.updated_at); if(!busyDoc(coll,r.id)) cache[coll].set(r.id,r.data); }); list.forEach(id=>{ if(!got.has(id)&&!busyDoc(coll,id)) cache[coll].delete(id); }); emit(coll); } }
-  let catching=false;
-  async function catchUp(){ if(catching||!lastSync||!session) return; catching=true;
-    try{ const colls=Object.keys(cache); if(!colls.length) return; const since=new Date(new Date(lastSync).getTime()-3000).toISOString();
-      const {data,error}=await sb.from('docs').select('coll,id,data,updated_at').in('coll',colls).gt('updated_at',since).limit(1000); if(error||!data) return;
-      const touched=new Set(); data.forEach(r=>{ if(!cache[r.coll]) return; const cur=cache[r.coll].get(r.id); seen(r.updated_at); if(busyDoc(r.coll,r.id)) return; if(cur&&JSON.stringify(cur)===JSON.stringify(r.data)) return; cache[r.coll].set(r.id,r.data); touched.add(r.coll); });
-      touched.forEach(emit); }finally{ catching=false; } }
-  function live(){ if(channel) return;
-    channel = sb.channel('docs-all',{config:{private:RT_PRIV,broadcast:{self:false,ack:false}}})
-      .on('broadcast',{event:'chg'},m=>{ const p=m&&m.payload; if(!p||!p.coll||!cache[p.coll]) return; if(p.del){ cache[p.coll].delete(p.id); emit(p.coll); } else queueFetch(p.coll,p.id); })
-      .on('postgres_changes',{event:'*',schema:'public',table:'docs'},p=>{
-        const row=p.new&&p.new.coll?p.new:p.old; if(!row||!row.coll||!cache[row.coll]) return;
-        if(p.eventType==='DELETE'){ cache[row.coll].delete(row.id); emit(row.coll); return; }
-        if(!p.new||p.new.data==null||(p.errors&&p.errors.length)) { queueFetch(row.coll,row.id); return; } // zu groß / gekürzt → nachladen
-        seen(p.new.updated_at); if(busyDoc(row.coll,row.id)) return; cache[row.coll].set(row.id,p.new.data); emit(row.coll); })
-      .subscribe((st,err)=>{ if(rtDenied(st,err)) RT_PRIV=false; const was=chReady; chReady=st==='SUBSCRIBED'; if(chReady&&was===false&&lastSync) catchUp(); // nach Neuverbindung Verpasstes holen
-        if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED'){ setTimeout(()=>{ try{ sb.removeChannel(channel); }catch(e){} channel=null; live(); },2000); } }); }
-  const ping = (coll,id,del) => { if(channel&&chReady) channel.send({type:'broadcast',event:'chg',payload:{coll,id,del:!!del}}).catch(()=>{}); };
-  document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') catchUp(); });
-  window.addEventListener('online',()=>catchUp()); window.addEventListener('focus',()=>catchUp());
-  setInterval(()=>{ if(document.visibilityState==='visible') catchUp(); },15000);
-  const splitPath = path => { const s=path.split('/'); return { coll:s.slice(0,-1).join('/'), id:s[s.length-1] }; };
-  const stripDel = o => { if(!o||typeof o!=='object'||Array.isArray(o)) return o; const r={}; Object.entries(o).forEach(([k,v])=>{ if(v&&typeof v==='object'&&v.__delete__===true) return; r[k]=stripDel(v); }); return r; };
-  const merge = (a,b) => { const r={...(a||{})}; Object.entries(b||{}).forEach(([k,v])=>{ if(v&&typeof v==='object'&&v.__delete__===true) delete r[k]; else if(v&&typeof v==='object'&&!Array.isArray(v)&&r[k]&&typeof r[k]==='object'&&!Array.isArray(r[k])) r[k]=merge(r[k],v); else r[k]=v; }); return r; };
-  function docRef(coll,id){ return {
-    id,
-    async set(body){ const data=stripDel(JSON.parse(JSON.stringify(body))); (cache[coll]=cache[coll]||new Map()).set(id,data); emit(coll);
-      const pk=coll+'/'+id; pend[pk]=(pend[pk]||0)+1; let error; try{ ({error}=await sb.from('docs').upsert({coll,id,data})); } finally{ pend[pk]--; } if(error) throw Object.assign(new Error(error.message),{code:error.code||'write_failed'}); ping(coll,id); },
-    // Nur anlegen, nie überschreiben (Mitteilungen an andere): Gibt es den Datensatz schon, passiert nichts
-    async insert(body){ const data=stripDel(JSON.parse(JSON.stringify(body))); const {error}=await sb.from('docs').insert({coll,id,data}); if(error&&error.code!=='23505') throw Object.assign(new Error(error.message),{code:error.code||'write_failed'}); if(!error){ if(cache[coll]){ cache[coll].set(id,data); emit(coll); } ping(coll,id); } },
-    async update(part){ await load(coll); const cur=(cache[coll]||new Map()).get(id)||{}; return this.set(merge(cur,part)); },
-    async delete(){ if(cache[coll]){ cache[coll].delete(id); emit(coll); } const {error}=await sb.from('docs').delete().eq('coll',coll).eq('id',id); if(error) throw Object.assign(new Error(error.message),{code:error.code||'write_failed'}); ping(coll,id,true); },
-    async get(){ await load(coll); const d=cache[coll].get(id); return {exists:!!d,id,data:()=>d}; },
-    onSnapshot(cb,err){ const k=coll+'/'+id; (docSubs[k]=docSubs[k]||[]).push(cb); load(coll).then(()=>{ live(); const d=cache[coll].get(id); cb({exists:!!d,id,data:()=>d}); }).catch(e=>err&&err(Object.assign(e,{code:e.code||'load_failed'}))); return ()=>{ docSubs[k]=docSubs[k].filter(x=>x!==cb); }; }
-  }; }
-  const db = {
-    collection(coll){ return {
-      doc:id=>docRef(coll,id),
-      onSnapshot(cb,err){ (subs[coll]=subs[coll]||[]).push(cb); load(coll).then(()=>{ live(); cb(snapOf(coll)); }).catch(e=>err&&err(Object.assign(e,{code:e.code||'load_failed'}))); return ()=>{ subs[coll]=subs[coll].filter(x=>x!==cb); }; },
-      async get(){ await load(coll); return snapOf(coll); }
-    }; },
-    doc(path){ const {coll,id}=splitPath(path); return docRef(coll,id); },
-    // Viele Datensätze in EINER Anweisung speichern (ganz oder gar nicht)
-    async batchSet(coll,rows){ const list=rows.map(r=>({coll,id:r.id,data:stripDel(JSON.parse(JSON.stringify(r.data)))})); list.forEach(r=>{ pend[coll+'/'+r.id]=(pend[coll+'/'+r.id]||0)+1; });
-      let error; try{ ({error}=await sb.from('docs').upsert(list)); } finally{ list.forEach(r=>{ pend[coll+'/'+r.id]--; }); }
-      if(error) throw Object.assign(new Error(error.message),{code:error.code||'write_failed'});
-      const c=(cache[coll]=cache[coll]||new Map()); list.forEach(r=>c.set(r.id,r.data)); emit(coll); list.slice(0,40).forEach(r=>ping(coll,r.id)); },
-    // Viele Datensätze löschen – Reihenfolge wird eingehalten (z. B. erst Plätze, dann Regal), Pakete à 250
-    async batchDel(coll,ids){ for(let i=0;i<ids.length;i+=250){ const part=ids.slice(i,i+250); const {error}=await sb.from('docs').delete().eq('coll',coll).in('id',part); if(error) throw Object.assign(new Error(error.message),{code:error.code||'write_failed'}); if(cache[coll]) part.forEach(id=>cache[coll].delete(id)); }
-      emit(coll); ids.slice(0,40).forEach(id=>ping(coll,id,true)); }
-  };
-
-  /* ---------- Angemeldete Person ---------- */
-  const user = {
-    async me(){ return { id: session.user.id, name: session.user.email, email: session.user.email }; },
-    async id(){ return session.user.id; },
-    isOwner(){ return false; }, canEdit(){ return true; }, can(){ return true; },
-    async profiles(ids){ const o={}; (ids||[]).forEach(i=>o[i]={id:i,name:''}); return o; }
-  };
-
-  /* ---------- Dateien (Supabase Storage, privat) ---------- */
-  const extOf = (n,t) => { const m=String(n||'').match(/\.[a-z0-9]{2,5}$/i); if(m) return m[0].toLowerCase(); return {'application/pdf':'.pdf','image/jpeg':'.jpg','image/png':'.png','image/webp':'.webp'}[t]||''; };
-  const assets = {
-    async upload(blob,opts){ const type=(opts&&opts.type)||blob.type||'application/octet-stream'; if(blob.size>20*1024*1024) throw Object.assign(new Error('zu groß'),{code:'too_large'});
-      const id=(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2)).replace(/-/g,'')+extOf(blob.name,type);
-      const {error}=await sb.storage.from(BUCKET).upload(id,blob,{contentType:type,upsert:false}); if(error) throw Object.assign(new Error(error.message),{code:'upload_failed'});
-      return { id, url:'/_blob/'+id, sizeBytes:blob.size, contentType:type }; },
-    async list(){ const {data}=await sb.storage.from(BUCKET).list('',{limit:1000}); return { assets:(data||[]).map(f=>({id:f.name,url:'/_blob/'+f.name,sizeBytes:(f.metadata||{}).size,contentType:(f.metadata||{}).mimetype})), usage:{} }; },
-    async delete(id){ await sb.storage.from(BUCKET).remove([id]); }
-  };
-  // Links „/_blob/<id>“ der App auf signierte Supabase-Links umleiten
-  async function signed(id){ const {data,error}=await sb.storage.from(BUCKET).createSignedUrl(id,3600); if(error) throw error; return data.signedUrl; }
-  document.addEventListener('click',async e=>{ const a=e.target.closest&&e.target.closest('a[href^="/_blob/"]'); if(!a) return; e.preventDefault(); e.stopImmediatePropagation();
-    const w=window.open('about:blank','_blank'); try{ const u=await signed(decodeURIComponent(a.getAttribute('href').slice(7))); if(w) w.location=u; else location.href=u; }catch(err){ if(w) w.close(); alert('Datei konnte nicht geöffnet werden.'); } },true);
-  const origFetch=window.fetch.bind(window);
-  window.fetch=async(input,init)=>{ const u=typeof input==='string'?input:input&&input.url; if(u&&u.startsWith('/_blob/')) return origFetch(await signed(decodeURIComponent(u.slice(7))),init); return origFetch(input,init); };
-
-  /* ---------- KI über die Supabase-Funktion „claude“ ---------- */
-  const b64 = blob => new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(String(r.result).split(',')[1]); r.onerror=rej; r.readAsDataURL(blob); });
-  async function ask(input,opts){ opts=opts||{};
-    const messages=typeof input==='string'?[{role:'user',content:input}]:input;
-    const images=[]; for(const b of (opts.images||[]).slice(0,8)) images.push({type:b.type||'image/jpeg',data:await b64(b)});
-    const {data,error}=await sb.functions.invoke(AI_FN,{body:{messages,tier:opts.modelTier||'default',images}});
-    if(error){ const st=error.context&&error.context.status; throw Object.assign(new Error(error.message),{code:st===429?'rate_limited':st===401?'not_granted':'unavailable'}); }
-    const text=String(data&&data.text||''); if(opts.onText) try{ opts.onText({text,delta:text}); }catch(e){}
-    return { text, truncated: !!(data&&data.truncated) }; }
-  const sample = Object.assign(ask, {
-    async json(input,opts){ const r=await ask(input,opts); const t=r.text.replace(/^```(?:json)?\s*|\s*```$/g,'').trim(); const s=t.indexOf('{')>=0&&(t.indexOf('[')<0||t.indexOf('{')<t.indexOf('['))?t.slice(t.indexOf('{'),t.lastIndexOf('}')+1):t.slice(t.indexOf('['),t.lastIndexOf(']')+1);
-      try{ return JSON.parse(s); }catch(e){ throw Object.assign(new Error('Antwort war kein JSON'),{code:'bad_json',text:r.text}); } },
-    async limits(){ return { images:true }; }
-  });
-
-  window.claude = { async use(name){ await ready;
-    if(name==='db') return db; if(name==='user') return user; if(name==='assets') return assets; if(name==='sample') return AI_ON?sample:null; return null; } };
-})();
-
-</script>
 <script>/* Design: Hell (Standard, wie bisher) oder Dunkel (Effekt-Look) – per Schieberegler auf der Startseite, je Gerät gemerkt */try{document.documentElement.setAttribute('data-theme',['dark','future'].includes(localStorage.getItem('sonnenplan-theme'))?localStorage.getItem('sonnenplan-theme'):'light');}catch(e){document.documentElement.setAttribute('data-theme','light');}</script>
 <style>
 /* Layout: schwarze Seitenleiste (Desktop) bzw. Tab-Leiste unten (Handy); Gestaltung nach nutz-die-sonne.de: Schwarz + Sonnengelb, Work Sans + Inter */
@@ -2477,7 +2250,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13px}
 .lrow{display:grid;gap:6px;align-items:center}
 .lcalc{text-align:right;font-variant-numeric:tabular-nums;padding:6px 4px;color:var(--ink,inherit);white-space:nowrap}
 .ldet{grid-column:1/-1;margin:-2px 0 6px 4px;font-size:12px;font-variant-numeric:tabular-nums}.ldet:empty{display:none}
-.ord-ret{color:var(--bad,#b42318);font-weight:600}.ord-tot{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px 16px}
+.ord-ret{color:var(--bad,#b42318);font-weight:600}.ord-retw{color:var(--warn,#b54708);font-weight:600}.ord-rets{display:grid;gap:6px}.ord-tot{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px 16px}
 .lfoot{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.ltot{margin-left:auto;font-variant-numeric:tabular-nums;padding-right:40px}
 .lrow input,.lrow select{border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:6px 8px;width:100%;min-width:0}
 .lhead{font-size:11px;color:var(--muted);font-weight:600}
@@ -2562,6 +2335,233 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13px}
 <input type="file" id="fdIn" multiple hidden>
 <div id="sunLoader" class="on" aria-hidden="true"><svg viewBox="0 0 100 100"><g fill="#F4DB02"><circle cx="50" cy="50" r="19"/><g stroke="#F4DB02" stroke-width="6" stroke-linecap="round"><line x1="50" y1="6" x2="50" y2="20"/><line x1="50" y1="80" x2="50" y2="94"/><line x1="6" y1="50" x2="20" y2="50"/><line x1="80" y1="50" x2="94" y2="50"/><line x1="18.9" y1="18.9" x2="28.8" y2="28.8"/><line x1="71.2" y1="71.2" x2="81.1" y2="81.1"/><line x1="18.9" y1="81.1" x2="28.8" y2="71.2"/><line x1="71.2" y1="28.8" x2="81.1" y2="18.9"/></g></g></svg></div>
 
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<script>
+/* Sonnenplan · eigenständige Version: Supabase statt claude.ai
+   Stellt dieselbe Schnittstelle bereit, die die App auf claude.ai nutzt (window.claude.use: db, user, assets, sample),
+   damit der App-Code unverändert bleibt. Anmeldung mit E-Mail + Passwort über Supabase Auth. */
+(function(){
+  const SB_URL = 'https://kmdaouphvyetiekawkcg.supabase.co';
+  const SB_KEY = 'sb_publishable_CmTadUEZl37K3x9jJuyJOg_qfuiigrk';
+  const AI_ON  = true;          // true = KI über die Supabase-Funktion „claude“
+  const BUCKET = 'files';
+  const AI_FN  = 'hyper-handler';       // Name der KI-Funktion in Supabase (Edge Functions)
+
+  /* Ladezeiten nachvollziehbar machen (nur Dauer und Anzahl, keine Daten, keine Zugangsschlüssel) */
+  const T0 = performance.now(); const tlog = (what, extra) => { try{ console.info('[Sonnenplan] ' + what + ' nach ' + Math.round(performance.now() - T0) + ' ms' + (extra ? ' · ' + extra : '')); }catch(e){} };
+  window.SP_TLOG = tlog;
+  /* Supabase-Bibliothek NICHT mehr blockierend laden: Ein hängendes CDN hielt sonst den ganzen Seitenaufbau an
+     (DOMContentLoaded erst nach Minuten). Jetzt im Hintergrund, mit Zeitlimit und zweitem CDN als Ersatz. */
+  const LIBS = ['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js', 'https://fastly.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js', 'https://unpkg.com/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js'];
+  function loadLib(){ return new Promise((res, rej) => { let i = 0;
+    const next = () => { if (window.supabase && window.supabase.createClient) return res(); if (i >= LIBS.length) return rej(new Error('lib'));
+      const src = LIBS[i++], s = document.createElement('script'); let done = false; s.src = src; s.async = true;
+      const t = setTimeout(() => { if (done) return; done = true; tlog('Supabase-Bibliothek antwortet nicht, versuche Ersatz', new URL(src).host); next(); }, 8000);
+      s.onload = () => { if (done) { if (window.supabase) res(); return; } done = true; clearTimeout(t); res(); };
+      s.onerror = () => { if (done) return; done = true; clearTimeout(t); tlog('Supabase-Bibliothek nicht ladbar', new URL(src).host); next(); };
+      (document.head || document.documentElement).appendChild(s); };
+    next(); }); }
+  let sb = null;
+  let session = null, readyResolve; const ready = new Promise(r => readyResolve = r);
+  const markReady = () => { tlog('Sitzung bereit'); readyResolve(); };
+
+  /* ---------- Anmeldung ---------- */
+  // Feste helle Farben (auch im Dunkelmodus von Handy/Browser/App gut lesbar)
+  const css = `#sbLogin{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#0B0B0B;font:15px/1.5 Inter,system-ui,sans-serif;padding:16px;color-scheme:light}
+  #sbLogin form{width:100%;max-width:380px;background:#fff!important;color:#111!important;border-radius:18px;padding:28px;display:flex;flex-direction:column;gap:12px;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+  #sbLogin .wm{font-family:'Work Sans',sans-serif;font-weight:800;font-size:22px;letter-spacing:.02em;color:#111!important}#sbLogin .wm span{background:#F4DB02;padding:0 5px;color:#111!important}
+  #sbLogin label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:#444!important}
+  #sbLogin input{font:inherit;padding:11px 12px;border:1.5px solid #ccc;border-radius:10px;color:#111!important;background:#fff!important;-webkit-text-fill-color:#111}
+  #sbLogin input::placeholder{color:#888!important;-webkit-text-fill-color:#888}
+  #sbLogin input:-webkit-autofill{-webkit-box-shadow:0 0 0 40px #fff inset!important;-webkit-text-fill-color:#111!important}
+  #sbLogin input:focus{outline:none;border-color:#F4DB02;box-shadow:0 0 0 3px #FBF4B8}
+  #sbLogin button{font:inherit;font-weight:600;padding:12px;border-radius:10px;border:0;background:#111!important;color:#fff!important;cursor:pointer}
+  #sbLogin .lnk{background:none!important;color:#555!important;padding:4px;font-weight:400;text-decoration:underline}
+  #sbLogin .msg{font-size:13px;min-height:1.2em}#sbLogin .msg.err{color:#C0352B}#sbLogin .msg.ok{color:#2E7D4A}`;
+  function loginScreen(mode){
+    let el = document.getElementById('sbLogin'); if(!el){ const st=document.createElement('style'); st.textContent=css; document.head.appendChild(st); el=document.createElement('div'); el.id='sbLogin'; document.body.appendChild(el); }
+    const reset = mode==='reset', newpw = mode==='newpw';
+    el.innerHTML = `<form novalidate><div class="wm"><span>NUTZ DIE</span> SONNE</div><div style="color:#555;margin-top:-6px">Projektsteuerung · ${newpw?'neues Passwort festlegen':reset?'Passwort zurücksetzen':'Anmelden'}</div>
+      ${newpw?'':`<label>E-Mail<input id="sbMail" type="email" autocomplete="username" required></label>`}
+      ${reset?'':`<label>${newpw?'Neues Passwort (mind. 8 Zeichen)':'Passwort'}<input id="sbPw" type="password" autocomplete="${newpw?'new-password':'current-password'}" required></label>`}
+      <button type="submit">${newpw?'Passwort speichern':reset?'Link zum Zurücksetzen senden':'Anmelden'}</button>
+      ${newpw?'':`<button type="button" class="lnk" id="sbSwitch">${reset?'Zurück zur Anmeldung':'Passwort vergessen?'}</button>`}
+      <div class="msg" id="sbMsg" role="status"></div></form>`;
+    const msg=(t,ok)=>{ const m=el.querySelector('#sbMsg'); m.textContent=t; m.className='msg '+(ok?'ok':'err'); };
+    const sw=el.querySelector('#sbSwitch'); if(sw) sw.onclick=()=>loginScreen(reset?'':'reset');
+    el.querySelector('form').onsubmit=async e=>{ e.preventDefault(); const mail=(el.querySelector('#sbMail')||{}).value, pw=(el.querySelector('#sbPw')||{}).value;
+      if(newpw){ if(!pw||pw.length<8) return msg('Bitte mindestens 8 Zeichen.'); const {error}=await sb.auth.updateUser({password:pw}); if(error) return msg(error.message); msg('Gespeichert.',true); setTimeout(()=>{ el.remove(); history.replaceState(null,'',location.pathname); },600); return; }
+      if(reset){ const {error}=await sb.auth.resetPasswordForEmail(mail,{redirectTo:location.origin+location.pathname}); if(error) return msg(error.message); return msg('Falls die Adresse bekannt ist, kommt gleich eine E-Mail mit einem Link.',true); }
+      msg('Anmelden …',true); const {error}=await sb.auth.signInWithPassword({email:mail,password:pw});
+      if(error) msg(/invalid/i.test(error.message)?'E-Mail oder Passwort falsch.':error.message); };
+    setTimeout(()=>{ const i=el.querySelector('input'); if(i) i.focus(); },50);
+  }
+  function libFail(){ const show=()=>{ let el=document.getElementById('sbLogin'); if(!el){ const st=document.createElement('style'); st.textContent=css; document.head.appendChild(st); el=document.createElement('div'); el.id='sbLogin'; document.body.appendChild(el); }
+      el.innerHTML='<form><div class="wm"><span>NUTZ DIE</span> SONNE</div><div class="msg err">Die Verbindung zur Datenbank-Bibliothek konnte nicht hergestellt werden (Netzwerk oder Firewall).</div><button type="button" onclick="location.reload()">Erneut versuchen</button></form>'; };
+    if(document.body) show(); else document.addEventListener('DOMContentLoaded',show); }
+  function startAuth(){
+    sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
+    window.SB = sb;
+    sb.auth.onAuthStateChange((ev,s)=>{
+      if(ev==='PASSWORD_RECOVERY'){ session=s; loginScreen('newpw'); return; }
+      if(s&&!session){ session=s; const el=document.getElementById('sbLogin'); if(el&&!/type=recovery/.test(location.hash)) el.remove(); markReady(); }
+      if(!s&&session){ location.reload(); }
+    });
+    sb.auth.getSession().then(({data})=>{ if(data.session){ if(!session){ session=data.session; markReady(); } } else if(document.body) loginScreen(); else document.addEventListener('DOMContentLoaded',()=>{ if(!session) loginScreen(); }); });
+  }
+  loadLib().then(()=>{ tlog('Supabase-Bibliothek geladen'); startAuth(); }).catch(()=>{ tlog('Supabase-Bibliothek fehlgeschlagen'); libFail(); });
+  // Abmelden: auch wenn der Server gerade nicht antwortet, die Anmeldung auf diesem Gerät sicher löschen, dann neu laden (Anmeldemaske)
+  window.SB_LOGOUT = async()=>{ try{ await Promise.race([sb.auth.signOut({scope:'local'}), new Promise(r=>setTimeout(r,3000))]); }catch(e){}
+    try{ Object.keys(localStorage).filter(k=>/^sb-.*-auth-token/.test(k)).forEach(k=>localStorage.removeItem(k)); localStorage.removeItem('sonnenplan-me'); }catch(e){}
+    location.replace(location.pathname); };
+  // Live: wer ist gerade wo und tippt (Supabase Presence, nichts wird gespeichert)
+  /* Live-Kanäle privat: nur Mitarbeiter dürfen beitreten (Regel in umzug/12_subunternehmen.sql). Gibt es die Regel noch nicht
+     bzw. lehnt der Server ab, fällt diese Sitzung auf den bisherigen offenen Kanal zurück – Mitarbeiter sind dann nach dem Skript nicht mehr dort. */
+  let RT_PRIV=true;
+  const rtDenied=(st,err)=>RT_PRIV&&st==='CHANNEL_ERROR'&&/unauthori|denied|permission|policy|private|forbidden|not allowed/i.test(String((err&&err.message)||err||''));
+  let pres=null, presCb=null, presState={};
+  function presInit(){ if(pres||!session) return; pres=sb.channel('sonnenplan-live',{config:{private:RT_PRIV,presence:{key:session.user.id}}});
+    pres.on('presence',{event:'sync'},()=>{ presCb&&presCb(pres.presenceState()); }).subscribe((st,err)=>{ if(st==='SUBSCRIBED') pres.track(presState).catch(()=>{});
+      if(rtDenied(st,err)){ RT_PRIV=false; try{ sb.removeChannel(pres); }catch(e){} pres=null; setTimeout(presInit,300); } }); }
+  window.SB_PRES = { set(s){ presState=s; presInit(); if(pres&&pres.state==='joined') pres.track(s).catch(()=>{}); }, on(cb){ presCb=cb; presInit(); } };
+  window.SB_SETPW = async pw=>{ const {error}=await sb.auth.updateUser({password:pw}); if(error) throw error; };
+
+  /* ---------- Datenbank (gleiche Form wie claude.ai: collection/doc/onSnapshot) ---------- */
+  const cache = {};                 // coll → Map(id → data)
+  const subs  = {};                 // coll → [callback]
+  const docSubs = {};               // 'coll/id' → [callback]
+  const snapOf = coll => ({ docs: [...(cache[coll]||new Map()).entries()].map(([id,d])=>({ id, data:()=>d, exists:true })) });
+  const emit = coll => { (subs[coll]||[]).forEach(cb=>{ try{ cb(snapOf(coll)); }catch(e){ console.error(e); } });
+    Object.keys(docSubs).filter(k=>k.startsWith(coll+'/')&&k.split('/').length===coll.split('/').length+1).forEach(k=>{ const id=k.slice(coll.length+1), d=(cache[coll]||new Map()).get(id); docSubs[k].forEach(cb=>cb({exists:!!d,id,data:()=>d})); }); };
+  const loaded = {};
+  let lastSync='';                   // neuester updated_at, den dieses Gerät kennt (für das Nachholen)
+  const seen = t => { if(t&&t>lastSync) lastSync=t; };
+  /* Eine Sammlung laden. Große Sammlungen (z. B. 4.300 Kunden): erste Seite mit Gesamtzahl, Rest parallel statt nacheinander.
+     Fehlschläge werden NICHT gemerkt – sonst blieb eine Sammlung nach einem einzigen Netzwerkfehler bis zum Neuladen leer („wird geladen …“). */
+  const PAGE = 1000, T_LOAD = 45000;
+  const withTimeout = (p, ms, what) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(Object.assign(new Error('Zeitüberschreitung: ' + what), { code: 'timeout' })), ms))]);
+  async function load(coll){
+    if(loaded[coll]) return loaded[coll];
+    const t1 = performance.now();
+    loaded[coll] = withTimeout((async()=>{ const m=new Map(); const add=data=>data.forEach(r=>{ m.set(r.id,r.data); seen(r.updated_at); });
+      const first=await sb.from('docs').select('id,data,updated_at',{count:'exact'}).eq('coll',coll).order('id').range(0,PAGE-1); if(first.error) throw first.error; add(first.data||[]);
+      const total=first.count==null?(first.data||[]).length:first.count;
+      if((first.data||[]).length>=PAGE&&total>PAGE){ const pages=[]; for(let from=PAGE; from<total; from+=PAGE) pages.push(from);
+        // höchstens 4 gleichzeitig
+        for(let i=0;i<pages.length;i+=4){ const res=await Promise.all(pages.slice(i,i+4).map(from=>sb.from('docs').select('id,data,updated_at').eq('coll',coll).order('id').range(from,from+PAGE-1))); for(const r of res){ if(r.error) throw r.error; add(r.data||[]); } }
+        // Falls in der Zwischenzeit etwas dazugekommen ist: weiterblättern, bis eine Seite nicht mehr voll ist
+        let from=Math.ceil(total/PAGE)*PAGE; for(;;){ const r=await sb.from('docs').select('id,data,updated_at').eq('coll',coll).order('id').range(from,from+PAGE-1); if(r.error) throw r.error; add(r.data||[]); if((r.data||[]).length<PAGE) break; from+=PAGE; } }
+      cache[coll]=m; if(m.size>=200||performance.now()-t1>2000) tlog('„'+coll+'“ geladen', m.size+' Einträge in '+Math.round(performance.now()-t1)+' ms'); })(), T_LOAD, coll)
+      .catch(e=>{ delete loaded[coll]; tlog('„'+coll+'“ konnte nicht geladen werden', (e&&e.code)||'Fehler'); throw e; });
+    return loaded[coll];
+  }
+  window.SP_RELOAD = coll => { delete loaded[coll]; return load(coll).then(()=>emit(coll)); };
+  /* Live-Abgleich, drei Wege – damit Einträge anderer in unter einer Sekunde erscheinen:
+     1) Broadcast: wer speichert, ruft „coll/id geändert“ in den Kanal; alle anderen holen genau diesen Datensatz (schnell, auch bei großen Einträgen)
+     2) Datenbank-Änderungen (postgres_changes) wie bisher – große Datensätze werden dabei nachgeladen statt übernommen
+     3) Nachholen: beim Zurückkehren in den Tab, nach Funkloch/Standby und alle 15 s alles seit dem letzten bekannten Stand */
+  let channel=null, chReady=false, fetchQ={}, fetchT=null;
+  const pend={}; const busyDoc=(coll,id)=>pend[coll+'/'+id]>0; // eigene Speicherung läuft noch → nicht mit älterem Stand überschreiben
+  function queueFetch(coll,id){ if(!cache[coll]) return; (fetchQ[coll]=fetchQ[coll]||new Set()).add(id); clearTimeout(fetchT); fetchT=setTimeout(flushFetch,40); }
+  async function flushFetch(){ const q=fetchQ; fetchQ={};
+    for(const [coll,ids] of Object.entries(q)){ const list=[...ids]; const {data,error}=await sb.from('docs').select('id,data,updated_at').eq('coll',coll).in('id',list); if(error||!cache[coll]) continue;
+      const got=new Set(); (data||[]).forEach(r=>{ got.add(r.id); seen(r.updated_at); if(!busyDoc(coll,r.id)) cache[coll].set(r.id,r.data); }); list.forEach(id=>{ if(!got.has(id)&&!busyDoc(coll,id)) cache[coll].delete(id); }); emit(coll); } }
+  let catching=false;
+  async function catchUp(){ if(catching||!lastSync||!session) return; catching=true;
+    try{ const colls=Object.keys(cache); if(!colls.length) return; const since=new Date(new Date(lastSync).getTime()-3000).toISOString();
+      const {data,error}=await sb.from('docs').select('coll,id,data,updated_at').in('coll',colls).gt('updated_at',since).limit(1000); if(error||!data) return;
+      const touched=new Set(); data.forEach(r=>{ if(!cache[r.coll]) return; const cur=cache[r.coll].get(r.id); seen(r.updated_at); if(busyDoc(r.coll,r.id)) return; if(cur&&JSON.stringify(cur)===JSON.stringify(r.data)) return; cache[r.coll].set(r.id,r.data); touched.add(r.coll); });
+      touched.forEach(emit); }finally{ catching=false; } }
+  function live(){ if(channel) return;
+    channel = sb.channel('docs-all',{config:{private:RT_PRIV,broadcast:{self:false,ack:false}}})
+      .on('broadcast',{event:'chg'},m=>{ const p=m&&m.payload; if(!p||!p.coll||!cache[p.coll]) return; if(p.del){ cache[p.coll].delete(p.id); emit(p.coll); } else queueFetch(p.coll,p.id); })
+      .on('postgres_changes',{event:'*',schema:'public',table:'docs'},p=>{
+        const row=p.new&&p.new.coll?p.new:p.old; if(!row||!row.coll||!cache[row.coll]) return;
+        if(p.eventType==='DELETE'){ cache[row.coll].delete(row.id); emit(row.coll); return; }
+        if(!p.new||p.new.data==null||(p.errors&&p.errors.length)) { queueFetch(row.coll,row.id); return; } // zu groß / gekürzt → nachladen
+        seen(p.new.updated_at); if(busyDoc(row.coll,row.id)) return; cache[row.coll].set(row.id,p.new.data); emit(row.coll); })
+      .subscribe((st,err)=>{ if(rtDenied(st,err)) RT_PRIV=false; const was=chReady; chReady=st==='SUBSCRIBED'; if(chReady&&was===false&&lastSync) catchUp(); // nach Neuverbindung Verpasstes holen
+        if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED'){ setTimeout(()=>{ try{ sb.removeChannel(channel); }catch(e){} channel=null; live(); },2000); } }); }
+  const ping = (coll,id,del) => { if(channel&&chReady) channel.send({type:'broadcast',event:'chg',payload:{coll,id,del:!!del}}).catch(()=>{}); };
+  document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') catchUp(); });
+  window.addEventListener('online',()=>catchUp()); window.addEventListener('focus',()=>catchUp());
+  setInterval(()=>{ if(document.visibilityState==='visible') catchUp(); },15000);
+  const splitPath = path => { const s=path.split('/'); return { coll:s.slice(0,-1).join('/'), id:s[s.length-1] }; };
+  const stripDel = o => { if(!o||typeof o!=='object'||Array.isArray(o)) return o; const r={}; Object.entries(o).forEach(([k,v])=>{ if(v&&typeof v==='object'&&v.__delete__===true) return; r[k]=stripDel(v); }); return r; };
+  const merge = (a,b) => { const r={...(a||{})}; Object.entries(b||{}).forEach(([k,v])=>{ if(v&&typeof v==='object'&&v.__delete__===true) delete r[k]; else if(v&&typeof v==='object'&&!Array.isArray(v)&&r[k]&&typeof r[k]==='object'&&!Array.isArray(r[k])) r[k]=merge(r[k],v); else r[k]=v; }); return r; };
+  function docRef(coll,id){ return {
+    id,
+    async set(body){ const data=stripDel(JSON.parse(JSON.stringify(body))); (cache[coll]=cache[coll]||new Map()).set(id,data); emit(coll);
+      const pk=coll+'/'+id; pend[pk]=(pend[pk]||0)+1; let error; try{ ({error}=await sb.from('docs').upsert({coll,id,data})); } finally{ pend[pk]--; } if(error) throw Object.assign(new Error(error.message),{code:error.code||'write_failed'}); ping(coll,id); },
+    // Nur anlegen, nie überschreiben (Mitteilungen an andere): Gibt es den Datensatz schon, passiert nichts
+    async insert(body){ const data=stripDel(JSON.parse(JSON.stringify(body))); const {error}=await sb.from('docs').insert({coll,id,data}); if(error&&error.code!=='23505') throw Object.assign(new Error(error.message),{code:error.code||'write_failed'}); if(!error){ if(cache[coll]){ cache[coll].set(id,data); emit(coll); } ping(coll,id); } },
+    async update(part){ await load(coll); const cur=(cache[coll]||new Map()).get(id)||{}; return this.set(merge(cur,part)); },
+    async delete(){ if(cache[coll]){ cache[coll].delete(id); emit(coll); } const {error}=await sb.from('docs').delete().eq('coll',coll).eq('id',id); if(error) throw Object.assign(new Error(error.message),{code:error.code||'write_failed'}); ping(coll,id,true); },
+    async get(){ await load(coll); const d=cache[coll].get(id); return {exists:!!d,id,data:()=>d}; },
+    onSnapshot(cb,err){ const k=coll+'/'+id; (docSubs[k]=docSubs[k]||[]).push(cb); load(coll).then(()=>{ live(); const d=cache[coll].get(id); cb({exists:!!d,id,data:()=>d}); }).catch(e=>err&&err(Object.assign(e,{code:e.code||'load_failed'}))); return ()=>{ docSubs[k]=docSubs[k].filter(x=>x!==cb); }; }
+  }; }
+  const db = {
+    collection(coll){ return {
+      doc:id=>docRef(coll,id),
+      onSnapshot(cb,err){ (subs[coll]=subs[coll]||[]).push(cb); load(coll).then(()=>{ live(); cb(snapOf(coll)); }).catch(e=>err&&err(Object.assign(e,{code:e.code||'load_failed'}))); return ()=>{ subs[coll]=subs[coll].filter(x=>x!==cb); }; },
+      async get(){ await load(coll); return snapOf(coll); }
+    }; },
+    doc(path){ const {coll,id}=splitPath(path); return docRef(coll,id); },
+    // Viele Datensätze in EINER Anweisung speichern (ganz oder gar nicht)
+    async batchSet(coll,rows){ const list=rows.map(r=>({coll,id:r.id,data:stripDel(JSON.parse(JSON.stringify(r.data)))})); list.forEach(r=>{ pend[coll+'/'+r.id]=(pend[coll+'/'+r.id]||0)+1; });
+      let error; try{ ({error}=await sb.from('docs').upsert(list)); } finally{ list.forEach(r=>{ pend[coll+'/'+r.id]--; }); }
+      if(error) throw Object.assign(new Error(error.message),{code:error.code||'write_failed'});
+      const c=(cache[coll]=cache[coll]||new Map()); list.forEach(r=>c.set(r.id,r.data)); emit(coll); list.slice(0,40).forEach(r=>ping(coll,r.id)); },
+    // Viele Datensätze löschen – Reihenfolge wird eingehalten (z. B. erst Plätze, dann Regal), Pakete à 250
+    async batchDel(coll,ids){ for(let i=0;i<ids.length;i+=250){ const part=ids.slice(i,i+250); const {error}=await sb.from('docs').delete().eq('coll',coll).in('id',part); if(error) throw Object.assign(new Error(error.message),{code:error.code||'write_failed'}); if(cache[coll]) part.forEach(id=>cache[coll].delete(id)); }
+      emit(coll); ids.slice(0,40).forEach(id=>ping(coll,id,true)); }
+  };
+
+  /* ---------- Angemeldete Person ---------- */
+  const user = {
+    async me(){ return { id: session.user.id, name: session.user.email, email: session.user.email }; },
+    async id(){ return session.user.id; },
+    isOwner(){ return false; }, canEdit(){ return true; }, can(){ return true; },
+    async profiles(ids){ const o={}; (ids||[]).forEach(i=>o[i]={id:i,name:''}); return o; }
+  };
+
+  /* ---------- Dateien (Supabase Storage, privat) ---------- */
+  const extOf = (n,t) => { const m=String(n||'').match(/\.[a-z0-9]{2,5}$/i); if(m) return m[0].toLowerCase(); return {'application/pdf':'.pdf','image/jpeg':'.jpg','image/png':'.png','image/webp':'.webp'}[t]||''; };
+  const assets = {
+    async upload(blob,opts){ const type=(opts&&opts.type)||blob.type||'application/octet-stream'; if(blob.size>20*1024*1024) throw Object.assign(new Error('zu groß'),{code:'too_large'});
+      const id=(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2)).replace(/-/g,'')+extOf(blob.name,type);
+      const {error}=await sb.storage.from(BUCKET).upload(id,blob,{contentType:type,upsert:false}); if(error) throw Object.assign(new Error(error.message),{code:'upload_failed'});
+      return { id, url:'/_blob/'+id, sizeBytes:blob.size, contentType:type }; },
+    async list(){ const {data}=await sb.storage.from(BUCKET).list('',{limit:1000}); return { assets:(data||[]).map(f=>({id:f.name,url:'/_blob/'+f.name,sizeBytes:(f.metadata||{}).size,contentType:(f.metadata||{}).mimetype})), usage:{} }; },
+    async delete(id){ await sb.storage.from(BUCKET).remove([id]); }
+  };
+  // Links „/_blob/<id>“ der App auf signierte Supabase-Links umleiten
+  async function signed(id){ const {data,error}=await sb.storage.from(BUCKET).createSignedUrl(id,3600); if(error) throw error; return data.signedUrl; }
+  document.addEventListener('click',async e=>{ const a=e.target.closest&&e.target.closest('a[href^="/_blob/"]'); if(!a) return; e.preventDefault(); e.stopImmediatePropagation();
+    const w=window.open('about:blank','_blank'); try{ const u=await signed(decodeURIComponent(a.getAttribute('href').slice(7))); if(w) w.location=u; else location.href=u; }catch(err){ if(w) w.close(); alert('Datei konnte nicht geöffnet werden.'); } },true);
+  const origFetch=window.fetch.bind(window);
+  window.fetch=async(input,init)=>{ const u=typeof input==='string'?input:input&&input.url; if(u&&u.startsWith('/_blob/')) return origFetch(await signed(decodeURIComponent(u.slice(7))),init); return origFetch(input,init); };
+
+  /* ---------- KI über die Supabase-Funktion „claude“ ---------- */
+  const b64 = blob => new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(String(r.result).split(',')[1]); r.onerror=rej; r.readAsDataURL(blob); });
+  async function ask(input,opts){ opts=opts||{};
+    const messages=typeof input==='string'?[{role:'user',content:input}]:input;
+    const images=[]; for(const b of (opts.images||[]).slice(0,8)) images.push({type:b.type||'image/jpeg',data:await b64(b)});
+    const {data,error}=await sb.functions.invoke(AI_FN,{body:{messages,tier:opts.modelTier||'default',images}});
+    if(error){ const st=error.context&&error.context.status; throw Object.assign(new Error(error.message),{code:st===429?'rate_limited':st===401?'not_granted':'unavailable'}); }
+    const text=String(data&&data.text||''); if(opts.onText) try{ opts.onText({text,delta:text}); }catch(e){}
+    return { text, truncated: !!(data&&data.truncated) }; }
+  const sample = Object.assign(ask, {
+    async json(input,opts){ const r=await ask(input,opts); const t=r.text.replace(/^```(?:json)?\s*|\s*```$/g,'').trim(); const s=t.indexOf('{')>=0&&(t.indexOf('[')<0||t.indexOf('{')<t.indexOf('['))?t.slice(t.indexOf('{'),t.lastIndexOf('}')+1):t.slice(t.indexOf('['),t.lastIndexOf(']')+1);
+      try{ return JSON.parse(s); }catch(e){ throw Object.assign(new Error('Antwort war kein JSON'),{code:'bad_json',text:r.text}); } },
+    async limits(){ return { images:true }; }
+  });
+
+  window.claude = { async use(name){ await ready;
+    if(name==='db') return db; if(name==='user') return user; if(name==='assets') return assets; if(name==='sample') return AI_ON?sample:null; return null; } };
+})();
+
+</script>
 <script>
 /* ========== Stammdaten aus den Vorlagen ========== */
 /* Vorlagen liegen seit 12/2026 auf OneDrive (vorher HiDrive): Projektvorlage „PRO\Vorlage PV“ */
@@ -5234,7 +5234,7 @@ queueMicrotask(()=>{ Object.assign(A,{
 const ORD_SORT={sup:o=>String(o.supplier||'').trim().toLowerCase(),proj:o=>String(projName(o.pid)||'').toLowerCase(),art:o=>String(((o.items||[]).find(i=>String(i.art||'').trim())||{}).art||'').toLowerCase(),ord:o=>o.ordered||'',dl:o=>o.delivery||'',st:o=>orderState(o).k};
 const ordSortGet=()=>{ if(!UI.ordSort){ try{ UI.ordSort=JSON.parse(lsGet('sonnenplan-ordsort')||'null')||{k:'',dir:1}; }catch(e){ UI.ordSort={k:'',dir:1}; } } return UI.ordSort; };
 // Retouren: Ware geht an den Lieferanten zurück. Je Bestellung eine Liste o.returns = [{id,date,by,st,why,rma,lines:[{art,artNr,unit,qty}]}]
-const RET_ST={angemeldet:'Angemeldet',unterwegs:'Zurückgeschickt',gutgeschrieben:'Gutgeschrieben'};
+const RET_ST={angemeldet:'Angemeldet',akzeptiert:'Retoure akzeptiert',unterwegs:'Zurückgeschickt',gutgeschrieben:'Gutschrift erstellt'};
 const retOpen=o=>(o.returns||[]).filter(r=>r.st!=='gutgeschrieben');
 const retAllOpen=()=>arr('orders').reduce((n,o)=>n+retOpen(o).length,0);
 const retCan=o=>mayWrite('orders')&&((o.items||[]).some(i=>+i.recv>0)||(o.returns||[]).length>0);
@@ -5896,7 +5896,9 @@ function ordDet(r){ const c=ordCost(r); if(!c.q||!c.p) return ''; const u=esc(r.
   return [`Stückpreis <b>${nf(c.p,c.p<10?4:2).replace(/(,\d\d\d*?)0+$/,'$1')} €</b>`, c.mk?`Warenwert ${nf(c.ww,2)} €`:'', c.mk?`Metallkosten ${nf(c.mk,2)} €`:'', `Positionswert netto <b>${nf(c.net,2)} €</b>`, `brutto (19 %) ${nf(c.gross,2)} €`, pe?`PE ${nf(pe,2)} € / ${nf(pq,0)} ${u}`:'', li?`Listenpreis ${nf(li,2)} €${pq>1?' / '+nf(pq,0)+' '+u:''}`:'', ordRetTxt(r)].filter(Boolean).join(' · '); }
 // Gutgeschriebene Retouren zu dieser Position (aus der gerade geöffneten Bestellung)
 function ordRetOf(r){ const o=CUR_ORDER; if(!o) return {q:0,v:0}; let q=0,v=0; retCredited(o).forEach(R=>(R.lines||[]).forEach(l=>{ if(ordItemHit([r],l)){ q+=+l.qty||0; v+=l.price!=null&&l.price!==''?(+l.qty||0)*+l.price:(+l.qty||0)*ordN(r.price); } })); return {q,v:Math.round(v*100)/100}; }
-function ordRetTxt(r){ const x=ordRetOf(r); return x.q?`<span class="ord-ret">↩ ${nf(x.q,2).replace(/,00$/,'')} ${esc(r.unit||'Stk')} gutgeschrieben${x.v?' · −'+nf(x.v,2)+' €':''}</span>`:''; }
+function ordRetTxt(r){ const x=ordRetOf(r), u=esc(r.unit||'Stk'), q=v=>nf(v,2).replace(/,00$/,'');
+  const open=CUR_ORDER?(CUR_ORDER.returns||[]).filter(R=>R.st!=='gutgeschrieben').map(R=>{ const n=(R.lines||[]).filter(l=>ordItemHit([r],l)).reduce((s,l)=>s+(+l.qty||0),0); return n?`<span class="ord-retw">↩ ${q(n)} ${u} ${esc(RET_ST[R.st]||R.st)} – noch nicht abgezogen</span>`:''; }).filter(Boolean):[];
+  return [x.q?`<span class="ord-ret">↩ ${q(x.q)} ${u} Gutschrift erstellt${x.v?' · −'+nf(x.v,2)+' €':''}</span>`:'',...open].filter(Boolean).join(' · '); }
 function ordTot(rows){ let ww=0,mk=0,net=0,n=0; rows.forEach(r=>{ const c=ordCost(r); if(c.q&&c.p){ ww+=c.ww; mk+=c.mk; net+=c.net; n++; } }); if(!n) return '';
   const gs=CUR_ORDER?Math.round(retCredited(CUR_ORDER).reduce((s,R)=>s+(R.lines||[]).reduce((t,l)=>t+retLineVal({items:rows},l),0),0)*100)/100:0, net2=Math.round((net-gs)*100)/100, vat=Math.round(net2*ORD_VAT*100)/100;
   return `<span class="ord-tot">${mk?`<span>Warenwert ${nf(ww,2)} €</span><span>Metallkosten ${nf(mk,2)} €</span>`:''}${gs?`<span>Bestellt netto ${nf(net,2)} €</span><span class="ord-ret">↩ Gutschrift −${nf(gs,2)} €</span>`:''}<span>Summe netto${gs?' nach Gutschrift':''}: <b>${nf(net2,2)} €</b></span><span>MwSt. 19 %: ${nf(vat,2)} €</span><span>Summe brutto: <b>${nf(net2+vat,2)} €</b></span></span>`; }
@@ -5949,18 +5951,18 @@ const ordIsCredit=(mail,r)=>/gutschrift|retour|rückgabe|rücksend/i.test(String
 const crSupKey=from=>{ const s=String(from||''), nm=s.replace(/<[^>]*>|\S+@\S+/g,'').replace(/["']/g,'').trim(); if(nm&&!/^retour|^service|^info|^noreply/i.test(nm)) return nm; const d=(s.match(/@([\w.-]+)/)||[])[1]||''; return d.split('.').slice(-2,-1)[0]||nm; };
 const ordCl=s=>String(s||'').replace(/\b(gmbh|mbh|ag|kg|co|ug|ohg|se|e\.?\s?k\.?|deutschland|region|west|ost|nord|süd)\b|&/gi,' ');
 function parseCreditLocal(mail){ const t=String(mail&&mail.text||'').replace(/\r/g,''), head=String(mail&&mail.subject||'')+'\n'+t, items=[];
-  const L=t.split('\n').map(l=>l.replace(/\t/g,'  ').replace(/ /g,' ').trim()), isNr=s=>/^\d{5,}[\w\-./]*$/.test(s), isQ=s=>/^\d+(?:[.,]\d+)?(?:\s*[A-Za-zäöü.]{1,8})?$/.test(s);
+  const L=t.split('\n').map(l=>l.replace(/<[^>\s]*>/g,' ').replace(/\t/g,'  ').replace(/ /g,' ').trim()), isNr=s=>/^\d{5,}[\w\-./]*$/.test(s), isQ=s=>/^\d+(?:[.,]\d+)?(?:\s*[A-Za-zäöü.]{1,8})?$/.test(s);
   for(let k=0;k<L.length;k++){ const l=L[k]; if(!l||/^(artikel|menge|hersteller|pos)/i.test(l)) continue;
     const cells=l.split(/ {2,}/).map(c=>c.trim()).filter(Boolean);
     // Tabellenzeile in einer Zeile: „0343002  Klauke 372R10 …  60.0“
-    if(cells.length>=3&&isNr(cells[0])&&isQ(cells[cells.length-1])){ const q=cells[cells.length-1].match(/^([\d.,]+)\s*(.*)$/); items.push({artNr:cells[0],art:cells.slice(1,-1).sort((a,b)=>b.length-a.length)[0],qty:deNum(q[1]),unit:unitOf(q[2])}); continue; }
+    { const ix=cells.findIndex(isNr); if(ix>=0&&cells.length-ix>=3&&isQ(cells[cells.length-1])){ const q=cells[cells.length-1].match(/^([\d.,]+)\s*(.*)$/); items.push({artNr:cells[ix],art:cells.slice(ix+1,-1).sort((a,b)=>b.length-a.length)[0],qty:deNum(q[1]),unit:unitOf(q[2])}); continue; } }
     const m=l.replace(/\s+/g,' ').match(/^(?:\d{1,3}\s+)?(\d{5,}[\w\-./]*)\s+(.{3,}?)\s+(\d+(?:[.,]\d+)?)\s*([A-Za-zäöü.]{0,8})$/); if(m){ items.push({artNr:m[1],art:m[2],qty:deNum(m[3]),unit:unitOf(m[4])}); continue; }
     // Jede Zelle eine eigene Zeile (Outlook-Kopie): Nummer ⏎ [Hersteller ⏎] Bezeichnung ⏎ Menge
     if(isNr(l)){ const nx=[]; for(let j=k+1;j<L.length&&nx.length<4;j++){ if(L[j]) nx.push(L[j]); if(nx.length&&isQ(L[j])) break; } const qi=nx.findIndex(isQ); if(qi>0){ const q=nx[qi].match(/^([\d.,]+)\s*(.*)$/); items.push({artNr:l,art:nx.slice(0,qi).sort((a,b)=>b.length-a.length)[0],qty:deNum(q[1]),unit:unitOf(q[2])}); k+=nx.length; } } }
   const g=rx=>(head.match(rx)||[])[1]||'', dm=g(/\b(?:v\.|vom)\s*(\d{1,2}\.\d{1,2}\.\d{4})/i).split('.');
   return {items:items.filter(i=>i.art&&i.qty>0).map(i=>({...i,art:String(i.art).slice(0,200),mfr:'',price:null})),
     rma:g(/(?:Rückgabe|Retoure|Rücksendung|RMA)[-\s]*(?:nr\.?|nummer)?\s*:?\s*(\d{4,})/i), gs:g(/(?:Referenz|Gutschrift(?:s-?nr\.?|s?nummer)?)\s*:?\s*(\d{5,})/i),
-    date:dm.length===3?`${dm[2]}-${dm[1].padStart(2,'0')}-${dm[0].padStart(2,'0')}`:'', supplier:crSupKey(mail&&mail.from)}; }
+    st:/gutschrift\s+(?:wurde\s+)?erstellt|eine\s+gutschrift|gutgeschrieben|gutschrift/i.test(head)?'gutgeschrieben':/akzeptiert|genehmigt|freigegeben|bestätigt/i.test(head)?'akzeptiert':/eingegangen|erhalten|versendet|abgeholt|unterwegs/i.test(head)?'unterwegs':'angemeldet', date:dm.length===3?`${dm[2]}-${dm[1].padStart(2,'0')}-${dm[0].padStart(2,'0')}`:'', supplier:crSupKey(mail&&mail.from)}; }
 const ordItemHit=(its,i)=>(its||[]).find(y=>normNr(i.artNr)&&normNr(y.artNr)===normNr(i.artNr))||(its||[]).find(y=>!nrClash(i,y)&&simWords(y.art,i.art)>=0.7);
 function ordCreditFind(cr,selfId){ const all=arr('orders').filter(x=>x.id!==selfId&&x.status!=='storniert'&&x.appr!=='storno');
   const same=k=>v=>all.find(x=>(x.returns||[]).some(r=>r[k]&&normNr(r[k])===normNr(v)));
@@ -5972,31 +5974,39 @@ function ordCreditFind(cr,selfId){ const all=arr('orders').filter(x=>x.id!==self
 // Gutgeschriebener Wert je Bestellung bzw. Position (Menge × EP der Bestellung, falls der Beleg keinen Preis nennt)
 const retLineVal=(o,l)=>{ const p=l.price!=null&&l.price!==''?+l.price:+((ordItemHit(o.items,l)||{}).price)||0; return Math.round((+l.qty||0)*p*100)/100; };
 const retCredited=o=>(o&&o.returns||[]).filter(r=>r.st==='gutgeschrieben');
+const RET_RANK={angemeldet:1,akzeptiert:2,unterwegs:3,gutgeschrieben:4};
 async function ordCreditApply(o,cr,isNew){
+  const st=cr.st||'gutgeschrieben', isGs=st==='gutgeschrieben', KIND=isGs?'Gutschrift wurde erstellt':st==='akzeptiert'?'Retoure wurde akzeptiert':st==='unterwegs'?'Retoure zurückgeschickt':'Retoure angemeldet';
   let t=!isNew&&S.orders[o.id]&&cr.items.some(i=>ordItemHit(o.items,i))?S.orders[o.id]:null, how='';
   if(!t){ const m=ordCreditFind(cr,isNew?o.id:''); t=m.hit||null; if(!t&&m.ask&&m.ask.length){ const id=await ordPickSheet(m.ask,'gs'); t=id?S.orders[id]:null; how=t?' (ausgewählt)':''; } }
+  // Nichts passt über die Artikel: Bestellungen beim selben Lieferanten zur Auswahl anbieten, statt eine neue Bestellung anzulegen
+  if(!t&&cr.supplier){ const sup=arr('orders').filter(x=>x.supplier&&x.status!=='storniert'&&x.appr!=='storno'&&simWords(ordCl(x.supplier),ordCl(cr.supplier))>=0.5).sort((a,b)=>String(b.ordered||'').localeCompare(String(a.ordered||''))).slice(0,6);
+    if(sup.length){ const id=await ordPickSheet(sup,'gs'); t=id?S.orders[id]:null; how=t?' (ausgewählt)':''; } }
   const what=cr.items.map(i=>qn(+i.qty)+' '+(i.unit||'Stk')+' '+i.art).join(', ');
-  // Keine Ursprungsbestellung gefunden: wenigstens Lieferant und bestellende Firma aus der letzten Bestellung beim selben Lieferanten vorbelegen
-  if(!t&&isNew&&cr.supplier){ const prev=arr('orders').filter(x=>x.supplier&&simWords(ordCl(x.supplier),ordCl(cr.supplier))>=0.5).sort((a,b)=>String(b.ordered||'').localeCompare(String(a.ordered||'')))[0];
-    if(prev){ if(!o.supplier) o.supplier=prev.supplier; if(!o.buyer&&prev.buyer) o.buyer=prev.buyer; } }
-  if(!t) return {o,res:`<b>Erkannt: Gutschrift / Retoure</b><br>${esc(what||'keine Positionen gelesen')}<br>${esc(cr.items.length?'Keine Bestellung mit diesen Artikeln gefunden. Bitte die ursprüngliche Bestellung öffnen und die Mail dort hineinziehen – Projekt, Lieferant und Firma kommen dann aus der Bestellung.':'Positionen konnten nicht gelesen werden.')}`,info:'Gutschrift erkannt, aber keiner Bestellung zugeordnet.'};
+  if(!t) return {o,title:'Retoure / Gutschrift – keiner Bestellung zugeordnet',res:`<b>Erkannt: ${esc(KIND)}</b><br>${esc(what||'keine Positionen gelesen')}<br>${esc(cr.items.length?'Keine passende Bestellung gefunden. Bitte die ursprüngliche Bestellung öffnen und die Mail dort hineinziehen – Projekt, Lieferant und Firma kommen dann aus der Bestellung. Dieses Formular nicht als neue Bestellung speichern.':'Positionen konnten nicht gelesen werden. Bitte die ursprüngliche Bestellung öffnen und die Retoure dort über „↩ Retoure“ eintragen.')}`,info:KIND+' erkannt, aber keiner Bestellung zugeordnet.'};
   const n=clone(t); n.docs=(n.docs||[]).concat((o.docs||[]).filter(d=>!(n.docs||[]).some(x=>x.id===d.id||d.fp&&x.fp===d.fp))); n.returns=n.returns||[];
-  if(cr.gs&&n.returns.some(r=>r.st==='gutgeschrieben'&&normNr(r.gs)===normNr(cr.gs))){ put('orders',n); return {o:n,saved:1,res:`<b>Gutschrift ${esc(cr.gs)} ist schon gebucht</b><br>${esc('Bestellung '+[n.supplier,n.no].filter(Boolean).join(' '))}: nichts doppelt abgezogen.`,info:'Diese Gutschrift ist schon gebucht.'}; }
+  const head=esc('Ursprüngliche Bestellung: '+[n.supplier,n.no,n.ordered?'vom '+fmtD(n.ordered):'',n.pid?'Projekt '+projName(n.pid):'',n.buyer?'über '+firmCanon(n.buyer):''].filter(Boolean).join(' · ')), ttl='Retoure / Gutschrift · '+[n.supplier,n.no].filter(Boolean).join(' ');
+  if(isGs&&cr.gs&&n.returns.some(r=>r.st==='gutgeschrieben'&&normNr(r.gs)===normNr(cr.gs))){ put('orders',n); return {o:n,saved:1,title:ttl,res:`<b>Gutschrift ${esc(cr.gs)} ist schon gebucht</b><br>${head}<br>Nichts doppelt abgezogen.`,info:'Diese Gutschrift ist schon gebucht.'}; }
   const lines=cr.items.map(i=>{ const it=ordItemHit(n.items,i); return {art:it?it.art:i.art,artNr:i.artNr||(it&&it.artNr)||'',unit:(it&&it.unit)||i.unit||'Stk',qty:+i.qty||0,...(i.price!=null&&i.price!==''?{price:+i.price}:{})}; });
-  let ret=cr.rma?n.returns.find(r=>normNr(r.rma)===normNr(cr.rma)):null;
-  if(ret) Object.assign(ret,{st:'gutgeschrieben',stAt:TODAY(),stBy:meK(),gs:cr.gs||ret.gs||'',lines});
-  else n.returns.push(ret={id:uid(),date:cr.date||TODAY(),by:meK(),st:'gutgeschrieben',stAt:TODAY(),why:'Gutschrift vom Lieferanten',rma:cr.rma||'',gs:cr.gs||'',lines});
-  put('orders',n); const val=lines.reduce((s,l)=>s+retLineVal(n,l),0), miss=lines.filter(l=>!ordItemHit(n.items,l)).map(l=>l.art);
-  return {o:n,saved:1,info:'Gutschrift gebucht und von der Bestellung abgezogen'+(val?': −'+nf(val,2)+' € netto.':'.'),
-    res:`<b>Erkannt: Gutschrift / Retoure – gebucht${esc(how)}</b><br>${esc('Ursprüngliche Bestellung: '+[n.supplier,n.no,n.ordered?'vom '+fmtD(n.ordered):'',n.pid?'Projekt '+projName(n.pid):'',n.buyer?'über '+firmCanon(n.buyer):''].filter(Boolean).join(' · '))}<br>${esc([cr.rma?'Rückgabe '+cr.rma:'',cr.gs?'Gutschrift/Referenz '+cr.gs:'',cr.date?'vom '+fmtD(cr.date):''].filter(Boolean).join(' · '))}<ul>${lines.map(l=>`<li>${esc(qn(l.qty)+' '+l.unit+' '+l.art)}${retLineVal(n,l)?' · −'+esc(nf(retLineVal(n,l),2))+' €':' · <i>kein Preis in der Bestellung</i>'}</li>`).join('')}</ul>${val?`<b>Abzug: −${esc(nf(val,2))} € netto</b>`:''}${miss.length?`<br><span class="small">${esc('Nicht in der Bestellung gefunden: '+miss.join(', '))}</span>`:''}`}; }
+  // Dieselbe Retoure wiederfinden: Rückgabe-Nr., Gutschrift-Nr. oder gleiche Artikel und Mengen (ohne widersprechende Nummer)
+  const sameLines=r=>(r.lines||[]).length===lines.length&&lines.every(l=>(r.lines||[]).some(x=>(normNr(x.artNr)&&normNr(x.artNr)===normNr(l.artNr)||simWords(x.art,l.art)>=0.7)&&+x.qty===+l.qty));
+  let ret=(cr.rma&&n.returns.find(r=>normNr(r.rma)===normNr(cr.rma)))||(cr.gs&&n.returns.find(r=>r.gs&&normNr(r.gs)===normNr(cr.gs)))||(lines.length&&n.returns.find(r=>sameLines(r)&&!(cr.rma&&r.rma&&normNr(r.rma)!==normNr(cr.rma))&&!(cr.gs&&r.gs&&normNr(r.gs)!==normNr(cr.gs))))||null, kept=false;
+  if(ret&&cr.rma&&!ret.rma) ret.rma=cr.rma;
+  if(ret){ if((RET_RANK[ret.st]||0)>(RET_RANK[st]||0)) kept=true; else Object.assign(ret,{st,stAt:TODAY(),stBy:meK()}); if(cr.gs) ret.gs=cr.gs; if(lines.length&&!kept) ret.lines=lines; }
+  else n.returns.push(ret={id:uid(),date:cr.date||TODAY(),by:meK(),st,stAt:TODAY(),why:isGs?'Gutschrift vom Lieferanten':'Retoure beim Lieferanten angemeldet',rma:cr.rma||'',gs:cr.gs||'',lines});
+  put('orders',n); const L2=ret.lines||lines, val=L2.reduce((s,l)=>s+retLineVal(n,l),0), miss=L2.filter(l=>!ordItemHit(n.items,l)).map(l=>l.art), done=ret.st==='gutgeschrieben';
+  return {o:n,saved:1,title:ttl,info:kept?'Retoure ist schon weiter (Status '+RET_ST[ret.st]+'), nichts zurückgestellt.':done?'Gutschrift gebucht und von der Bestellung abgezogen'+(val?': −'+nf(val,2)+' € netto.':'.'):'Retoure an der Bestellung eingetragen ('+RET_ST[ret.st]+'). Abgezogen wird, sobald die Gutschrift kommt.',
+    res:`<b>Erkannt: ${esc(KIND)} – an der ursprünglichen Bestellung eingetragen${esc(how)}</b><br>${head}<br>${esc([cr.rma?'Rückgabe '+cr.rma:'',ret.gs?'Gutschrift/Referenz '+ret.gs:'',cr.date?'vom '+fmtD(cr.date):'','Status: '+RET_ST[ret.st]].filter(Boolean).join(' · '))}<ul>${L2.map(l=>`<li>${esc(qn(l.qty)+' '+l.unit+' '+l.art)}${retLineVal(n,l)?(done?' · −':' · Wert ')+esc(nf(retLineVal(n,l),2))+' €':' · <i>kein Preis in der Bestellung</i>'}</li>`).join('')}</ul>${val?(done?`<b>Abzug: −${esc(nf(val,2))} € netto</b>`:`<span class="small">${esc('Noch nicht abgezogen – das passiert mit der Gutschrift (Wert '+nf(val,2)+' € netto).')}</span>`):''}${miss.length?`<br><span class="small">${esc('Nicht in der Bestellung gefunden: '+miss.join(', '))}</span>`:''}`}; }
+let ORD_TITLE=''; // Überschrift fürs nächste Bestellformular (z. B. „Retoure / Gutschrift“ statt „Neue Bestellung“)
 function orderForm(o,pre,forceNew){
-  const mailRes=ORD_MAIL_RES; ORD_MAIL_RES='';
+  const mailRes=ORD_MAIL_RES; ORD_MAIL_RES=''; const ttlX=ORD_TITLE; ORD_TITLE='';
   const isNew=forceNew!=null?forceNew:!o; o=o?clone(o):{id:uid(),status:'bestellt',ordered:TODAY(),items:[],receipts:[],docs:[],...(pre||{})};
   if(isNew&&!o.otype) o.otype=o.status==='entwurf'||!ordNoAppr()?'entwurf':'bestellt';
   if(!o.delivered){ const lr=(o.receipts||[]).map(x=>x.date).filter(Boolean).sort().pop(); if(lr) o.delivered=lr; } // ältere Bestellungen: aus dem Wareneingang
   if(!o.orderedBy&&isNew&&ME) o.orderedBy=ME;
   CUR_ORDER=o; CUR_ORDER_NEW=isNew;
-  openSheet({title:isNew?'Neue Bestellung':'Bestellung bearbeiten',wide:1,value:o,fields:[
+  openSheet({title:ttlX||(isNew?'Neue Bestellung':'Bestellung bearbeiten'),wide:1,value:o,fields:[
+    ...((o.returns||[]).length&&!isNew?[{k:'retx',label:'Retouren',type:'html',html:`<div class="ord-rets">${o.returns.map(r=>`<div><span class="pill ${r.st==='gutgeschrieben'?'ok':'warn'}">↩ ${esc(RET_ST[r.st]||r.st)}</span> ${esc([r.rma?'Rückgabe '+r.rma:'',r.gs?'Gutschrift '+r.gs:'',fmtD(r.stAt||r.date)].filter(Boolean).join(' · '))}<span class="small muted"> · ${esc((r.lines||[]).map(l=>qn(+l.qty)+' '+(l.unit||'')+' '+l.art).join(', '))}</span></div>`).join('')}</div>`}]:[]),
     ...(ordWait(o)||o.appr==='storno'?[{k:'apprx',label:'Freigabe',type:'html',html:o.appr==='storno'?`<div class="banner">Storniert von ${esc(o.apprBy||'')}${o.stornoWhy?': '+esc(o.stornoWhy):''}</div>`:`<div class="banner">Wartet auf Freigabe durch HH / AvE.</div>`}]:[]),
     ...(isNew?[{k:'otype',label:'Art der Bestellung',type:'select',req:1,options:[['entwurf','Entwurf – noch nicht bestellt'+(ordNoAppr()?'':' (geht an HH / AvE zur Freigabe)')],['bestellt','Bereits beim Lieferanten bestellt']]}]:[]),
     ...(isNew&&!mailRes?[]:[{k:'mailz',label:'Tatsächliche Bestellung',type:'html',html:`<div class="ord-mz" id="ordMz"><b>📧 Bestell-Mail, AB, Lieferschein oder Rechnung hierher ziehen</b><div class="small muted">.msg-/.eml-Datei, PDF oder Foto. Die App erkennt die Belegart und füllt Nummer, Daten und Mengen passend aus, ein Lieferschein bucht die gelieferten Mengen. Aus Outlook: Mail zuerst auf den Desktop ziehen und die Datei hier ablegen.</div><div id="ordMzMsg" class="small" role="status"></div>${mailRes?`<div class="ord-res">${mailRes}</div>`:''}</div>`}]),
@@ -6547,7 +6557,7 @@ async function handleInvoice(file,mail,mailFile){
   const loc=mail?parseMailLocal(mail.text):null;
   // Gutschrift / Retoure: nicht als neue Bestellung lesen, sondern der ursprünglichen Bestellung abziehen
   if(mail&&ordIsCredit(mail)){ const cr=parseCreditLocal(mail); if(!cr.items.length&&SAMPLE){ try{ st('Claude liest die Gutschrift …'); const r=await extractInvoice(file,mailText); cr.items=(r.items||[]).map(i=>({artNr:i.artNr||'',art:i.art,qty:+i.qty||0,unit:i.unit||'Stk',price:i.price})).filter(i=>i.art&&i.qty>0); }catch(e){} }
-    const wasNew=CUR_ORDER_NEW, x=await ordCreditApply(o,cr,wasNew); st(''); closeSheet(); ORD_MAIL_RES=x.res; orderForm(x.o,null,x.saved?false:wasNew); toast(x.info); return; }
+    const wasNew=CUR_ORDER_NEW, x=await ordCreditApply(o,cr,wasNew); st(''); closeSheet(); ORD_MAIL_RES=x.res; ORD_TITLE=x.title||''; orderForm(x.o,null,x.saved?false:wasNew); toast(x.info); return; }
   if(loc){ loc.supplier=String(mail.from||'').replace(/<[^>]*>|\S+@\S+/g,'').replace(/["']/g,'').trim().split(/\s{2,}/)[0]||loc.supplier; loc.delivery=loc.delivery||''; }
   // lokale Erkennung nur nehmen, wenn sie plausibel ist (sonst Claude, falls verfügbar)
   const useLocal=loc&&loc.items.length&&(loc.structured||!file&&(!SAMPLE||loc.items.every(i=>i.art.length<=90)));
@@ -6558,7 +6568,7 @@ async function handleInvoice(file,mail,mailFile){
       // 1) Was ist das für ein Beleg? Davon hängt ab, was die Zahlen und Daten bedeuten.
       const kind=ordDocKind(r,mail), dv=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||'')?s:'', mailD=(()=>{ const x=mail&&mail.date?new Date(mail.date):null; return x&&!isNaN(x)?iso(x):''; })(), isReal=['best','ab','ls','re'].includes(kind);
       if(kind==='gs'){ const cr={items:(r.items||[]).map(i=>({artNr:i.artNr||'',art:i.art,qty:Math.abs(+i.qty||0),unit:i.unit||'Stk',price:i.price==null?null:Math.abs(+i.price)})).filter(i=>i.art&&i.qty>0),rma:'',gs:String(r.docNo||'').trim(),date:dv(r.date),supplier:r.supplier||crSupKey(mail&&mail.from)};
-        const wasNew=CUR_ORDER_NEW, x=await ordCreditApply(o,cr,wasNew); st(''); closeSheet(); ORD_MAIL_RES=x.res; orderForm(x.o,null,x.saved?false:wasNew); toast(x.info); return; }
+        const wasNew=CUR_ORDER_NEW, x=await ordCreditApply(o,cr,wasNew); st(''); closeSheet(); ORD_MAIL_RES=x.res; ORD_TITLE=x.title||''; orderForm(x.o,null,x.saved?false:wasNew); toast(x.info); return; }
       // 2) Bestellnummer: beim Lieferschein und bei der Rechnung ist die Belegnummer nicht die Bestellnummer
       const nr=String(r.orderNo||(['best','ab',''].includes(kind)?r.docNo:'')||'').trim();
       // 3) Neuer Beleg zu einer vorhandenen Bestellung mit derselben Nummer: keine zweite Bestellung anlegen
