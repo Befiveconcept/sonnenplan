@@ -2477,7 +2477,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13px}
 .lrow{display:grid;gap:6px;align-items:center}
 .lcalc{text-align:right;font-variant-numeric:tabular-nums;padding:6px 4px;color:var(--ink,inherit);white-space:nowrap}
 .ldet{grid-column:1/-1;margin:-2px 0 6px 4px;font-size:12px;font-variant-numeric:tabular-nums}.ldet:empty{display:none}
-.ord-tot{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px 16px}
+.ord-ret{color:var(--bad,#b42318);font-weight:600}.ord-tot{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px 16px}
 .lfoot{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.ltot{margin-left:auto;font-variant-numeric:tabular-nums;padding-right:40px}
 .lrow input,.lrow select{border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:6px 8px;width:100%;min-width:0}
 .lhead{font-size:11px;color:var(--muted);font-weight:600}
@@ -5239,7 +5239,7 @@ const retOpen=o=>(o.returns||[]).filter(r=>r.st!=='gutgeschrieben');
 const retAllOpen=()=>arr('orders').reduce((n,o)=>n+retOpen(o).length,0);
 const retCan=o=>mayWrite('orders')&&((o.items||[]).some(i=>+i.recv>0)||(o.returns||[]).length>0);
 function retSheet(id){ const o=S.orders[id]; if(!o) return; const its=(o.items||[]).filter(i=>String(i.art||'').trim()), R=o.returns||[];
-  const old=R.length?`<div class="sec-t" style="margin:0 0 6px">Bisherige Retouren</div>${R.map((r,j)=>`<div class="ret-old"><div><b>${fmtD(r.date)}</b> <span class="small muted">${esc([r.by,r.rma?'RMA '+r.rma:'',r.why].filter(Boolean).join(' · '))}</span><div class="small">${r.lines.map(l=>esc(nf(l.qty)+' '+(l.unit||'')+' '+l.art)).join('<br>')}</div></div><select class="inp" id="ret_s${j}" aria-label="Status der Retoure">${Object.entries(RET_ST).map(([k,l])=>`<option value="${k}" ${r.st===k?'selected':''}>${l}</option>`).join('')}</select></div>`).join('')}<div class="sec-t" style="margin:12px 0 6px">Neue Retoure</div>`:'';
+  const old=R.length?`<div class="sec-t" style="margin:0 0 6px">Bisherige Retouren</div>${R.map((r,j)=>`<div class="ret-old"><div><b>${fmtD(r.date)}</b> <span class="small muted">${esc([r.by,r.rma?'RMA '+r.rma:'',r.gs?'Gutschrift '+r.gs:'',r.why].filter(Boolean).join(' · '))}</span><div class="small">${r.lines.map(l=>esc(nf(l.qty)+' '+(l.unit||'')+' '+l.art)).join('<br>')}</div></div><select class="inp" id="ret_s${j}" aria-label="Status der Retoure">${Object.entries(RET_ST).map(([k,l])=>`<option value="${k}" ${r.st===k?'selected':''}>${l}</option>`).join('')}</select></div>`).join('')}<div class="sec-t" style="margin:12px 0 6px">Neue Retoure</div>`:'';
   openSheet({title:'Retoure · '+(o.supplier||'Lieferant'),wide:1,html:`<div class="fld full">${old}
     <div class="ret-list">${its.map((i,k)=>`<label class="ret-row"><input type="checkbox" class="ck" id="ret_c${k}"><span>${esc(artFull(i))}${i.artNr?` <span class="small muted">${esc(i.artNr)}</span>`:''}<span class="small muted"> · bestellt ${nf(+i.qty||0)}, geliefert ${nf(+i.recv||0)}</span></span><input class="inp" type="number" min="0" step="any" id="ret_q${k}" value="${+i.recv||+i.qty||1}" aria-label="Menge zurück"><span class="small">${esc(i.unit||'Stk')}</span></label>`).join('')||'<div class="empty">Keine Positionen.</div>'}</div>
     <div class="grid2" style="margin-top:8px"><label class="info-f"><span>Grund</span><input class="inp" id="ret_why" placeholder="z. B. falsch geliefert, beschädigt, zu viel bestellt"></label><label class="info-f"><span>Retouren-Nr. (RMA) vom Lieferanten</span><input class="inp" id="ret_rma"></label></div>
@@ -5893,9 +5893,13 @@ const ORDER_COLS=[{k:'qty',label:'Menge',type:'number',w:'64px'},{k:'unit',label
 const ORD_VAT=0.19, ordN=v=>{ const n=+String(v??'').replace(',','.'); return isNaN(n)?0:n; };
 function ordCost(r){ const q=ordN(r.qty), p=ordN(r.price), mk=Math.round(q*ordN(r.mkE)*100)/100, net=Math.round(q*p*100)/100; return {q,p,mk,net,ww:Math.round((net-mk)*100)/100,gross:Math.round(net*(1+ORD_VAT)*100)/100}; }
 function ordDet(r){ const c=ordCost(r); if(!c.q||!c.p) return ''; const u=esc(r.unit||'Stk'), pe=ordN(r.pe), pq=ordN(r.peQ)||1, li=ordN(r.list);
-  return [`Stückpreis <b>${nf(c.p,c.p<10?4:2).replace(/(,\d\d\d*?)0+$/,'$1')} €</b>`, c.mk?`Warenwert ${nf(c.ww,2)} €`:'', c.mk?`Metallkosten ${nf(c.mk,2)} €`:'', `Positionswert netto <b>${nf(c.net,2)} €</b>`, `brutto (19 %) ${nf(c.gross,2)} €`, pe?`PE ${nf(pe,2)} € / ${nf(pq,0)} ${u}`:'', li?`Listenpreis ${nf(li,2)} €${pq>1?' / '+nf(pq,0)+' '+u:''}`:''].filter(Boolean).join(' · '); }
-function ordTot(rows){ let ww=0,mk=0,net=0,n=0; rows.forEach(r=>{ const c=ordCost(r); if(c.q&&c.p){ ww+=c.ww; mk+=c.mk; net+=c.net; n++; } }); if(!n) return ''; const vat=Math.round(net*ORD_VAT*100)/100;
-  return `<span class="ord-tot">${mk?`<span>Warenwert ${nf(ww,2)} €</span><span>Metallkosten ${nf(mk,2)} €</span>`:''}<span>Summe netto: <b>${nf(net,2)} €</b></span><span>MwSt. 19 %: ${nf(vat,2)} €</span><span>Summe brutto: <b>${nf(net+vat,2)} €</b></span></span>`; }
+  return [`Stückpreis <b>${nf(c.p,c.p<10?4:2).replace(/(,\d\d\d*?)0+$/,'$1')} €</b>`, c.mk?`Warenwert ${nf(c.ww,2)} €`:'', c.mk?`Metallkosten ${nf(c.mk,2)} €`:'', `Positionswert netto <b>${nf(c.net,2)} €</b>`, `brutto (19 %) ${nf(c.gross,2)} €`, pe?`PE ${nf(pe,2)} € / ${nf(pq,0)} ${u}`:'', li?`Listenpreis ${nf(li,2)} €${pq>1?' / '+nf(pq,0)+' '+u:''}`:'', ordRetTxt(r)].filter(Boolean).join(' · '); }
+// Gutgeschriebene Retouren zu dieser Position (aus der gerade geöffneten Bestellung)
+function ordRetOf(r){ const o=CUR_ORDER; if(!o) return {q:0,v:0}; let q=0,v=0; retCredited(o).forEach(R=>(R.lines||[]).forEach(l=>{ if(ordItemHit([r],l)){ q+=+l.qty||0; v+=l.price!=null&&l.price!==''?(+l.qty||0)*+l.price:(+l.qty||0)*ordN(r.price); } })); return {q,v:Math.round(v*100)/100}; }
+function ordRetTxt(r){ const x=ordRetOf(r); return x.q?`<span class="ord-ret">↩ ${nf(x.q,2).replace(/,00$/,'')} ${esc(r.unit||'Stk')} gutgeschrieben${x.v?' · −'+nf(x.v,2)+' €':''}</span>`:''; }
+function ordTot(rows){ let ww=0,mk=0,net=0,n=0; rows.forEach(r=>{ const c=ordCost(r); if(c.q&&c.p){ ww+=c.ww; mk+=c.mk; net+=c.net; n++; } }); if(!n) return '';
+  const gs=CUR_ORDER?Math.round(retCredited(CUR_ORDER).reduce((s,R)=>s+(R.lines||[]).reduce((t,l)=>t+retLineVal({items:rows},l),0),0)*100)/100:0, net2=Math.round((net-gs)*100)/100, vat=Math.round(net2*ORD_VAT*100)/100;
+  return `<span class="ord-tot">${mk?`<span>Warenwert ${nf(ww,2)} €</span><span>Metallkosten ${nf(mk,2)} €</span>`:''}${gs?`<span>Bestellt netto ${nf(net,2)} €</span><span class="ord-ret">↩ Gutschrift −${nf(gs,2)} €</span>`:''}<span>Summe netto${gs?' nach Gutschrift':''}: <b>${nf(net2,2)} €</b></span><span>MwSt. 19 %: ${nf(vat,2)} €</span><span>Summe brutto: <b>${nf(net2+vat,2)} €</b></span></span>`; }
 // Zusätze (Versand, Fracht, Zuschläge …) sind keine Ware: stehen in der Bestellung, werden bei der Warenannahme nicht gebucht
 const EXTRA_RX=/versand|fracht|porto|transport|anlieferung|lieferkosten|zuschlag|mindermenge|maut|pfand|verpackung|palette(ntausch|ngebühr)|gebühr|bearbeitung|express|skonto|rabatt|nachlass/i;
 const markExtras=items=>items.map(i=>({...i,extra:i.extra||EXTRA_RX.test(String(i.art||''))}));
@@ -5921,12 +5925,12 @@ function ordFindMatch(r,selfId,nr,hint,kind){ const live=x=>x.id!==selfId&&x.sta
   const scored=cands.map(x=>{ const xi=(x.items||[]).filter(i=>String(i.art||'').trim()), hits=its.filter(i=>xi.some(y=>(normNr(i.artNr)&&normNr(i.artNr)===normNr(y.artNr))||(!nrClash(i,y)&&simWords(y.art,i.art)>=0.6))).length, base=Math.min(its.length,xi.length), share=base?hits/base:0, pj=r.projectId&&x.pid?(r.projectId===x.pid?0.3:-0.5):0; return {x,share,score:share+pj}; }).sort((a,b)=>b.score-a.score);
   const good=scored.filter(s=>s.share>=0.5&&s.score>=0.5); if(good.length===1||(good.length>1&&good[0].score-good[1].score>=0.25)) return {hit:good[0].x};
   return {ask:(good.length?good:scored).slice(0,6).map(s=>s.x)}; }
-function ordPickSheet(list,kind){ return new Promise(res=>{ ORD_PICK=''; const KN={ab:'Die Auftragsbestätigung',ls:'Der Lieferschein',re:'Die Rechnung'};
-  closeSheet(); openSheet({title:'Zu welcher Bestellung gehört das?',wide:1,saveLabel:'Neue Bestellung anlegen',html:`<div class="fld full"><div class="small muted" style="margin-bottom:8px">${esc(KN[kind]||'Der Beleg')} passt zum Lieferanten, aber nicht eindeutig zu einer Bestellung.</div>${list.map(o=>`<button type="button" class="ord-pick" data-act="ordPick" data-id="${esc(o.id)}"><b>${esc(o.supplier||'Bestellung')}${o.no?' · '+esc(o.no):''}</b><span class="small muted">${esc([projName(o.pid),o.ordered?'bestellt '+fmtD(o.ordered):'',orderState(o).k].filter(Boolean).join(' · '))}</span><span class="small">${esc((o.items||[]).slice(0,3).map(i=>(i.qty?qn(+i.qty)+' ':'')+i.art).join(', ')||'keine Positionen')}</span></button>`).join('')}</div>`,onSave:()=>{}});
+function ordPickSheet(list,kind){ return new Promise(res=>{ ORD_PICK=''; const KN={ab:'Die Auftragsbestätigung',ls:'Der Lieferschein',re:'Die Rechnung',gs:'Die Gutschrift'};
+  closeSheet(); openSheet({title:'Zu welcher Bestellung gehört das?',wide:1,saveLabel:kind==='gs'?'Keiner zuordnen':'Neue Bestellung anlegen',html:`<div class="fld full"><div class="small muted" style="margin-bottom:8px">${esc(KN[kind]||'Der Beleg')} passt zum Lieferanten, aber nicht eindeutig zu einer Bestellung.</div>${list.map(o=>`<button type="button" class="ord-pick" data-act="ordPick" data-id="${esc(o.id)}"><b>${esc(o.supplier||'Bestellung')}${o.no?' · '+esc(o.no):''}</b><span class="small muted">${esc([projName(o.pid),o.ordered?'bestellt '+fmtD(o.ordered):'',orderState(o).k].filter(Boolean).join(' · '))}</span><span class="small">${esc((o.items||[]).slice(0,3).map(i=>(i.qty?qn(+i.qty)+' ':'')+i.art).join(', ')||'keine Positionen')}</span></button>`).join('')}</div>`,onSave:()=>{}});
   const sh=SHEET, t=setInterval(()=>{ if(SHEET===sh) return; clearInterval(t); res(ORD_PICK); },120); }); }
 queueMicrotask(()=>Object.assign(A,{ ordPick:d=>{ ORD_PICK=d.id; closeSheet(); } }));
 // Belegart aus der KI-Antwort; ohne Angabe gilt eine Mail als Bestellung
-function ordDocKind(r,mail){ const s=String((r&&r.docType)||'').toLowerCase(); return /liefer/.test(s)?'ls':/rechn/.test(s)?'re':/^ab$|auftragsbest|bestätig/.test(s)?'ab':/angebot/.test(s)?'ang':/anfrage|bedarf/.test(s)?'anf':/bestell|mail/.test(s)||mail?'best':''; }
+function ordDocKind(r,mail){ const s=String((r&&r.docType)||'').toLowerCase(); return /gutschrift|retour|rückgabe|rücksend/.test(s)?'gs':/liefer/.test(s)?'ls':/rechn/.test(s)?'re':/^ab$|auftragsbest|bestätig/.test(s)?'ab':/angebot/.test(s)?'ang':/anfrage|bedarf/.test(s)?'anf':/bestell|mail/.test(s)||mail?'best':''; }
 function ordMergeMail(old,neu,keepQty){ const out=(old||[]).map(i=>({...i})), used=new Set(), add=[], chg=[]; let hit=0;
   (neu||[]).forEach(n=>{ const nr=normNr(n.artNr); let j=nr?out.findIndex((x,k)=>!used.has(k)&&normNr(x.artNr)===nr):-1;
     if(j<0){ let best=-1, bs=0; out.forEach((x,k)=>{ if(used.has(k)||nrClash(x,n)) return; const s=simWords(x.art,n.art); if(s>bs){ bs=s; best=k; } }); if(bs>=0.6) j=best; }
@@ -5939,6 +5943,49 @@ function ordMergeMail(old,neu,keepQty){ const out=(old||[]).map(i=>({...i})), us
     const cf=['mkE','pe','peQ','list'].filter(k=>n[k]!=null&&n[k]!==''&&+n[k]!==+x[k]); if(cf.length){ const neuMk=n.mkE!=null&&x.mkE==null; cf.forEach(k=>x[k]=n[k]); if(neuMk) chg.push(`${label}: Metallkosten ${nf(n.mkE*(+x.qty||0),2)} € ergänzt`); } });
   const miss=(old||[]).filter((i,k)=>!used.has(k)&&String(i.art||'').trim());
   return {items:out,hit,add,chg,miss}; }
+/* ===== Gutschrift / Retoure vom Lieferanten: Ware ging zurück, Betrag wird von der ursprünglichen Bestellung abgezogen ===== */
+const CREDIT_RX=/gutschrift|rückgabe|retoure|rücksendung|rückware|warenrücknahme|credit\s*note/i;
+const ordIsCredit=(mail,r)=>/gutschrift|retour|rückgabe|rücksend/i.test(String(r&&r.docType||''))||!!mail&&(CREDIT_RX.test(String(mail.subject||''))||/(?:es wurde eine|ihre)\s+gutschrift|gutschrift\s+(?:wurde\s+)?erstellt|gutschrifts?-?(?:nr|nummer)|retourengutschrift/i.test(String(mail.text||'').slice(0,1500)));
+const crSupKey=from=>{ const s=String(from||''), nm=s.replace(/<[^>]*>|\S+@\S+/g,'').replace(/["']/g,'').trim(); if(nm&&!/^retour|^service|^info|^noreply/i.test(nm)) return nm; const d=(s.match(/@([\w.-]+)/)||[])[1]||''; return d.split('.').slice(-2,-1)[0]||nm; };
+const ordCl=s=>String(s||'').replace(/\b(gmbh|mbh|ag|kg|co|ug|ohg|se|e\.?\s?k\.?|deutschland|region|west|ost|nord|süd)\b|&/gi,' ');
+function parseCreditLocal(mail){ const t=String(mail&&mail.text||'').replace(/\r/g,''), head=String(mail&&mail.subject||'')+'\n'+t, items=[];
+  const L=t.split('\n').map(l=>l.replace(/\t/g,'  ').replace(/ /g,' ').trim()), isNr=s=>/^\d{5,}[\w\-./]*$/.test(s), isQ=s=>/^\d+(?:[.,]\d+)?(?:\s*[A-Za-zäöü.]{1,8})?$/.test(s);
+  for(let k=0;k<L.length;k++){ const l=L[k]; if(!l||/^(artikel|menge|hersteller|pos)/i.test(l)) continue;
+    const cells=l.split(/ {2,}/).map(c=>c.trim()).filter(Boolean);
+    // Tabellenzeile in einer Zeile: „0343002  Klauke 372R10 …  60.0“
+    if(cells.length>=3&&isNr(cells[0])&&isQ(cells[cells.length-1])){ const q=cells[cells.length-1].match(/^([\d.,]+)\s*(.*)$/); items.push({artNr:cells[0],art:cells.slice(1,-1).sort((a,b)=>b.length-a.length)[0],qty:deNum(q[1]),unit:unitOf(q[2])}); continue; }
+    const m=l.replace(/\s+/g,' ').match(/^(?:\d{1,3}\s+)?(\d{5,}[\w\-./]*)\s+(.{3,}?)\s+(\d+(?:[.,]\d+)?)\s*([A-Za-zäöü.]{0,8})$/); if(m){ items.push({artNr:m[1],art:m[2],qty:deNum(m[3]),unit:unitOf(m[4])}); continue; }
+    // Jede Zelle eine eigene Zeile (Outlook-Kopie): Nummer ⏎ [Hersteller ⏎] Bezeichnung ⏎ Menge
+    if(isNr(l)){ const nx=[]; for(let j=k+1;j<L.length&&nx.length<4;j++){ if(L[j]) nx.push(L[j]); if(nx.length&&isQ(L[j])) break; } const qi=nx.findIndex(isQ); if(qi>0){ const q=nx[qi].match(/^([\d.,]+)\s*(.*)$/); items.push({artNr:l,art:nx.slice(0,qi).sort((a,b)=>b.length-a.length)[0],qty:deNum(q[1]),unit:unitOf(q[2])}); k+=nx.length; } } }
+  const g=rx=>(head.match(rx)||[])[1]||'', dm=g(/\b(?:v\.|vom)\s*(\d{1,2}\.\d{1,2}\.\d{4})/i).split('.');
+  return {items:items.filter(i=>i.art&&i.qty>0).map(i=>({...i,art:String(i.art).slice(0,200),mfr:'',price:null})),
+    rma:g(/(?:Rückgabe|Retoure|Rücksendung|RMA)[-\s]*(?:nr\.?|nummer)?\s*:?\s*(\d{4,})/i), gs:g(/(?:Referenz|Gutschrift(?:s-?nr\.?|s?nummer)?)\s*:?\s*(\d{5,})/i),
+    date:dm.length===3?`${dm[2]}-${dm[1].padStart(2,'0')}-${dm[0].padStart(2,'0')}`:'', supplier:crSupKey(mail&&mail.from)}; }
+const ordItemHit=(its,i)=>(its||[]).find(y=>normNr(i.artNr)&&normNr(y.artNr)===normNr(i.artNr))||(its||[]).find(y=>!nrClash(i,y)&&simWords(y.art,i.art)>=0.7);
+function ordCreditFind(cr,selfId){ const all=arr('orders').filter(x=>x.id!==selfId&&x.status!=='storniert'&&x.appr!=='storno');
+  const same=k=>v=>all.find(x=>(x.returns||[]).some(r=>r[k]&&normNr(r[k])===normNr(v)));
+  if(cr.gs){ const h=same('gs')(cr.gs); if(h) return {hit:h}; } if(cr.rma){ const h=same('rma')(cr.rma); if(h) return {hit:h}; }
+  let sc=all.map(x=>({x,hits:cr.items.filter(i=>ordItemHit(x.items,i)).length,sm:cr.supplier&&simWords(ordCl(x.supplier),ordCl(cr.supplier))>=0.5?1:0,pre:!cr.date||!x.ordered||x.ordered<=cr.date?1:0})).filter(s=>s.hits);
+  if(sc.some(s=>s.sm)) sc=sc.filter(s=>s.sm); if(sc.some(s=>s.pre)) sc=sc.filter(s=>s.pre);
+  sc.sort((a,b)=>(b.hits-a.hits)||String(b.x.ordered||'').localeCompare(String(a.x.ordered||'')));
+  if(!sc.length) return {}; const top=sc.filter(s=>s.hits===sc[0].hits); return top.length===1?{hit:top[0].x}:{ask:top.slice(0,6).map(s=>s.x)}; }
+// Gutgeschriebener Wert je Bestellung bzw. Position (Menge × EP der Bestellung, falls der Beleg keinen Preis nennt)
+const retLineVal=(o,l)=>{ const p=l.price!=null&&l.price!==''?+l.price:+((ordItemHit(o.items,l)||{}).price)||0; return Math.round((+l.qty||0)*p*100)/100; };
+const retCredited=o=>(o&&o.returns||[]).filter(r=>r.st==='gutgeschrieben');
+async function ordCreditApply(o,cr,isNew){
+  let t=!isNew&&S.orders[o.id]&&cr.items.some(i=>ordItemHit(o.items,i))?S.orders[o.id]:null, how='';
+  if(!t){ const m=ordCreditFind(cr,isNew?o.id:''); t=m.hit||null; if(!t&&m.ask&&m.ask.length){ const id=await ordPickSheet(m.ask,'gs'); t=id?S.orders[id]:null; how=t?' (ausgewählt)':''; } }
+  const what=cr.items.map(i=>qn(+i.qty)+' '+(i.unit||'Stk')+' '+i.art).join(', ');
+  if(!t) return {o,res:`<b>Erkannt: Gutschrift / Retoure</b><br>${esc(what||'keine Positionen gelesen')}<br>${esc(cr.items.length?'Keine Bestellung mit diesen Artikeln gefunden. Bitte die ursprüngliche Bestellung öffnen und die Mail dort hineinziehen.':'Positionen konnten nicht gelesen werden.')}`,info:'Gutschrift erkannt, aber keiner Bestellung zugeordnet.'};
+  const n=clone(t); n.docs=(n.docs||[]).concat((o.docs||[]).filter(d=>!(n.docs||[]).some(x=>x.id===d.id||d.fp&&x.fp===d.fp))); n.returns=n.returns||[];
+  if(cr.gs&&n.returns.some(r=>r.st==='gutgeschrieben'&&normNr(r.gs)===normNr(cr.gs))){ put('orders',n); return {o:n,saved:1,res:`<b>Gutschrift ${esc(cr.gs)} ist schon gebucht</b><br>${esc('Bestellung '+[n.supplier,n.no].filter(Boolean).join(' '))}: nichts doppelt abgezogen.`,info:'Diese Gutschrift ist schon gebucht.'}; }
+  const lines=cr.items.map(i=>{ const it=ordItemHit(n.items,i); return {art:it?it.art:i.art,artNr:i.artNr||(it&&it.artNr)||'',unit:(it&&it.unit)||i.unit||'Stk',qty:+i.qty||0,...(i.price!=null&&i.price!==''?{price:+i.price}:{})}; });
+  let ret=cr.rma?n.returns.find(r=>normNr(r.rma)===normNr(cr.rma)):null;
+  if(ret) Object.assign(ret,{st:'gutgeschrieben',stAt:TODAY(),stBy:meK(),gs:cr.gs||ret.gs||'',lines});
+  else n.returns.push(ret={id:uid(),date:cr.date||TODAY(),by:meK(),st:'gutgeschrieben',stAt:TODAY(),why:'Gutschrift vom Lieferanten',rma:cr.rma||'',gs:cr.gs||'',lines});
+  put('orders',n); const val=lines.reduce((s,l)=>s+retLineVal(n,l),0), miss=lines.filter(l=>!ordItemHit(n.items,l)).map(l=>l.art);
+  return {o:n,saved:1,info:'Gutschrift gebucht und von der Bestellung abgezogen'+(val?': −'+nf(val,2)+' € netto.':'.'),
+    res:`<b>Erkannt: Gutschrift / Retoure – gebucht${esc(how)}</b><br>${esc('Bestellung '+[n.supplier,n.no,n.ordered?'vom '+fmtD(n.ordered):''].filter(Boolean).join(' · '))}<br>${esc([cr.rma?'Rückgabe '+cr.rma:'',cr.gs?'Gutschrift/Referenz '+cr.gs:'',cr.date?'vom '+fmtD(cr.date):''].filter(Boolean).join(' · '))}<ul>${lines.map(l=>`<li>${esc(qn(l.qty)+' '+l.unit+' '+l.art)}${retLineVal(n,l)?' · −'+esc(nf(retLineVal(n,l),2))+' €':' · <i>kein Preis in der Bestellung</i>'}</li>`).join('')}</ul>${val?`<b>Abzug: −${esc(nf(val,2))} € netto</b>`:''}${miss.length?`<br><span class="small">${esc('Nicht in der Bestellung gefunden: '+miss.join(', '))}</span>`:''}`}; }
 function orderForm(o,pre,forceNew){
   const mailRes=ORD_MAIL_RES; ORD_MAIL_RES='';
   const isNew=forceNew!=null?forceNew:!o; o=o?clone(o):{id:uid(),status:'bestellt',ordered:TODAY(),items:[],receipts:[],docs:[],...(pre||{})};
@@ -6403,7 +6450,7 @@ Regeln:
 - buyer: die bestellende Firma (Kunde des Lieferanten), z. B. aus „Vielen Dank für Ihre Bestellung, Flexvolt GmbH & Co. KG“, Rechnungs-/Auftraggeber oder Kundenanschrift. Vollständiger Firmenname mit Rechtsform, sonst "".
 - Bei Großhändler-Mails „Hersteller - Artikelnummer“ (z. B. „Siemens - 0657050“): Hersteller als mfr, Nummer als artNr. „Kommissionstext“ / „Bestellzeichen“ zur Projektzuordnung nutzen.
 Antworte nur mit JSON in genau dieser Form:
-{"supplier":"","buyer":"","docNo":"","orderNo":"","docType":"Lieferschein|Rechnung|AB|Bestellung|Angebot|Anfrage","date":"YYYY-MM-DD","orderDate":"","deliveredDate":"","delivery":"","projectId":"","items":[{"qty":1,"qtyOrdered":null,"unit":"Stk","mfr":"","art":"","artNr":"","price":null,"mk":null,"pe":null,"peQty":null,"list":null}]}
+{"supplier":"","buyer":"","docNo":"","orderNo":"","docType":"Lieferschein|Rechnung|AB|Bestellung|Angebot|Anfrage|Gutschrift","date":"YYYY-MM-DD","orderDate":"","deliveredDate":"","delivery":"","projectId":"","items":[{"qty":1,"qtyOrdered":null,"unit":"Stk","mfr":"","art":"","artNr":"","price":null,"mk":null,"pe":null,"peQty":null,"list":null}]}
 ${text.trim()?'\nBelegtext (aus dem PDF gelesen):\n'+text:images.length?'\nDer Beleg ist in den angehängten Bildern.':''}`;
   const opts={modelTier:'default'}; if(images.length) opts.images=images;
   const r=await SAMPLE.json(prompt,opts);
@@ -6495,6 +6542,9 @@ async function handleInvoice(file,mail,mailFile){
   let hadItems=(o.items||[]).some(i=>String(i.art||'').trim()), confirm=!CUR_ORDER_NEW; // bestehende Bestellung: Die Mail bestätigt sie, sie ist keine neue Liste
   const mailText=mail?[mail.subject&&'Betreff: '+mail.subject,mail.from&&'Von: '+mail.from,mail.date&&'Datum: '+mail.date,mail.text].filter(Boolean).join('\n'):'';
   const loc=mail?parseMailLocal(mail.text):null;
+  // Gutschrift / Retoure: nicht als neue Bestellung lesen, sondern der ursprünglichen Bestellung abziehen
+  if(mail&&ordIsCredit(mail)){ const cr=parseCreditLocal(mail); if(!cr.items.length&&SAMPLE){ try{ st('Claude liest die Gutschrift …'); const r=await extractInvoice(file,mailText); cr.items=(r.items||[]).map(i=>({artNr:i.artNr||'',art:i.art,qty:+i.qty||0,unit:i.unit||'Stk',price:i.price})).filter(i=>i.art&&i.qty>0); }catch(e){} }
+    const wasNew=CUR_ORDER_NEW, x=await ordCreditApply(o,cr,wasNew); st(''); closeSheet(); ORD_MAIL_RES=x.res; orderForm(x.o,null,x.saved?false:wasNew); toast(x.info); return; }
   if(loc){ loc.supplier=String(mail.from||'').replace(/<[^>]*>|\S+@\S+/g,'').replace(/["']/g,'').trim().split(/\s{2,}/)[0]||loc.supplier; loc.delivery=loc.delivery||''; }
   // lokale Erkennung nur nehmen, wenn sie plausibel ist (sonst Claude, falls verfügbar)
   const useLocal=loc&&loc.items.length&&(loc.structured||!file&&(!SAMPLE||loc.items.every(i=>i.art.length<=90)));
@@ -6504,6 +6554,8 @@ async function handleInvoice(file,mail,mailFile){
       let r; if(useLocal) r=loc; else { try{ r=await extractInvoice(file,mailText); if(loc&&loc.items.length&&(r.items||[]).length<(loc.structured?loc.items.length:1)) r={...r,items:loc.items}; }catch(e){ if(loc&&loc.items.length) r=loc; else throw e; } }
       // 1) Was ist das für ein Beleg? Davon hängt ab, was die Zahlen und Daten bedeuten.
       const kind=ordDocKind(r,mail), dv=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||'')?s:'', mailD=(()=>{ const x=mail&&mail.date?new Date(mail.date):null; return x&&!isNaN(x)?iso(x):''; })(), isReal=['best','ab','ls','re'].includes(kind);
+      if(kind==='gs'){ const cr={items:(r.items||[]).map(i=>({artNr:i.artNr||'',art:i.art,qty:Math.abs(+i.qty||0),unit:i.unit||'Stk',price:i.price==null?null:Math.abs(+i.price)})).filter(i=>i.art&&i.qty>0),rma:'',gs:String(r.docNo||'').trim(),date:dv(r.date),supplier:r.supplier||crSupKey(mail&&mail.from)};
+        const wasNew=CUR_ORDER_NEW, x=await ordCreditApply(o,cr,wasNew); st(''); closeSheet(); ORD_MAIL_RES=x.res; orderForm(x.o,null,x.saved?false:wasNew); toast(x.info); return; }
       // 2) Bestellnummer: beim Lieferschein und bei der Rechnung ist die Belegnummer nicht die Bestellnummer
       const nr=String(r.orderNo||(['best','ab',''].includes(kind)?r.docNo:'')||'').trim();
       // 3) Neuer Beleg zu einer vorhandenen Bestellung mit derselben Nummer: keine zweite Bestellung anlegen
