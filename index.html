@@ -6784,7 +6784,8 @@ async function ordersFromDrop(files,text,pid){
   const rowOnly=!!text&&text.length<600&&/\t/.test(text)&&!/\b(Menge|Stk|Stück)\b/i.test(text)&&text.split('\n').filter(l=>l.trim()).length<=4;
   // Outlook gibt beim Ziehen in den Browser oft nur die Zeile aus der Mailliste weiter (Von / Betreff / Erhalten / Größe), nicht die Mail selbst
   if(!file&&!mail&&text&&(isOutlookRow(text)||rowOnly)){ if(SHEET&&CUR_ORDER){ const m=$('#ordMzMsg')||$('#docStatus'), inp=$('#mailPaste'); if(m) m.textContent='Outlook hat nur die Betreffzeile geschickt. Mail öffnen, Strg+A, Strg+C und unten bei „E-Mail- oder Bestelltext einfügen“ mit Strg+V einfügen. Oder die Mail erst auf den Desktop ziehen und die Datei hier ablegen. (Technik: '+ORD_DIAG+')'; if(inp) inp.focus(); return; } outlookHelp(pid,text); return; }
-  if(!file&&text&&text.trim().length>20) mail={subject:'',from:'',date:'',text};
+  // Text nur nehmen, wenn keine Mail-Datei gelesen wurde – Outlook schickt zur .msg oft die Listenzeile mit, die darf die Mail nicht ersetzen
+  if(!file&&!(mail&&String(mail.text||'').trim())&&text&&text.trim().length>20) mail={subject:'',from:'',date:'',text};
   if(!file&&!mail){ toast('Bitte PDF, Foto, E-Mail (.eml/.msg) oder E-Mail-Text ablegen.'); return; }
   if(SHEET&&CUR_ORDER){ handleInvoice(file,mail,mailFile); return; }
   orderForm(null,{pid:pid||''},true);
@@ -12282,6 +12283,7 @@ async function smartDrop(files,text){
     else items.push('Datei „'+x.name+'“ ('+(x.type||'unbekannt')+')'); }
   if(!files.length){ body=text.trim(); if(/^(Von|From|Betreff|Subject)\s*:/im.test(body)) mail={...(await readMail([],body)),kind:'mail'}; items.push((mail?'Kopierte E-Mail':'Kopierter Text')+':\n'+body.slice(0,3000)); }
   if(mail&&isKiTel(mail)){ kiTelTodo(mail,files,text); return; } // Anruf über das KI-Telefon: ohne Rückfrage direkt ein To-Do
+  if(mail&&!SHEET&&ordIsCredit(mail)){ ordersFromDrop(files,text,''); return; } // Retoure / Gutschrift vom Lieferanten: direkt zur ursprünglichen Bestellung
   const all=items.join('\n\n---\n\n');
   // Lokale Vermutung
   let type=guessKind((f&&f.name)||'',all,!!mail,f&&f.type); type={mail:'korrespondenz'}[type]||type;
