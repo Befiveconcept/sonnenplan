@@ -6380,7 +6380,7 @@ Regeln:
 - mfr: Hersteller der Ware (z. B. "Siemens", "JA Solar", "Klauke"), sonst "".
 - art: Artikelbezeichnung ohne den Hersteller, kurz aber eindeutig (Typ/Leistung behalten, z. B. "JAM54D40 450 Wp").
 - artNr: Artikelnummer des Lieferanten, sonst "".
-- price: Einzelpreis netto als Zahl (deutsches Format "1.234,50" → 1234.5). Ist nur der Gesamtpreis der Position genannt, durch die Menge teilen. Brutto-Preise durch 1,19 teilen. Bei Großhändlern (Sonepar, Rexel, Krannich …) ist „PE: 5,96 € / 1 Stück“ der Einzelpreis; „Brutto“ dort ist der Listenpreis, nicht verwenden. Sonst null.
+- price: Einzelpreis netto als Zahl (deutsches Format "1.234,50" → 1234.5). Ist nur der Gesamtpreis der Position genannt, durch die Menge teilen. Brutto-Preise durch 1,19 teilen. Bei Großhändlern (Sonepar, Rexel, Krannich …): Einzelpreis = „Positionswert“ geteilt durch die Menge (enthält Metallkosten/Zuschläge, z. B. Positionswert 21,80 € bei Menge 10 → 2.18). Fehlt der Positionswert: (Warenwert + Metallkosten) / Menge; nur wenn beides fehlt „PE: 5,96 € / 1 Stück“. „Brutto“ dort ist der Listenpreis, nicht verwenden. Sonst null.
 - docType: Prüfe zuerst genau, was das Dokument ist. "Lieferschein" = Ware wurde geliefert oder versendet (Lieferschein, Versandbestätigung, Packzettel). "Rechnung" = Rechnung. "AB" = der Lieferant oder Shop bestätigt eine Bestellung (Auftragsbestätigung, Bestellbestätigung, „vielen Dank für Ihre Bestellung“). "Bestellung" = wir bestellen selbst beim Lieferanten. "Angebot" = Preisangebot, noch nicht bestellt. "Anfrage" = Bedarf oder Bitte zu bestellen, noch nicht bestellt.
 - docNo: die Nummer dieses Belegs (bei Lieferschein die Lieferscheinnummer, bei Rechnung die Rechnungsnummer), auch wenn sie nur im Betreff steht; sonst "".
 - orderNo: die Bestell-, Auftrags- oder AB-Nummer, auf die sich der Beleg bezieht, auch auf Lieferschein und Rechnung (oft „Ihre Bestellung“, „Auftrag“, „Unser Zeichen“); nicht die Kundennummer; sonst "".
@@ -6407,7 +6407,7 @@ const unitOf=u=>{ u=String(u||'').toLowerCase(); return /^(stk|stück|st|x)/.tes
 function parseMailLocal(text){
   // Kopierte Outlook-Mails haben Label und Wert oft in getrennten Zeilen/Zellen („Menge:“ ⏎ „3 Stück“) – zusammenziehen
   const t=String(text||'').replace(/\r/g,'').replace(/[ ​﻿]/g,' ').replace(/[ \t]*\n[ \t]*\n+/g,'\n')
-    .replace(/\b(Menge|Anzahl|Warenwert|Positionswert|PE|Preis|Einzelpreis|Brutto|Gesamt)\s*:\s*\n\s*/gi,'$1: '); const items=[];
+    .replace(/\b(Menge|Anzahl|Warenwert|Metallkosten|Metallzuschlag|Positionswert|PE|Preis|Einzelpreis|Brutto|Gesamt)\s*:\s*\n\s*/gi,'$1: '); const items=[];
   // 1) Großhändler (Sonepar, Rexel, …): Bezeichnung … „Menge: 3 Stück“ … „PE: 5,96 € / 1 Stück“
   const parts=t.split(/\s*\b(?:Menge|Anzahl)\s*:\s*/i);
   for(let k=1;k<parts.length;k++){
@@ -6422,7 +6422,9 @@ function parseMailLocal(text){
       if(fm){ const rest=flat.slice(fm.index+fm[0].length).trim(), mw=flat.slice(0,fm.index).split(' ').slice(-2).filter(w=>/[A-Za-zÄÖÜäöü]/.test(w)&&!/^(Bestellpositionen|Pos\.?|Artikel|Brutto|€)$/i.test(w)&&!/:$/.test(w));
         if(rest.length>=3){ artNr=fm[1]; mfr=(mw.length===2&&/^[a-zäöü]/.test(mw[0])?mw.slice(1):mw).join(' '); art=rest.replace(/\s*\b(?:Positions|Kommissions)text:.*$/i,''); } } }
     const pm=parts[k].match(/\bPE:\s*([\d.,]+)\s*€?\s*\/\s*([\d.,]+)/i), wm=parts[k].match(/Positionswert:\s*([\d.,]+)/i);
-    const qty=deNum(qm[1])||1; let price=pm?deNum(pm[1])/(deNum(pm[2])||1):wm?deNum(wm[1])/qty:null;
+    // Positionswert enthält Metallkosten/Zuschläge → zuerst nehmen; sonst Warenwert+Metallkosten; zuletzt PE
+    const ww=parts[k].match(/Warenwert:\s*([\d.,]+)/i), mk=parts[k].match(/Metall(?:kosten|zuschlag)[^:\n]*:\s*([\d.,]+)/i);
+    const qty=deNum(qm[1])||1; let price=wm?deNum(wm[1])/qty:ww?(deNum(ww[1])+(mk?deNum(mk[1]):0))/qty:pm?deNum(pm[1])/(deNum(pm[2])||1):null;
     if(art.trim()) items.push({qty,unit:unitOf(qm[2]),mfr:mfr.slice(0,60),art:art.replace(/\s+/g,' ').trim().slice(0,200),artNr,price:isNaN(price)||price==null?null:Math.round(price*10000)/10000});
   }
   // 2) Zeilen: „20 Stk JA Solar 450 Wp je 89,50 EUR“, „3 x Kabel 6mm² à 1,20 €“
