@@ -2476,6 +2476,8 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13px}
 .lines{display:flex;flex-direction:column;gap:6px}
 .lrow{display:grid;gap:6px;align-items:center}
 .lcalc{text-align:right;font-variant-numeric:tabular-nums;padding:6px 4px;color:var(--ink,inherit);white-space:nowrap}
+.ldet{grid-column:1/-1;margin:-2px 0 6px 4px;font-size:12px;font-variant-numeric:tabular-nums}.ldet:empty{display:none}
+.ord-tot{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px 16px}
 .lfoot{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.ltot{margin-left:auto;font-variant-numeric:tabular-nums;padding-right:40px}
 .lrow input,.lrow select{border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:6px 8px;width:100%;min-width:0}
 .lhead{font-size:11px;color:var(--muted);font-weight:600}
@@ -5561,18 +5563,18 @@ Schreibe einen kurzen, sachlichen Vorschlag auf Deutsch in der Sprache des Betri
   finally{ if(btn){ btn.disabled=false; btn.textContent='✨ Vorschlag'; } }
 }
 function linesHtml(f,rows){
-  const tpl=f.cols.map(c=>c.w||'1fr').join(' ')+' 32px';
-  const row=(r)=>`<div class="lrow" style="grid-template-columns:${tpl}">${f.cols.map(c=>c.type==='calc'?`<output class="lcalc" data-calc="${c.k}">${linesCalcFmt(c.calc(r))}</output>`:c.type==='check'?`<input data-c="${c.k}" type="checkbox" class="ck" ${r[c.k]?'checked':''} aria-label="erledigt">`:c.options?`<input data-c="${c.k}" list="dl_${f.k}_${c.k}" value="${esc(r[c.k]??'')}" placeholder="${esc(c.label)}">`:`<input data-c="${c.k}" type="${c.type||'text'}" ${c.type==='number'?'step="any" inputmode="decimal"':''} value="${esc(r[c.k]??'')}" placeholder="${esc(c.label)}">`).join('')}<button type="button" class="icon-btn" data-act="lineDel" aria-label="Zeile entfernen">${ic('x')}</button></div>`;
-  return `<div class="lines" id="f_${f.k}" data-lines="${f.k}"><div class="lrow lhead" style="grid-template-columns:${tpl}">${f.cols.map(c=>`<span>${c.label}</span>`).join('')}<span></span></div>${(rows.length?rows:[{}]).map(row).join('')}
+  const vis=f.cols.filter(c=>c.type!=='hidden'), tpl=vis.map(c=>c.w||'1fr').join(' ')+' 32px';
+  const row=(r)=>`<div class="lrow" style="grid-template-columns:${tpl}">${f.cols.map(c=>c.type==='hidden'?`<input data-c="${c.k}" type="hidden" value="${esc(r[c.k]??'')}">`:c.type==='calc'?`<output class="lcalc" data-calc="${c.k}">${linesCalcFmt(c.calc(r))}</output>`:c.type==='check'?`<input data-c="${c.k}" type="checkbox" class="ck" ${r[c.k]?'checked':''} aria-label="erledigt">`:c.options?`<input data-c="${c.k}" list="dl_${f.k}_${c.k}" value="${esc(r[c.k]??'')}" placeholder="${esc(c.label)}">`:`<input data-c="${c.k}" type="${c.type||'text'}" ${c.type==='number'?'step="any" inputmode="decimal"':''} value="${esc(r[c.k]??'')}" placeholder="${esc(c.label)}">`).join('')}<button type="button" class="icon-btn" data-act="lineDel" aria-label="Zeile entfernen">${ic('x')}</button>${f.detail?`<div class="ldet small muted" data-det>${f.detail(r)}</div>`:''}</div>`;
+  return `<div class="lines" id="f_${f.k}" data-lines="${f.k}"><div class="lrow lhead" style="grid-template-columns:${tpl}">${vis.map(c=>`<span>${c.label}</span>`).join('')}<span></span></div>${(rows.length?rows:[{}]).map(row).join('')}
     ${f.cols.filter(c=>c.options).map(c=>`<datalist id="dl_${f.k}_${c.k}">${c.options.map(o=>`<option value="${esc(o)}">`).join('')}</datalist>`).join('')}
     <template>${row({})}</template><div class="lfoot"><button type="button" class="btn ghost sm" data-act="lineAdd">${ic('plus')}Zeile</button>${f.cols.some(c=>c.type==='calc')?`<span class="ltot" data-ltot>${linesTotHtml(f,rows)}</span>`:''}</div></div>`;
 }
 // Berechnete Spalten (z. B. Gesamt = Menge × EP): nur Anzeige, wird nicht gespeichert
 const linesCalcFmt=v=>v==null||isNaN(v)?'':nf(v,2);
-function linesTotHtml(f,rows){ const c=f.cols.find(x=>x.type==='calc'); let s=0, n=0; (rows||[]).forEach(r=>{ const v=c.calc(r); if(v!=null&&!isNaN(v)){ s+=v; n++; } }); return n?'Summe netto: <b>'+nf(s,2)+' €</b>':''; }
+function linesTotHtml(f,rows){ if(f.totals) return f.totals(rows||[]); const c=f.cols.find(x=>x.type==='calc'); let s=0, n=0; (rows||[]).forEach(r=>{ const v=c.calc(r); if(v!=null&&!isNaN(v)){ s+=v; n++; } }); return n?'Summe netto: <b>'+nf(s,2)+' €</b>':''; }
 function linesRecalc(box){ const k=box.dataset.lines, f=SHEET&&(SHEET.fields||[]).find(x=>x.k===k); if(!f||!f.cols.some(c=>c.type==='calc')) return;
   const rows=[...box.querySelectorAll('.lrow:not(.lhead)')].filter(r=>!r.closest('template')).map(el=>{ const o={}; el.querySelectorAll('[data-c]').forEach(i=>o[i.dataset.c]=i.value); return {el,o}; });
-  rows.forEach(({el,o})=>f.cols.filter(c=>c.type==='calc').forEach(c=>{ const out=el.querySelector(`[data-calc="${c.k}"]`); if(out) out.textContent=linesCalcFmt(c.calc(o)); }));
+  rows.forEach(({el,o})=>{ f.cols.filter(c=>c.type==='calc').forEach(c=>{ const out=el.querySelector(`[data-calc="${c.k}"]`); if(out) out.textContent=linesCalcFmt(c.calc(o)); }); const d=el.querySelector('[data-det]'); if(d&&f.detail) d.innerHTML=f.detail(o); });
   const t=box.querySelector('[data-ltot]'); if(t) t.innerHTML=linesTotHtml(f,rows.map(x=>x.o)); }
 document.addEventListener('input',e=>{ const box=e.target.closest&&e.target.closest('.lines[data-lines]'); if(box) linesRecalc(box); });
 function openSheet(o){
@@ -5590,7 +5592,7 @@ function closeSheet(){ const s=$('#scrim'); if(s) s.remove(); SHEET=null; }
 function readSheet(){
   const out={};
   (SHEET.fields||[]).forEach(f=>{ if(f.type==='sec') return;
-    if(f.type==='lines'){ out[f.k]=[...document.querySelectorAll(`#f_${f.k} .lrow:not(.lhead)`)].filter(r=>!r.closest('template')).map(r=>{ const o={}; r.querySelectorAll('[data-c]').forEach(i=>{ const c=f.cols.find(c=>c.k===i.dataset.c); o[i.dataset.c]=c&&c.type==='check'? i.checked : c&&c.type==='number'? (i.value===''?'':+i.value) : i.value.trim(); }); return o; }).filter(o=>Object.entries(o).some(([k,v])=>v!==''&&v!=null&&typeof v!=='boolean')); }
+    if(f.type==='lines'){ out[f.k]=[...document.querySelectorAll(`#f_${f.k} .lrow:not(.lhead)`)].filter(r=>!r.closest('template')).map(r=>{ const o={}; r.querySelectorAll('[data-c]').forEach(i=>{ const c=f.cols.find(c=>c.k===i.dataset.c); o[i.dataset.c]=c&&c.type==='check'? i.checked : c&&(c.type==='number'||c.num)? (i.value===''?'':+i.value) : i.value.trim(); }); f.cols.filter(c=>c.type==='hidden'&&o[c.k]==='').forEach(c=>delete o[c.k]); return o; }).filter(o=>Object.entries(o).some(([k,v])=>v!==''&&v!=null&&typeof v!=='boolean')); }
     else { const el=$('#f_'+f.k); if(el) out[f.k]= f.type==='number'? (el.value===''?'':+el.value) : el.value.trim(); } });
   return out;
 }
@@ -5886,7 +5888,14 @@ function eventForm(e,pre){
 }
 // Artikelname mit Hersteller (Bestellpositionen führen den Hersteller in eigener Spalte)
 const artFull=i=>{ const a=String(i&&i.art||'').trim(), m=String(i&&i.mfr||'').trim(); return m&&!a.toLowerCase().startsWith(m.toLowerCase())?m+' '+a:a; };
-const ORDER_COLS=[{k:'qty',label:'Menge',type:'number',w:'64px'},{k:'unit',label:'Einh.',w:'58px',options:['Stk','m','kWp','Pal','psch']},{k:'artNr',label:'Art.-Nr.',w:'0.45fr'},{k:'mfr',label:'Hersteller',w:'0.5fr'},{k:'art',label:'Artikel',w:'1fr',options:[...MAT_DC,...MAT_AC,...MAT_KABEL,'PV-Module','Wechselrichter','Unterkonstruktion','Speichersystem','Ladesäule','Zählerschrank','Wandlermessschrank','Trafostation','EZA-Regler']},{k:'price',label:'EP netto €',type:'number',w:'86px'},{k:'sum',label:'Gesamt €',type:'calc',w:'92px',calc:r=>{ const q=+String(r.qty??'').replace(',','.'), p=+String(r.price??'').replace(',','.'); return q&&p?q*p:null; }},{k:'extra',label:'Zusatz',type:'check',w:'48px'}];
+const ORDER_COLS=[{k:'qty',label:'Menge',type:'number',w:'64px'},{k:'unit',label:'Einh.',w:'58px',options:['Stk','m','kWp','Pal','psch']},{k:'artNr',label:'Art.-Nr.',w:'0.45fr'},{k:'mfr',label:'Hersteller',w:'0.5fr'},{k:'art',label:'Artikel',w:'1fr',options:[...MAT_DC,...MAT_AC,...MAT_KABEL,'PV-Module','Wechselrichter','Unterkonstruktion','Speichersystem','Ladesäule','Zählerschrank','Wandlermessschrank','Trafostation','EZA-Regler']},{k:'price',label:'EP netto €',type:'number',w:'86px'},{k:'sum',label:'Gesamt €',type:'calc',w:'92px',calc:r=>{ const q=+String(r.qty??'').replace(',','.'), p=+String(r.price??'').replace(',','.'); return q&&p?q*p:null; }},{k:'extra',label:'Zusatz',type:'check',w:'48px'},{k:'mkE',type:'hidden',num:1},{k:'pe',type:'hidden',num:1},{k:'peQ',type:'hidden',num:1},{k:'list',type:'hidden',num:1}];
+// Kostenaufschlüsselung wie in der Großhändler-Mail: Stückpreis, Warenwert, Metallkosten, Positionswert netto, brutto (19 % MwSt.), PE, Listenpreis
+const ORD_VAT=0.19, ordN=v=>{ const n=+String(v??'').replace(',','.'); return isNaN(n)?0:n; };
+function ordCost(r){ const q=ordN(r.qty), p=ordN(r.price), mk=Math.round(q*ordN(r.mkE)*100)/100, net=Math.round(q*p*100)/100; return {q,p,mk,net,ww:Math.round((net-mk)*100)/100,gross:Math.round(net*(1+ORD_VAT)*100)/100}; }
+function ordDet(r){ const c=ordCost(r); if(!c.q||!c.p) return ''; const u=esc(r.unit||'Stk'), pe=ordN(r.pe), pq=ordN(r.peQ)||1, li=ordN(r.list);
+  return [`Stückpreis <b>${nf(c.p,c.p<10?4:2).replace(/(,\d\d\d*?)0+$/,'$1')} €</b>`, c.mk?`Warenwert ${nf(c.ww,2)} €`:'', c.mk?`Metallkosten ${nf(c.mk,2)} €`:'', `Positionswert netto <b>${nf(c.net,2)} €</b>`, `brutto (19 %) ${nf(c.gross,2)} €`, pe?`PE ${nf(pe,2)} € / ${nf(pq,0)} ${u}`:'', li?`Listenpreis ${nf(li,2)} €${pq>1?' / '+nf(pq,0)+' '+u:''}`:''].filter(Boolean).join(' · '); }
+function ordTot(rows){ let ww=0,mk=0,net=0,n=0; rows.forEach(r=>{ const c=ordCost(r); if(c.q&&c.p){ ww+=c.ww; mk+=c.mk; net+=c.net; n++; } }); if(!n) return ''; const vat=Math.round(net*ORD_VAT*100)/100;
+  return `<span class="ord-tot">${mk?`<span>Warenwert ${nf(ww,2)} €</span><span>Metallkosten ${nf(mk,2)} €</span>`:''}<span>Summe netto: <b>${nf(net,2)} €</b></span><span>MwSt. 19 %: ${nf(vat,2)} €</span><span>Summe brutto: <b>${nf(net+vat,2)} €</b></span></span>`; }
 // Zusätze (Versand, Fracht, Zuschläge …) sind keine Ware: stehen in der Bestellung, werden bei der Warenannahme nicht gebucht
 const EXTRA_RX=/versand|fracht|porto|transport|anlieferung|lieferkosten|zuschlag|mindermenge|maut|pfand|verpackung|palette(ntausch|ngebühr)|gebühr|bearbeitung|express|skonto|rabatt|nachlass/i;
 const markExtras=items=>items.map(i=>({...i,extra:i.extra||EXTRA_RX.test(String(i.art||''))}));
@@ -5922,10 +5931,12 @@ function ordMergeMail(old,neu,keepQty){ const out=(old||[]).map(i=>({...i})), us
   (neu||[]).forEach(n=>{ const nr=normNr(n.artNr); let j=nr?out.findIndex((x,k)=>!used.has(k)&&normNr(x.artNr)===nr):-1;
     if(j<0){ let best=-1, bs=0; out.forEach((x,k)=>{ if(used.has(k)||nrClash(x,n)) return; const s=simWords(x.art,n.art); if(s>bs){ bs=s; best=k; } }); if(bs>=0.6) j=best; }
     if(j<0){ out.push({...n}); used.add(out.length-1); add.push(n); return; }
-    used.add(j); hit++; const x=out[j], label=x.art||n.art;
+    used.add(j); hit++; const x=out[j], label=(x.art||n.art)+(x.artNr||n.artNr?' ('+(x.artNr||n.artNr)+')':''), pf=v=>nf(+v,4).replace(/(,\d\d\d*?)0+$/,'$1');
     if(!x.artNr&&n.artNr) x.artNr=n.artNr; if(!x.mfr&&n.mfr) x.mfr=n.mfr;
     if(n.qty&&+x.qty!==+n.qty){ if(keepQty) chg.push(`${label}: Beleg nennt Menge ${qn(+n.qty)}, bestellt ${qn(+x.qty||0)} (bleibt)`); else { chg.push(`${label}: Menge ${qn(+x.qty||0)} → ${qn(+n.qty)}`); x.qty=n.qty; } }
-    if(n.price!=null&&n.price!==''){ const had=x.price!=null&&x.price!==''; if(had&&Math.abs(+x.price-+n.price)>=0.005) chg.push(`${label}: Preis ${nf(+x.price,2)} € → ${nf(+n.price,2)} €`); x.price=n.price; } });
+    if(n.price!=null&&n.price!==''){ const had=x.price!=null&&x.price!==''; if(had&&Math.abs(+x.price-+n.price)>=0.005) chg.push(`${label}: Preis ${pf(x.price)} € → ${pf(n.price)} €`); x.price=n.price; }
+    // Kostenaufschlüsselung aus dem Beleg ergänzen (Metallkosten, PE, Listenpreis) – auch bei älteren Bestellungen ohne diese Angaben
+    const cf=['mkE','pe','peQ','list'].filter(k=>n[k]!=null&&n[k]!==''&&+n[k]!==+x[k]); if(cf.length){ const neuMk=n.mkE!=null&&x.mkE==null; cf.forEach(k=>x[k]=n[k]); if(neuMk) chg.push(`${label}: Metallkosten ${nf(n.mkE*(+x.qty||0),2)} € ergänzt`); } });
   const miss=(old||[]).filter((i,k)=>!used.has(k)&&String(i.art||'').trim());
   return {items:out,hit,add,chg,miss}; }
 function orderForm(o,pre,forceNew){
@@ -5944,7 +5955,7 @@ function orderForm(o,pre,forceNew){
     {k:'supplier',label:'Lieferant',req:1,list:'supplierList'},{k:'buyer',label:'Bestellt über (Firma)',list:'buyerList',ph:'z. B. Flexvolt GmbH & Co. KG'},{k:'orderedBy',label:'Bestellt von (Mitarbeiter)',type:'select',req:1,options:[['','– bitte wählen –'],...[...new Set([...staff().map(s=>s.name),...(o.orderedBy?[o.orderedBy]:[])])].map(n=>[n,n])]},{k:'no',label:'Bestell- / AB-Nummer'},{k:'pid',label:'Projekt (laufend)',type:'select',req:1,options:[['','– bitte wählen –'],[INTERN,'Haus intern (Lager / Büro)'],...arr('projects').filter(p=>catOf(p)==='laufend'||p.id===o.pid).sort((a,b)=>a.name.localeCompare(b.name)).map(p=>[p.id,p.name+(catOf(p)==='laufend'?'':' ('+CATS[catOf(p)]+')')])]},
     {k:'status',label:'Status',type:'select',options:Object.entries(ORDER_ST)},{k:'ordered',label:'Bestellt am',type:'date'},{k:'delivery',label:'Liefertermin (geplant)',type:'date'},{k:'delivered',label:'Geliefert am',type:'date'},
     {k:'address',label:'Lieferadresse',full:1,ph:'Baustelle oder Lager'},
-    {k:'items',label:'Positionen',type:'lines',cols:ORDER_COLS},{k:'notes',label:'Notiz',type:'textarea'}],
+    {k:'items',label:'Positionen',type:'lines',cols:ORDER_COLS,detail:ordDet,totals:ordTot},{k:'notes',label:'Notiz',type:'textarea'}],
     extraBtn:isNew?'':`${ordWait(o)&&ordApprover()?`<button type="button" class="btn sun" data-act="ordApprove" data-id="${o.id}">✓ Freigeben</button><button type="button" class="btn ghost" data-act="ordStorno" data-id="${o.id}">Stornieren</button>`:''}${unrouted(o).length?`<button type="button" class="btn sun" data-act="routeOrder" data-id="${o.id}">${ic('stock')}Ins Lager / Baustelle</button>`:''}${retCan(o)?`<button type="button" class="btn" data-act="retSheet" data-id="${o.id}">↩ Retoure${retOpen(o).length?' ('+retOpen(o).length+' offen)':''}</button>`:''}<button type="button" class="btn" data-act="receive" data-id="${o.id}">${ic('truck')}Warenannahme</button>`,
     onSave:v=>{ delete v.apprx; if(isNew){ if(v.otype==='entwurf') v.status='entwurf'; else if(ordDraft(v)) v.status='bestellt'; delete o.otype; } delete v.otype; const old=o.items||[]; Object.assign(o,v); if(o.buyer) o.buyer=firmCanon(o.buyer); o.items=o.items.map((it,i)=>{ const same=old[i]&&old[i].art===it.art; return {...it,recv:same?old[i].recv||0:0,routed:same?old[i].routed||0:0,dmg:same?!!old[i].dmg:false,miss:same?!!old[i].miss:false,...(same&&old[i].extra?{extra:true}:{}),price:it.price===''||it.price==null?null:+it.price}; }); put('orders',o); CUR_ORDER=null; toast('Bestellung gespeichert.'); },
     onDelete:isNew?null:()=>{ del('orders',o.id); closeSheet(); }});
@@ -6380,7 +6391,8 @@ Regeln:
 - mfr: Hersteller der Ware (z. B. "Siemens", "JA Solar", "Klauke"), sonst "".
 - art: Artikelbezeichnung ohne den Hersteller, kurz aber eindeutig (Typ/Leistung behalten, z. B. "JAM54D40 450 Wp").
 - artNr: Artikelnummer des Lieferanten, sonst "".
-- price: Einzelpreis netto als Zahl (deutsches Format "1.234,50" → 1234.5). Ist nur der Gesamtpreis der Position genannt, durch die Menge teilen. Brutto-Preise durch 1,19 teilen. Bei Großhändlern (Sonepar, Rexel, Krannich …): Einzelpreis = „Positionswert“ geteilt durch die Menge (enthält Metallkosten/Zuschläge, z. B. Positionswert 21,80 € bei Menge 10 → 2.18). Fehlt der Positionswert: (Warenwert + Metallkosten) / Menge; nur wenn beides fehlt „PE: 5,96 € / 1 Stück“. „Brutto“ dort ist der Listenpreis, nicht verwenden. Sonst null.
+- price: Einzelpreis netto als Zahl (deutsches Format "1.234,50" → 1234.5). Ist nur der Gesamtpreis der Position genannt, durch die Menge teilen. Brutto-Preise durch 1,19 teilen. Bei Großhändlern (Sonepar, Rexel, Krannich …): Einzelpreis = „Positionswert“ geteilt durch die Menge (enthält Metallkosten/Zuschläge, z. B. Positionswert 21,80 € bei Menge 10 → 2.18). Fehlt der Positionswert: (Warenwert + Metallkosten) / Menge; nur wenn beides fehlt „PE: 5,96 € / 1 Stück“. „Brutto“ dort ist der Listenpreis, nicht als price verwenden.
+- mk: Metallkosten der ganzen Position in € (z. B. 6.32); pe/peQty: Preis je Preiseinheit und deren Menge („PE: 154,76 € / 100 Stück“ → 154.76 / 100); list: „Brutto“-Listenpreis des Großhändlers je Preiseinheit. Jeweils null, wenn nicht genannt. Sonst null.
 - docType: Prüfe zuerst genau, was das Dokument ist. "Lieferschein" = Ware wurde geliefert oder versendet (Lieferschein, Versandbestätigung, Packzettel). "Rechnung" = Rechnung. "AB" = der Lieferant oder Shop bestätigt eine Bestellung (Auftragsbestätigung, Bestellbestätigung, „vielen Dank für Ihre Bestellung“). "Bestellung" = wir bestellen selbst beim Lieferanten. "Angebot" = Preisangebot, noch nicht bestellt. "Anfrage" = Bedarf oder Bitte zu bestellen, noch nicht bestellt.
 - docNo: die Nummer dieses Belegs (bei Lieferschein die Lieferscheinnummer, bei Rechnung die Rechnungsnummer), auch wenn sie nur im Betreff steht; sonst "".
 - orderNo: die Bestell-, Auftrags- oder AB-Nummer, auf die sich der Beleg bezieht, auch auf Lieferschein und Rechnung (oft „Ihre Bestellung“, „Auftrag“, „Unser Zeichen“); nicht die Kundennummer; sonst "".
@@ -6391,12 +6403,12 @@ Regeln:
 - buyer: die bestellende Firma (Kunde des Lieferanten), z. B. aus „Vielen Dank für Ihre Bestellung, Flexvolt GmbH & Co. KG“, Rechnungs-/Auftraggeber oder Kundenanschrift. Vollständiger Firmenname mit Rechtsform, sonst "".
 - Bei Großhändler-Mails „Hersteller - Artikelnummer“ (z. B. „Siemens - 0657050“): Hersteller als mfr, Nummer als artNr. „Kommissionstext“ / „Bestellzeichen“ zur Projektzuordnung nutzen.
 Antworte nur mit JSON in genau dieser Form:
-{"supplier":"","buyer":"","docNo":"","orderNo":"","docType":"Lieferschein|Rechnung|AB|Bestellung|Angebot|Anfrage","date":"YYYY-MM-DD","orderDate":"","deliveredDate":"","delivery":"","projectId":"","items":[{"qty":1,"qtyOrdered":null,"unit":"Stk","mfr":"","art":"","artNr":"","price":null}]}
+{"supplier":"","buyer":"","docNo":"","orderNo":"","docType":"Lieferschein|Rechnung|AB|Bestellung|Angebot|Anfrage","date":"YYYY-MM-DD","orderDate":"","deliveredDate":"","delivery":"","projectId":"","items":[{"qty":1,"qtyOrdered":null,"unit":"Stk","mfr":"","art":"","artNr":"","price":null,"mk":null,"pe":null,"peQty":null,"list":null}]}
 ${text.trim()?'\nBelegtext (aus dem PDF gelesen):\n'+text:images.length?'\nDer Beleg ist in den angehängten Bildern.':''}`;
   const opts={modelTier:'default'}; if(images.length) opts.images=images;
   const r=await SAMPLE.json(prompt,opts);
   if(!r||!Array.isArray(r.items)) throw {code:'invalid_json'};
-  r.items=r.items.filter(i=>i&&String(i.art||'').trim()).map(i=>({qty:+String(i.qty??'').replace(',','.')||1,unit:String(i.unit||'Stk').slice(0,12),mfr:String(i.mfr||'').trim().slice(0,60),art:String(i.art).trim().slice(0,200),artNr:String(i.artNr||'').trim().slice(0,60),price:i.price==null||isNaN(+i.price)?null:+i.price,qtyOrdered:i.qtyOrdered==null||isNaN(+String(i.qtyOrdered).replace(',','.'))?null:+String(i.qtyOrdered).replace(',','.'),recv:0,miss:false,dmg:false}));
+  r.items=r.items.filter(i=>i&&String(i.art||'').trim()).map(i=>({qty:+String(i.qty??'').replace(',','.')||1,unit:String(i.unit||'Stk').slice(0,12),mfr:String(i.mfr||'').trim().slice(0,60),art:String(i.art).trim().slice(0,200),artNr:String(i.artNr||'').trim().slice(0,60),price:i.price==null||isNaN(+i.price)?null:+i.price,...ordExtraAi(i),qtyOrdered:i.qtyOrdered==null||isNaN(+String(i.qtyOrdered).replace(',','.'))?null:+String(i.qtyOrdered).replace(',','.'),recv:0,miss:false,dmg:false}));
   r.items=markExtras(r.items);
   return r;
 }
@@ -6404,6 +6416,9 @@ ${text.trim()?'\nBelegtext (aus dem PDF gelesen):\n'+text:images.length?'\nDer B
 const deNum=s=>{ s=String(s||'').trim(); if(!s) return NaN; if(/,\d{1,3}$/.test(s)||/\.\d{3}(,|$)/.test(s)) s=s.replace(/\./g,'').replace(',','.'); return +s; };
 const UNIT_RX='Stk\\.?|Stück|St\\.?|x|m|Meter|lfm|Pal\\.?|Palette[n]?|Rolle[n]?|Ring[e]?|VE|Pkt\\.?|Paket[e]?|Karton|kg|Satz|psch|Set';
 const unitOf=u=>{ u=String(u||'').toLowerCase(); return /^(stk|stück|st|x)/.test(u)?'Stk':/^(m|meter|lfm)$/.test(u)?'m':/^pal/.test(u)?'Pal':/^(rolle|ring)/.test(u)?'Rolle':u?u.charAt(0).toUpperCase()+u.slice(1).replace(/\.$/,''):'Stk'; };
+// Zusatzinfos zur Kostenaufschlüsselung (Metall je Einheit, PE, Listenpreis) – werden in der Bestellung angezeigt
+function ordExtra(seg,qty,mk,pm){ const o={}, bm=seg.match(/\bBrutto:\s*([\d.,]+)/i); if(mk){ const v=deNum(mk[1]); if(v) o.mkE=Math.round(v/qty*100000)/100000; } if(pm){ o.pe=deNum(pm[1]); o.peQ=deNum(pm[2])||1; } if(bm){ const v=deNum(bm[1]); if(v) o.list=v; } return o; }
+function ordExtraAi(i){ const n=v=>v==null||v===''||isNaN(+v)?null:+v, o={}, q=+String(i.qty??'').replace(',','.')||1; if(n(i.mkE)) o.mkE=n(i.mkE); else if(n(i.mk)) o.mkE=Math.round(n(i.mk)/q*100000)/100000; if(n(i.pe)){ o.pe=n(i.pe); o.peQ=n(i.peQ)||n(i.peQty)||1; } if(n(i.list)) o.list=n(i.list); return o; }
 function parseMailLocal(text){
   // Kopierte Outlook-Mails haben Label und Wert oft in getrennten Zeilen/Zellen („Menge:“ ⏎ „3 Stück“) – zusammenziehen
   const t=String(text||'').replace(/\r/g,'').replace(/[ ​﻿]/g,' ').replace(/[ \t]*\n[ \t]*\n+/g,'\n')
@@ -6425,7 +6440,7 @@ function parseMailLocal(text){
     // Positionswert enthält Metallkosten/Zuschläge → zuerst nehmen; sonst Warenwert+Metallkosten; zuletzt PE
     const ww=parts[k].match(/Warenwert:\s*([\d.,]+)/i), mk=parts[k].match(/Metall(?:kosten|zuschlag)[^:\n]*:\s*([\d.,]+)/i);
     const qty=deNum(qm[1])||1; let price=wm?deNum(wm[1])/qty:ww?(deNum(ww[1])+(mk?deNum(mk[1]):0))/qty:pm?deNum(pm[1])/(deNum(pm[2])||1):null;
-    if(art.trim()) items.push({qty,unit:unitOf(qm[2]),mfr:mfr.slice(0,60),art:art.replace(/\s+/g,' ').trim().slice(0,200),artNr,price:isNaN(price)||price==null?null:Math.round(price*10000)/10000});
+    if(art.trim()) items.push({qty,unit:unitOf(qm[2]),mfr:mfr.slice(0,60),art:art.replace(/\s+/g,' ').trim().slice(0,200),artNr,price:isNaN(price)||price==null?null:Math.round(price*10000)/10000,...ordExtra(parts[k],qty,mk,pm)});
   }
   // 2) Zeilen: „20 Stk JA Solar 450 Wp je 89,50 EUR“, „3 x Kabel 6mm² à 1,20 €“
   if(!items.length){ const rx=new RegExp('^\\s*(?:\\d+[.)]\\s+)?(\\d+(?:[.,]\\d+)?)\\s*('+UNIT_RX+')\\s+(.+?)(?:\\s+(?:je|à|a|@|zu|EP)\\s*([\\d.]*\\d(?:,\\d{1,2})?)\\s*(?:€|EUR|Euro))?\\s*$','i');
