@@ -10710,7 +10710,8 @@ const kvApprovers=()=>[...new Set(staff().map(s=>s.name).filter(n=>KFREI_FIX.inc
 const kvPendList=kv=>{ const out=[]; ((kv&&kv.scenes)||[]).forEach((s,i)=>Object.entries(s.comps||{}).forEach(([k,c])=>{ if(c&&c.pend&&KV3D.st(s,k)!=='aus') out.push({i,k,s,c}); })); return out; };
 // Kundenportal auf Vercel unter eigener Subdomain (www mit der Website bleibt unberührt) – Wunsch EP 07.12.2026; siehe vercel.json
 const PORTAL_URL='https://kundenportal.nutz-die-sonne.de/';
-const kvPortalUrl=()=>{ const c=(S.config||{}).portalUrl; if(c) return c; if(PORTAL_URL) return PORTAL_URL; try{ return MODE==='cloud'&&window.SB?new URL('kunde.html',location.href).href:''; }catch(e){ return ''; } };
+// Neue Adresse erst nehmen, wenn die App selbst schon unter nutz-die-sonne.de läuft (Vercel eingerichtet) – bis dahin die Kundenseite neben der App (GitHub Pages)
+const kvPortalUrl=()=>{ const c=(S.config||{}).portalUrl; if(c) return c; if(PORTAL_URL&&/(^|\.)nutz-die-sonne\.de$/i.test(location.hostname)) return PORTAL_URL; try{ return MODE==='cloud'&&window.SB?new URL('kunde.html',location.href).href:''; }catch(e){ return ''; } };
 function kvSave(kv,msg){ kv.id=kv.pid; put('kview',kv); if(msg) toast(msg); }
 function kvPubData(p,kv,imgs,pics){
   return {name:p.name,place:String(p.place||'').split('\n')[0].slice(0,120),stand:TODAY(),...(String(kv.intro||'').trim()?{intro:String(kv.intro).trim().slice(0,1500)}:{}),...(kvFDirs(kv).length?{fdirs:kvFDirs(kv).map(o=>o.n)}:{}),files:(kv.files||[]).filter(x=>!x.pend&&x.a).map(({a,n,k,d,s,m,fo})=>{ const o=fo&&kvFDirs(kv).find(z=>z.id===fo); return {a,n,k,d,s,m,...(o?{fo:o.n}:{})}; }).concat((kv.scenes||[]).filter(s=>s.type==='obj'&&s.real).flatMap(s=>[s.real.obj,s.real.mtl,...Object.values(s.real.tex||{})].filter(Boolean).map(a=>({a,n:'3d',h:1})))),
@@ -11230,30 +11231,39 @@ function kvManage(pid){ const kv=kvOf(pid); if(!kv||!kvEditOk()) return; let L=(
 function kvAccessSheet(pid){ const kv=kvOf(pid), p=S.projects[pid]; if(!kv||!p||!kvEditOk()) return; const url=kvPortalUrl();
   openSheet({title:'Kundenzugang · '+p.name,wide:1,html:`<div class="fld full"><div class="small muted">Wer hier eingetragen ist, sieht nach Anmeldung auf der Kundenseite <b>nur dieses Projekt</b> (und andere, für die er ebenfalls eingetragen ist) – nur die Skizzen, die freigegebenen Texte und die freigegebenen Dateien, sonst nichts. Der Kunde legt sein Passwort selbst an; niemand bei uns kennt es.</div></div>
     <div class="fld full"><label for="kv_em">E-Mail-Adressen des Kunden (eine pro Zeile)</label><textarea id="kv_em" class="inp" rows="3" placeholder="kunde@beispiel.de">${esc((kv.emails||[]).join('\n'))}</textarea></div>
+    <div class="fld"><label for="kv_an">Anrede</label><select id="kv_an" class="inp">${[['','– bitte wählen –'],['Herr','Herr'],['Frau','Frau'],['neutral','ohne (Guten Tag Vorname Nachname)']].map(([v,l])=>`<option value="${v}" ${kvAnr(kv,p).an===v?'selected':''}>${l}</option>`).join('')}</select></div>
+    <div class="fld"><label for="kv_nn">Name des Kunden</label><input id="kv_nn" class="inp" value="${esc(kvAnr(kv,p).name)}" placeholder="z. B. Nils Mahlert"></div>
     <div class="fld full"><div class="sec-t" style="margin:4px 0">Einladung</div>${url?`<div class="small">Link zur Kundenseite: <a href="${esc(url)}" target="_blank" rel="noopener">${esc(url)}</a></div>`:'<div class="small warn-t">Die Kundenseite gibt es nur in der Online-App.</div>'}
-      <div class="small muted" style="margin-top:4px">„Einladung schreiben“ öffnet eine fertige E-Mail mit Anleitung und Datenschutzhinweis in deinem Mailprogramm – du prüfst sie und schickst sie selbst ab.</div></div>`,
+      <div class="small muted" style="margin-top:4px">„Einladung schreiben“ öffnet eine fertige E-Mail mit Anrede und Anleitung in deinem Mailprogramm – du prüfst sie und schickst sie selbst ab.</div></div>`,
     saveLabel:'Speichern & veröffentlichen',
     extraBtn:`<button type="button" class="btn" data-act="kvInvite" data-pid="${pid}">✉ Einladung schreiben</button>`,
     onSave:()=>{ const em=[...new Set(($('#kv_em').value||'').split(/[\s,;]+/).map(x=>x.trim().toLowerCase()).filter(Boolean))], bad=em.filter(x=>!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(x));
       if(bad.length){ toast('Bitte prüfen: '+bad.join(', ')); return false; }
       const ownDom=staff().map(s=>String(s.email||'').split('@')[1]).filter(Boolean); if(em.some(x=>ownDom.includes(x.split('@')[1]))&&!confirm('Eine Adresse gehört zu unserer Firma. Mitarbeiter brauchen keinen Kundenzugang. Trotzdem speichern?')) return false;
       const k2=clone(kvOf(pid)), at={...(k2.emailsAt||{})}; em.forEach(e=>{ if(!at[e]) at[e]={d:new Date().toISOString(),by:meK()}; }); Object.keys(at).forEach(e=>{ if(!em.includes(e)) delete at[e]; });
-      k2.emails=em; k2.emailsAt=at; kvSave(k2); kvPublish(pid).then(()=>kvLoadAcc(true)); }}); }
+      k2.emails=em; k2.emailsAt=at; k2.anrede=($('#kv_an')||{}).value||''; k2.cName=String(($('#kv_nn')||{}).value||'').trim().slice(0,120); kvSave(k2); kvPublish(pid).then(()=>kvLoadAcc(true)); }}); }
 const KV_DSGVO='Datenschutzhinweis: Wenn Sie sich ein Konto bei uns anlegen und Ihr Projekt online live verfolgen, stimmen Sie damit automatisch zu, dass Ihre Daten mithilfe einer künstlichen Intelligenz (KI) verarbeitet werden. Die Infos auf Ihrer Projektseite werden mit Unterstützung einer KI erstellt und vor der Veröffentlichung von uns geprüft und freigegeben.';
-function kvInvite(pid){ const p=S.projects[pid], ems=(($('#kv_em')||{}).value||((kvOf(pid)||{}).emails||[]).join('\n')).split(/[\s,;]+/).map(x=>x.trim()).filter(Boolean), url=kvPortalUrl();
+// Anrede des Kunden: gespeichert am Kundenzugang, sonst aus dem Ansprechpartner des Projekts („Herr Nils Mahlert“). Das Geschlecht wird nie aus dem Vornamen geraten.
+function kvAnr(kv,p){ if(kv&&(kv.anrede||kv.cName)) return {an:kv.anrede||'',name:kv.cName||''};
+  const c=String(p&&p.contact||'').split(/[,;\/\n]| · /)[0].trim(), m=c.match(/^(Herrn?|Hr\.?|Frau|Fr\.?)\s+(.+)$/i);
+  return m?{an:/^f/i.test(m[1])?'Frau':'Herr',name:m[2].trim()}:{an:'',name:c}; }
+function kvGreet(an,name){ const n=String(name||'').replace(/^(Dr\.|Prof\.)\s+/i,m=>m).trim(), parts=n.split(/\s+/).filter(Boolean), titel=parts.filter(w=>/^(Dr\.|Prof\.|Dipl\.-\w+\.?)$/i.test(w)).join(' '), last=parts.filter(w=>!/^(Dr\.|Prof\.|Dipl\.-\w+\.?)$/i.test(w)).slice(-1)[0]||'';
+  if(an==='Herr'&&last) return `Sehr geehrter Herr ${titel?titel+' ':''}${last},`; if(an==='Frau'&&last) return `Sehr geehrte Frau ${titel?titel+' ':''}${last},`;
+  if(n) return `Guten Tag ${n},`; return 'Sehr geehrte Damen und Herren,'; }
+function kvInvite(pid){ const p=S.projects[pid], kv=kvOf(pid)||{}, ems=(($('#kv_em')||{}).value||(kv.emails||[]).join('\n')).split(/[\s,;]+/).map(x=>x.trim()).filter(Boolean), url=kvPortalUrl();
   if(!ems.length){ toast('Bitte zuerst die E-Mail-Adresse des Kunden eintragen.'); return; }
-  const body=`Guten Tag,
+  const def=kvAnr(kv,p), an=$('#kv_an')?$('#kv_an').value:def.an, nm=$('#kv_nn')?$('#kv_nn').value.trim():def.name;
+  if(!an&&nm){ toast('Bitte die Anrede wählen (Herr / Frau / ohne).'); const s=$('#kv_an'); if(s) s.focus(); return; }
+  const body=`${kvGreet(an,nm)}
 
-ab sofort können Sie Ihr Projekt „${p.name}“ online verfolgen – mit einer 3-D-Skizze Ihrer Anlage. Klicken Sie einfach auf die markierten Teile, dann sehen Sie jeweils den aktuellen Stand.
+ab sofort können Sie Ihr Projekt „${p.name}“ online verfolgen – inklusive einer 3D-Skizze Ihrer Anlage.
 
 So geht's:
 1. Diese Seite öffnen: ${url||'(Link folgt)'}
 2. „Konto anlegen“ wählen, diese E-Mail-Adresse eintragen (${ems[0]}) und ein eigenes Passwort festlegen.
 3. Den Bestätigungslink in der E-Mail anklicken, die Sie danach bekommen – fertig.
 
-${KV_DSGVO}
-
-Bei Fragen melden Sie sich gern.
+Bei Fragen melden Sie sich gerne.
 
 Viele Grüße
 ${(ME||'').replace(/\s*\([^)]*\)$/,'')}
