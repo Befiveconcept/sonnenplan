@@ -12089,7 +12089,7 @@ function kiTelParse(m){
   const extra=kv.filter(([k])=>!['name','kundenname','telefonnummer','id'].includes(k)&&!/(^|_)id$/.test(k)).map(([k,v])=>pretty(k)+': '+v);
   const sig=(head+' '+sum).replace(/\s+/g,' ').trim().slice(0,160);
   // Schlüssel: dieselbe Mail ergibt denselben Schlüssel, ein anderer Anruf (andere Zeit, anderer Inhalt) nie
-  return {name,tel:tel.trim(),head,sum,id,extra,anliegen:g('anliegen'),anfrage:g('anfrage'),proj:g('projekt'),sig,key:'k2|'+[id,String(m.date||'').slice(0,25),tel.replace(/\D/g,''),sig].join('|')};
+  return {name,tel:tel.trim(),head,sum,id,extra,anliegen:g('anliegen'),anfrage:g('anfrage'),proj:g('projekt'),full:sm.join('\n'),sig,key:'k2|'+[id,String(m.date||'').slice(0,25),tel.replace(/\D/g,''),sig].join('|')};
 }
 // Gleicher Anruf schon als To-Do da? Neuer Schlüssel – oder (ältere To-Dos) gleiche Nummer UND gleiche Zusammenfassung in der Notiz
 const kiTelDup=P=>arr('tasks').find(x=>x.src==='kitel'&&(x.kiKey===P.key||(!/^k2\|/.test(x.kiKey||'')&&P.sig.length>30&&String(x.notes||'').replace(/\s+/g,' ').includes(P.sig.slice(0,120))&&(!P.tel||String(x.notes||'').includes(P.tel)))));
@@ -12116,8 +12116,8 @@ Antworte nur mit JSON: {"title":"","projectId":"","prio":"dringend|hoch|normal"}
       if(r&&r.projectId&&S.projects[r.projectId]) pid=r.projectId;
       if(r&&PRIO[r.prio]) prio=r.prio; }
     catch(e){ if(e&&e.code&&e.code!=='cancelled') toast(SAMPLE_ERR[e.code]||'Claude nicht erreichbar – To-Do aus der Mail angelegt.'); } }
-  const notes=['Extern: KI Telefon','Anrufer: '+[P.name,P.tel?'Tel. '+P.tel:''].filter(Boolean).join(' · '),...P.extra,(P.head||P.sum)?'Zusammenfassung: '+[P.head,P.sum].filter(Boolean).join(' – '):'',m.date?'Anruf: '+String(m.date).slice(0,25):''].filter(Boolean).join('\n');
-  const t={id:uid(),title,pid:pid===INTERN?'':pid,done:false,prio,due:TODAY(),src:'kitel',kiKey:P.key,notes:notes.slice(0,2000)}; if(who) t.who=who;
+  const notes=['Extern: KI Telefon','Anrufer: '+[P.name,P.tel?'Tel. '+P.tel:''].filter(Boolean).join(' · '),...P.extra,m.date?'Anruf: '+String(m.date).slice(0,25):'',P.full?'\nZusammenfassung des Gesprächs:\n'+P.full:''].filter(Boolean).join('\n');
+  const t={id:uid(),title,pid:pid===INTERN?'':pid,done:false,prio,due:TODAY(),src:'kitel',kiKey:P.key,notes:notes.slice(0,8000)}; if(who) t.who=who;
   // Vor dem Anlegen bestätigen: Mitarbeiter wählen (MK vorausgewählt), Titel/Projekt/Dringlichkeit prüfen
   const ok=await new Promise(res=>{ const go=()=>{ if(SHEET){ setTimeout(go,800); return; }
     openSheet({title:'📞 KI-Telefon: To-Do anlegen',wide:1,value:t,fields:[
@@ -12205,10 +12205,13 @@ Antworte nur mit JSON: {"projectId":"","why":"kurz","summary":"1 Satz","todos":[
 const TOK_STOP=new Set(['bitte','noch','und','oder','für','mit','beim','dass','eine','einen','nach','über','wegen','anrufen','nachfragen','klären','prüfen','machen','erledigen','schicken','senden','bestellen','projekt','kunde','termin','heute','morgen']);
 const toks=s=>new Set((String(s||'').toLowerCase().match(/[a-zäöüß0-9-]{4,}/g)||[]).filter(w=>!TOK_STOP.has(w)).map(w=>w.slice(0,7)));
 // Rückgabe {id, strong}: schwacher Treffer wird nur angezeigt (Standard: neues To-Do), starker als Update vorgeschlagen
-function findRelated(t){ const pw=t.projectId&&S.projects[t.projectId]?toks(S.projects[t.projectId].name):new Set(); const a=new Set([...toks(t.title)].filter(w=>!pw.has(w))); if(!a.size) return null; let best=null;
-  arr('tasks').filter(x=>!x.done&&x.id!==t.id).forEach(x=>{ if(t.projectId&&x.pid&&x.pid!==t.projectId) return; const bt=toks(x.title), b=new Set([...bt,...toks(x.notes)]); let c=0; a.forEach(w=>{ if(b.has(w)) c++; }); if(!c) return;
+// Standardwörter aus Rückruf-/KI-Telefon-To-Dos (stehen in fast jedem) zählen beim Vergleich nicht (Wörter auf 7 Zeichen gekürzt wie in toks)
+const REL_GEN=new Set(['zurückr','rückruf','anruf','anrufe','anrufer','telefon','extern','zusamme','anliege','kundena','kunde','kunden','bereits','bittet','möchte','meldet','nummer','telefonn','termin']);
+function findRelated(t){ const pw=t.projectId&&S.projects[t.projectId]?toks(S.projects[t.projectId].name):new Set(); const a=new Set([...toks(t.title)].filter(w=>!pw.has(w)&&!REL_GEN.has(w))); if(!a.size) return null; let best=null;
+  arr('tasks').filter(x=>!x.done&&x.id!==t.id).forEach(x=>{ if(t.projectId&&x.pid&&x.pid!==t.projectId) return; const bt=new Set([...toks(x.title)].filter(w=>!REL_GEN.has(w))), b=new Set([...bt,...toks(x.notes)]); let c=0, ct=0; a.forEach(w=>{ if(b.has(w)) c++; if(bt.has(w)) ct++; }); if(!c) return;
     const same=!!(t.projectId&&x.pid===t.projectId), sc=c/Math.max(1,Math.min(a.size,bt.size||1))+(same?0.2:0);
-    const strong=(c>=2&&sc>=0.5)||(same&&sc>=0.7); if(strong||(same&&c>=1)) if(!best||sc>best.sc) best={id:x.id,sc,strong}; });
+    // „stark“ nur mit mindestens einem gemeinsamen Wort im TITEL des bestehenden To-Dos – reine Treffer in Notizen reichen nicht
+    const strong=ct>=1&&((c>=2&&sc>=0.5)||(same&&sc>=0.7)); if(strong||(same&&ct>=1)) if(!best||sc>best.sc) best={id:x.id,sc,strong}; });
   return best; }
 function mtProjOpts(cur){ return fileProjOpts(cur).replace('– nicht zugeordnet –','– kein Projekt –'); }
 function mtRow(i,t){ const byK={}; staff().forEach(s=>{ byK[shortWho(s.name).toLowerCase()]=s.name; }); const who=byK[String(t.who||'').toLowerCase()]||'';
@@ -14198,8 +14201,13 @@ function saleTodoAsk(v,todos,why){ const go=()=>{ if(SHEET){ setTimeout(go,800);
 // erst per Stichwort-Abgleich (findRelated), mit KI zusätzlich nach Sinn. Gibt es Bezug, kommt EIN Fenster mit Vorschlag je To-Do.
 let REL_Q=[], REL_T=null;
 function relQueue(id){ REL_Q.push(id); clearTimeout(REL_T); REL_T=setTimeout(relRun,1500); }
-async function relRun(){ const ids=[...new Set(REL_Q)]; REL_Q=[]; const news=ids.map(id=>S.tasks[id]).filter(t=>t&&!t.done); if(!news.length) return; const found=[];
-  for(const t of news){ const kw=findRelated({id:t.id,title:t.title+' '+(t.notes||''),projectId:t.pid}); if(kw&&kw.strong&&S.tasks[kw.id]) found.push({t,x:S.tasks[kw.id],why:'ähnliche Begriffe',how:'update'}); }
+// Rufnummer aus der Notiz eines KI-Telefon-To-Dos („Anrufer: Name · Tel. +49 …“), nur Ziffern, ab 6 Stellen
+const kiTelNo=t=>{ const m=String(t&&t.notes||'').match(/Tel\.\s*([+\d][\d \/-]{5,})/); const d=m?m[1].replace(/\D/g,'').replace(/^0049|^49/,'0'):''; return d.length>=6?d:''; };
+async function relRun(){ const ids=[...new Set(REL_Q)]; REL_Q=[]; let news=ids.map(id=>S.tasks[id]).filter(t=>t&&!t.done); if(!news.length) return; const found=[];
+  // KI-Telefon: jeder Anruf ist eigenständig – nur mit einem offenen Anruf von DERSELBEN Rufnummer verbinden, sonst gar nicht (auch nicht per KI)
+  news.filter(t=>t.src==='kitel').forEach(t=>{ const no=kiTelNo(t); const x=no&&arr('tasks').find(o=>!o.done&&o.id!==t.id&&o.src==='kitel'&&kiTelNo(o)===no); if(x) found.push({t,x,why:'gleiche Rufnummer – derselbe Anrufer',how:'update'}); });
+  news=news.filter(t=>t.src!=='kitel');
+  for(const t of news){ const kw=findRelated({id:t.id,title:t.title,projectId:t.pid}); if(kw&&kw.strong&&S.tasks[kw.id]) found.push({t,x:S.tasks[kw.id],why:'ähnliche Begriffe',how:'update'}); }
   if(SAMPLE){ const rest=news.filter(t=>!found.some(f=>f.t.id===t.id)); if(rest.length) try{
       const pool=arr('tasks').filter(x=>!x.done&&!news.some(n=>n.id===x.id)&&(rest.some(t=>t.pid&&x.pid===t.pid)||!x.pid||rest.some(t=>!t.pid))).sort((a,b)=>String(b.upd||b.at||'').localeCompare(String(a.upd||a.at||''))).slice(0,80);
       if(pool.length){ const r=await SAMPLE.json(`In einer Projekt-App (Solar-Installationsbetrieb) wurden gerade neue To-Dos angelegt. Prüfe für jedes, ob es inhaltlich zu einem BESTEHENDEN offenen To-Do gehört (gleiche Sache, Fortschritt, Ergebnis, Doppelung). Nur bei klarem Bezug – im Zweifel nicht.
