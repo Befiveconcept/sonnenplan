@@ -12083,15 +12083,22 @@ function kiTelParse(m){
   const sm=(t.split(/Zusammenfassung des Gesprächs/i)[1]||'').split(/Die gesamte Anrufhistorie|Mit freundlichen Grüßen|Weitere Informationen zum KI/i)[0].split('\n').map(s=>s.trim()).filter(Boolean);
   const head=sm.length>1?sm[0]:'', sum=(sm.length>1?sm.slice(1):sm).join(' ');
   const name=g('name','kundenname','anrufer'), tel=g('telefonnummer','rückrufnummer','telefon')||((m.subject||'').match(/(\+?\d[\d ]{6,})/)||[])[1]||'';
-  const id=(t.match(/\bID:\s*([0-9a-f][0-9a-f-]{15,})/i)||[])[1]||'';
+  // Nur eine ausdrücklich als Anruf-/Gesprächs-ID bezeichnete ID zählt – eine feste Assistenten-/Konto-ID steht in jeder Mail und machte jeden Anruf zum „schon angelegten“
+  const id=(t.match(/\b(?:Anruf|Call|Gespr(?:ä|ae)chs?|Konversations?|Conversation)[\s-]*ID\s*:\s*([0-9a-z][0-9a-z-]{7,})/i)||[])[1]||'';
   const pretty=k=>{ const s=k.replace(/_/g,' ').trim(); return s.charAt(0).toUpperCase()+s.slice(1); };
-  const extra=kv.filter(([k])=>!['name','kundenname','telefonnummer','id'].includes(k)).map(([k,v])=>pretty(k)+': '+v);
-  return {name,tel:tel.trim(),head,sum,id,extra,anliegen:g('anliegen'),anfrage:g('anfrage'),proj:g('projekt'),key:id||(name+'|'+tel+'|'+(head||sum).slice(0,60))};
+  const extra=kv.filter(([k])=>!['name','kundenname','telefonnummer','id'].includes(k)&&!/(^|_)id$/.test(k)).map(([k,v])=>pretty(k)+': '+v);
+  const sig=(head+' '+sum).replace(/\s+/g,' ').trim().slice(0,160);
+  // Schlüssel: dieselbe Mail ergibt denselben Schlüssel, ein anderer Anruf (andere Zeit, anderer Inhalt) nie
+  return {name,tel:tel.trim(),head,sum,id,extra,anliegen:g('anliegen'),anfrage:g('anfrage'),proj:g('projekt'),sig,key:'k2|'+[id,String(m.date||'').slice(0,25),tel.replace(/\D/g,''),sig].join('|')};
 }
+// Gleicher Anruf schon als To-Do da? Neuer Schlüssel – oder (ältere To-Dos) gleiche Nummer UND gleiche Zusammenfassung in der Notiz
+const kiTelDup=P=>arr('tasks').find(x=>x.src==='kitel'&&(x.kiKey===P.key||(!/^k2\|/.test(x.kiKey||'')&&P.sig.length>30&&String(x.notes||'').replace(/\s+/g,' ').includes(P.sig.slice(0,120))&&(!P.tel||String(x.notes||'').includes(P.tel)))));
+// Mitarbeiterwahl im Bestätigungsfenster: Kürzel als Wert (wie bisher gespeichert)
+const kiTelWhoOpts=()=>staff().map(s=>[shortWho(s.name),shortWho(s.name)+' · '+s.name.replace(/\s*\([^)]*\)$/,'')]);
 async function kiTelTodo(m,files,text,o={}){
   const P=kiTelParse(m);
-  const old=arr('tasks').find(x=>x.kiKey&&x.kiKey===P.key);
-  if(old){ if(!o.quiet) toast('Dieser Anruf ist schon als To-Do angelegt: „'+old.title.slice(0,60)+'“'); return old; }
+  const old=kiTelDup(P);
+  if(old){ toast('Dieser Anruf ist schon als To-Do angelegt: „'+old.title.slice(0,60)+'“'); return old; }
   const what=P.head||P.anliegen||P.anfrage||P.sum.split(/(?<=\.)\s/)[0]||'Anruf';
   let title=('Rückruf '+(P.name||P.tel||'Anrufer')+': '+what).slice(0,160), pid=o.pid||matchProject([P.proj,P.anliegen,P.head,P.sum,P.name].join('\n')).pid||'', prio='hoch';
   // KI-Telefon-To-Dos gehen immer an MK (Vorgabe EP), unabhängig vom Inhalt
@@ -12111,10 +12118,23 @@ Antworte nur mit JSON: {"title":"","projectId":"","prio":"dringend|hoch|normal"}
     catch(e){ if(e&&e.code&&e.code!=='cancelled') toast(SAMPLE_ERR[e.code]||'Claude nicht erreichbar – To-Do aus der Mail angelegt.'); } }
   const notes=['Extern: KI Telefon','Anrufer: '+[P.name,P.tel?'Tel. '+P.tel:''].filter(Boolean).join(' · '),...P.extra,(P.head||P.sum)?'Zusammenfassung: '+[P.head,P.sum].filter(Boolean).join(' – '):'',m.date?'Anruf: '+String(m.date).slice(0,25):''].filter(Boolean).join('\n');
   const t={id:uid(),title,pid:pid===INTERN?'':pid,done:false,prio,due:TODAY(),src:'kitel',kiKey:P.key,notes:notes.slice(0,2000)}; if(who) t.who=who;
+  // Vor dem Anlegen bestätigen: Mitarbeiter wählen (MK vorausgewählt), Titel/Projekt/Dringlichkeit prüfen
+  const ok=await new Promise(res=>{ const go=()=>{ if(SHEET){ setTimeout(go,800); return; }
+    openSheet({title:'📞 KI-Telefon: To-Do anlegen',wide:1,value:t,fields:[
+      {k:'title',label:'To-Do',req:1,full:1},
+      {k:'who',label:'An Mitarbeiter',type:'select',req:1,options:kiTelWhoOpts()},
+      {k:'prio',label:'Dringlichkeit',type:'select',options:Object.entries(PRIO).map(([k,v])=>[k,v[0]])},
+      {k:'pid',label:'Projekt',type:'select',options:projOpts()},{k:'due',label:'Fällig am',type:'date'},
+      {k:'notes',label:'Notiz (aus der Anrufzusammenfassung)',type:'textarea',full:1}],
+      saveLabel:'To-Do anlegen',onSave:v=>{ Object.assign(t,v); res(true); }});
+    const cl=SHEET; const iv=setInterval(()=>{ if(SHEET!==cl){ clearInterval(iv); res(false); } },400); };
+    go(); });
+  if(!ok||!String(t.title||'').trim()){ toast('KI-Telefon: kein To-Do angelegt.'); return null; }
+  if(!t.who) delete t.who; if(!t.pid) t.pid='';
   put('tasks',t);
   if(t.pid&&S.projects[t.pid]){ const p=clone(S.projects[t.pid]); p.updates=(p.updates?p.updates.replace(/\s+$/,'')+'\n':'')+nowStamp()+' (Extern: KI Telefon): Anruf '+(P.name||P.tel||'')+(what?' – '+what:'')+' → To-Do: '+t.title; delete p.now; delete p.nowD; put('projects',p); }
   if(!o.noFile){ const mf=[...(files||[])].filter(f=>/\.(msg|eml)$/i.test(f.name||'')||f.type==='message/rfc822'); if(mf.length||String(text||'').trim()) setTimeout(()=>ingestFiles(mf,mf.length?'':text,t.pid||''),80); }
-  toast('📞 To-Do angelegt (Extern: KI Telefon): „'+t.title.slice(0,70)+'“'+(t.pid?' · '+projName(t.pid):''));
+  toast('📞 To-Do angelegt für '+(t.who||'niemand')+' (Extern: KI Telefon): „'+t.title.slice(0,70)+'“'+(t.pid?' · '+projName(t.pid):''));
   return t;
 }
 async function readMail(files,text){
