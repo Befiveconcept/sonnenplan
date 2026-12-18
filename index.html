@@ -9012,11 +9012,64 @@ function histList(items,showLabel){
     h+=`<div class="hist-it"><span class="mono small muted">${String(dt.getHours()).padStart(2,'0')}:${String(dt.getMinutes()).padStart(2,'0')}</span><span class="who-chip">${esc(x.by||'?')}</span><div style="min-width:0">${showLabel&&x.label?`<a href="#" data-act="openRec" data-c="${x.coll}" data-id="${esc(x.id)}">${esc(x.label)}</a> · `:''}${esc(x.a)}</div></div>`; });
   return `<div class="ag">${h}</div>`;
 }
+/* ---------- 👣 Anwesenheit: wer war wann WIRKLICH in Sonnenplan (Wunsch EP, 18.12.2026) ----------
+   Gezählt werden nur echte Aktionen: Klicks/Tippen, Tasten, Scrollen. Eine Seite, die nur im Hintergrund offen ist, erzeugt nichts.
+   Sitzung = Aktionen ohne Pause über 15 Minuten. Gespeichert über die Server-Funktion anw_melden (Tabelle anwesenheit, SQL 19);
+   lesen kann die Tabelle laut Datenbank-Regel NUR das Konto von EP. Keine Inhalte, keine Texte, nur Zähler, Bereiche und Gerät. */
+const ANW_GAP=15*60000, ANW={s:0,l:0,k:0,t:0,c:0,b:new Set(),dirty:false,sent:0,off:false,lastScroll:0};
+function anwDev(){ const u=navigator.userAgent||''; const os=/iPhone/.test(u)?'iPhone':/iPad/.test(u)?'iPad':/Android/.test(u)?'Android':/Mac OS X|Macintosh/.test(u)?'Mac':/Windows/.test(u)?'Windows':/Linux/.test(u)?'Linux':'Gerät';
+  const br=/Edg\//.test(u)?'Edge':/Firefox\//.test(u)?'Firefox':/Chrome\//.test(u)?'Chrome':/Safari\//.test(u)?'Safari':''; return os+(br?' · '+br:''); }
+function anwWhere(){ const p=UI.view==='project'&&S.projects&&S.projects[UI.pid]; return p?'Projekt '+String(p.name||'').slice(0,40):VIEW_T[UI.view]||(NAV.find(n=>n[0]===UI.view)||[])[1]||String(UI.view||'Übersicht'); }
+function anwHit(kind){ if(ANW.off||MODE!=='cloud'||!window.SB||!USER_EMAIL) return; const n=Date.now();
+  if(kind==='c'){ if(n-ANW.lastScroll<2000) return; ANW.lastScroll=n; } // Scrollen: höchstens 1× je 2 s zählen
+  if(!ANW.s||n-ANW.l>ANW_GAP){ if(ANW.s&&ANW.dirty) anwSend(); ANW.s=n; ANW.k=ANW.t=ANW.c=0; ANW.b=new Set(); }
+  ANW.l=n; ANW[kind]++; ANW.b.add(anwWhere()); ANW.dirty=true; if(n-ANW.sent>60000) anwSend(); }
+async function anwSend(){ if(!ANW.dirty||!ANW.s||ANW.off||!window.SB) return; ANW.dirty=false; ANW.sent=Date.now();
+  try{ const {error}=await window.SB.rpc('anw_melden',{p_start:new Date(ANW.s).toISOString(),p_last:new Date(ANW.l).toISOString(),p_klicks:ANW.k,p_tasten:ANW.t,p_scrolls:ANW.c,p_bereiche:[...ANW.b].slice(0,40),p_name:ME||'',p_geraet:anwDev()});
+    if(error&&/anw_melden|PGRST202|42883/.test((error.code||'')+' '+(error.message||''))) ANW.off=true; /* SQL 19 noch nicht ausgeführt → still aus */ }catch(e){} }
+document.addEventListener('pointerdown',()=>anwHit('k'),{capture:true,passive:true});
+document.addEventListener('keydown',()=>anwHit('t'),{capture:true,passive:true});
+document.addEventListener('wheel',()=>anwHit('c'),{capture:true,passive:true});
+document.addEventListener('scroll',()=>anwHit('c'),{capture:true,passive:true});
+document.addEventListener('touchmove',()=>anwHit('c'),{capture:true,passive:true});
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden') anwSend(); });
+window.addEventListener('pagehide',()=>anwSend());
+setInterval(()=>{ if(ANW.dirty) anwSend(); },60000);
+const anwMay=()=>MODE==='cloud'&&meK()==='EP'&&!isSubMe();
+let ANW_LIST=null, ANW_LOAD='';
+async function anwLoad(rng){ const since=new Date(Date.now()-(rng==='all'?90:+rng||7)*864e5).toISOString(); ANW_LOAD=rng; ANW_LIST=null;
+  try{ const {data,error}=await window.SB.from('anwesenheit').select('email,name,start_at,last_at,klicks,tasten,scrolls,bereiche,geraet').gte('last_at',since).order('start_at',{ascending:false}).limit(2000);
+    ANW_LIST=error?{err:/anwesenheit|42P01|PGRST205/.test((error.code||'')+' '+(error.message||''))?'Die Tabelle „anwesenheit“ fehlt noch: bitte SQL 19_anwesenheit.sql in Supabase ausführen.':'Konnte nicht geladen werden ('+(error.code||'Fehler')+').'}:{rows:data||[]}; }
+  catch(e){ ANW_LIST={err:'Konnte nicht geladen werden.'}; }
+  if(UI.view==='activity'&&UI.actTab==='anw') render(); }
+function anwBody(rng,who){ if(ANW_LOAD!==rng) anwLoad(rng); if(!ANW_LIST){ return '<div class="muted small" style="padding:10px 0">Wird geladen …</div>'; }
+  if(ANW_LIST.err) return `<div class="banner">${esc(ANW_LIST.err)}</div>`;
+  const nm=r=>{ const n=String(r.name||''), k=(n.match(/\(([^)]+)\)\s*$/)||[])[1]; return n?(k?k+' · ':'')+n.replace(/\s*\([^)]*\)$/,''):r.email; };
+  const rows=ANW_LIST.rows.filter(r=>!who||(r.name?shortWho(r.name):r.email)===who);
+  if(!rows.length) return '<div class="muted small" style="padding:10px 0">Keine Aktivität in diesem Zeitraum.</div>';
+  const hm=t=>{ const d=new Date(t); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); };
+  const dur=r=>{ const m=Math.max(1,Math.round((new Date(r.last_at)-new Date(r.start_at))/60000)); return m<60?m+' Min.':Math.floor(m/60)+' Std. '+(m%60)+' Min.'; };
+  let last='', h='';
+  rows.forEach(r=>{ const d=new Date(r.start_at), day=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+    if(day!==last){ h+=`<div class="ag-day">${fmtD(day)} · ${relDay(day)}</div>`; last=day; }
+    h+=`<div class="hist-it" style="grid-template-columns:96px minmax(140px,220px) minmax(0,1fr)"><span class="mono small">${hm(r.start_at)}–${hm(r.last_at)}<br><span class="muted">${dur(r)}</span></span><span><b>${esc(nm(r))}</b><br><span class="small muted">${esc(r.geraet||'')}</span></span>
+      <div style="min-width:0"><span class="small">${r.klicks} Klicks · ${r.scrolls} × gescrollt · ${r.tasten} Tasten</span><div class="small muted">${esc((r.bereiche||[]).join(' · '))}</div></div></div>`; });
+  return `<div class="ag">${h}</div>`; }
 function vActivity(){
+  if(UI.actTab==='anw'&&anwMay()){ const rng=UI.actRange||'7', who=UI.anwWho||'', rows=(ANW_LIST&&ANW_LIST.rows)||[];
+    const ks=[...new Set(rows.map(r=>r.name?shortWho(r.name):r.email))].sort();
+    return head('Aktivität','Anwesenheit: wer war wann wirklich in Sonnenplan aktiv · nur für dich sichtbar')+anwTabs()+
+     `<div class="chips"><button class="chip ${!who?'on':''}" data-act="anwWho" data-v="">Alle</button>${ks.map(k=>`<button class="chip ${who===k?'on':''}" data-act="anwWho" data-v="${esc(k)}">${esc(k)}</button>`).join('')}</div>
+      <div class="chips">${[['1','Heute'],['7','7 Tage'],['30','30 Tage'],['all','90 Tage']].map(([k,l])=>`<button class="chip ${rng===k?'on':''}" data-act="actRange" data-v="${k}">${l}</button>`).join('')}<button class="chip" data-act="anwReload">↻ Neu laden</button></div>
+      <div class="small muted" style="margin:4px 0 8px">Gezählt werden nur echte Aktionen (Klicken/Tippen, Scrollen, Tasten). Nach 15 Minuten ohne Aktion beginnt eine neue Sitzung. Eine nur im Hintergrund offene Seite zählt nicht. Einträge werden nach 90 Tagen gelöscht.</div>
+      <div class="card"><div class="card-b" style="padding-top:12px">${anwBody(rng,who)}</div></div>`; }
+  return vActivityChg(); }
+const anwTabs=()=>anwMay()?`<div class="row" role="tablist" style="gap:6px;margin-bottom:10px">${[['chg','Änderungen'],['anw','👣 Anwesenheit']].map(([k,l])=>`<button role="tab" class="btn sm ${(UI.actTab||'chg')===k?'sun':''}" data-act="actTab" data-v="${k}">${l}</button>`).join('')}</div>`:'';
+function vActivityChg(){
   const who=UI.actWho||'', rng=UI.actRange||'7', since=rng==='all'?'':addDays(TODAY(),-(+rng));
   let items=allHist(); if(who) items=items.filter(x=>x.by===who); if(since) items=items.filter(x=>(x.at||'')>=since);
   const ks=[...new Set([...staff().map(s=>shortWho(s.name)),...allHist().map(x=>x.by).filter(Boolean)])];
-  return head('Aktivität','Wer hat wann was geändert')+
+  return head('Aktivität','Wer hat wann was geändert')+anwTabs()+
    `<div class="chips"><button class="chip ${!who?'on':''}" data-act="actWho" data-v="">Alle</button>${ks.map(k=>`<button class="chip ${who===k?'on':''}" data-act="actWho" data-v="${esc(k)}">${esc(k)}</button>`).join('')}</div>
     <div class="chips">${[['1','Heute'],['7','7 Tage'],['30','30 Tage'],['all','Alles']].map(([k,l])=>`<button class="chip ${rng===k?'on':''}" data-act="actRange" data-v="${k}">${l}</button>`).join('')}<span class="small muted" style="align-self:center">${items.length} Einträge</span></div>
     <div class="card"><div class="card-b" style="padding-top:12px">${histList(items.slice(0,400),true)}</div></div>`;
@@ -9357,6 +9410,7 @@ const A = {
    openSheet({title:'Text bearbeiten',wide:1,value:{t:S.projects[d.pid][d.k]||''},fields:[{k:'t',label:{scope:'Auftrag Inhalt',questions:'Zu klärende Fragen',notes:'Notizen',updates:'Updates'}[d.k],type:'textarea'}],onSave:v=>{ const p=clone(S.projects[d.pid]); p[d.k]=v.t; delete p.now; delete p.nowD; put('projects',p); toast('Gespeichert.'); }});
    setTimeout(()=>{ const t=$('#f_t'); if(t){ t.style.minHeight='50vh'; } },20); },
  actWho:d=>{ UI.actWho=d.v; render(); }, actRange:d=>{ UI.actRange=d.v; render(); },
+ actTab:d=>{ UI.actTab=d.v; render(); }, anwWho:d=>{ UI.anwWho=d.v; render(); }, anwReload:()=>{ ANW_LOAD=''; render(); },
  askMe:()=>askMe(true),
  openRec:d=>{ const c=d.c, id=d.id; if(c==='chat'){ UI.room=id; return go('chat'); } if(c==='projects') A.openProject({id}); else if(c==='tasks') A.editTask({id}); else if(c==='orders') A.editOrder({id}); else if(c==='offers') A.editOffer({id}); else if(c==='events') A.editEvent({id}); else if(c==='reports') A.editReport({id}); else if(c==='plan'){ UI.week=String(id).slice(2); go('week'); } else if(c==='sales'&&S.sales&&S.sales[id]) saleForm(S.sales[id]); else if(c==='meetings') A.meetGo({id}); else if(c==='stock') go('stock'); else if(c==='hrabs') go('hr'); },
  pickInvoice:()=>{ const f=$('#fileIn'); f.value=''; f.click(); },
